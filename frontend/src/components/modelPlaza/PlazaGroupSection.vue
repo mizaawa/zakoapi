@@ -119,16 +119,19 @@ import type { GroupPlatform } from '@/types'
 import { hasPeakRate, formatPeakRateWindow, serverTimezoneLabel } from '@/utils/peak-rate'
 import { useAppStore } from '@/stores/app'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   group: ModelPlazaGroup
-}>()
+  open?: boolean
+}>(), { open: undefined })
+const emit = defineEmits<{ toggle: [open: boolean] }>()
 
 // 收起态最多预览的模型数量
 const PREVIEW_MODEL_LIMIT = 6
 
 const { t } = useI18n()
 const appStore = useAppStore()
-const expanded = ref(false)
+const localOpen = ref(false)
+const expanded = computed(() => props.open ?? localOpen.value)
 
 const pricingDetailsId = computed(() => `model-plaza-group-${props.group.id}-pricing`)
 const pricingActionLabel = computed(() =>
@@ -157,7 +160,9 @@ const previewModels = computed(() => props.group.models.slice(0, PREVIEW_MODEL_L
 const hiddenModelCount = computed(() => Math.max(props.group.models.length - PREVIEW_MODEL_LIMIT, 0))
 
 function toggleExpanded() {
-  expanded.value = !expanded.value
+  const next = !expanded.value
+  localOpen.value = next
+  emit('toggle', next)
 }
 
 const peakNote = computed(() => {
@@ -174,201 +179,38 @@ const peakNote = computed(() => {
 </script>
 
 <style scoped>
-.plaza-group {
-  overflow: hidden;
-  border-radius: 1.5rem;
-  background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
-  transition: box-shadow 220ms var(--theme-ease-out);
-}
-
-.plaza-group.is-expanded {
-  box-shadow: var(--theme-highlight), var(--theme-elevation-2);
-}
-
-.plaza-group-toggle {
-  display: flex;
-  width: 100%;
-  cursor: pointer;
-  align-items: flex-start;
-  gap: 0.875rem;
-  padding: 1rem 1.125rem;
-  text-align: left;
-  transition: background-color 160ms ease;
-}
-
-.plaza-group-toggle:hover {
-  background: #fffdf6;
-}
-
-.plaza-group-toggle:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--md-sys-color-primary) 70%, transparent);
-}
-
-.plaza-group-icon {
-  display: inline-flex;
-  width: 2.75rem;
-  height: 2.75rem;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.875rem;
-  color: #7e5600;
-  background: #fff3bd;
-}
-
-.plaza-group-main {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.plaza-group-titlebar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem 0.5rem;
-}
-
-.plaza-group-name {
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.375rem;
-  color: var(--md-sys-color-on-surface);
-  overflow-wrap: anywhere;
-}
-
-.plaza-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.0625rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  line-height: 1.125rem;
-}
-
-.plaza-badge-exclusive {
-  background: #fff3bd;
-  color: #7e5600;
-}
-
-.plaza-badge-subscription {
-  background: #e4f0df;
-  color: #2e5038;
-}
-
-.plaza-badge-fast {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-.plaza-fast-note {
-  color: #1d4ed8;
-}
-
-:global(.dark) .plaza-fast-note {
-  color: #93c5fd;
-}
-
-.plaza-group-description {
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.plaza-group-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.875rem;
-  font-size: 0.75rem;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.plaza-group-preview {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  margin-top: 0.125rem;
-}
-
-.plaza-model-chip {
-  display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  padding: 0.1875rem 0.625rem;
-  border-radius: 999px;
-  background: #faf6e8;
-  font-size: 0.75rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: #48402d;
-}
-
-.plaza-model-more {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.1875rem 0.5625rem;
-  border-radius: 999px;
-  background: #faf6e8;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.plaza-group-side {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.5rem;
-}
-
-/* The rate is what people compare across groups, so it reads as a column down the right. */
-.plaza-rate {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.375rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 0.875rem;
-  background: #fff7d6;
-}
-
-.plaza-rate-list {
-  font-size: 0.8125rem;
-  text-decoration: line-through;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.plaza-rate-value {
-  font-size: 1.25rem;
-  font-weight: 750;
-  line-height: 1.75rem;
-  color: #3f3420;
-}
-
-.plaza-group-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #7e5600;
-}
-
-.plaza-group-details {
-  box-shadow: inset 0 1px 0 rgb(215 193 106 / 0.35);
-}
-
-@media (min-width: 640px) {
-  .plaza-group-toggle {
-    gap: 1rem;
-    padding: 1.125rem 1.375rem;
-  }
+.plaza-group { overflow: hidden; background: var(--md-sys-color-surface); border: 1px solid #91712b30; border-radius: 1.15rem; transition: border-color .2s, box-shadow .2s; }
+.plaza-group:hover, .is-expanded { border-color: #b88e315e; box-shadow: var(--theme-elevation-1); }
+.plaza-group-toggle { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 1.05rem; padding: 1.3rem 1.4rem; text-align: left; width: 100%; color: var(--md-sys-color-on-surface); }
+.plaza-group-toggle:focus-visible { outline-offset: -3px; }
+.plaza-group-icon { width: 2.85rem; height: 2.85rem; border-radius: .9rem; background: #fbf6e2; border: 1px solid #77581f1f; display: grid; place-items: center; }
+.plaza-group-main { display: grid; gap: .5rem; min-width: 0; overflow-wrap: anywhere; }
+.plaza-group-titlebar, .plaza-group-meta, .plaza-group-preview, .plaza-group-side, .plaza-group-action, .plaza-rate, .plaza-badge { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.plaza-group-name { font-size: 1.08rem; font-weight: 700; }
+.plaza-badge { font-size: .72rem; font-weight: 600; border-radius: .42rem; padding: .16rem .47rem; }
+.plaza-badge-fast { background: #e6f3e9; color: #34614e; }
+.plaza-badge-exclusive { background: #f2ebff; color: #715094; }
+.plaza-badge-subscription { background: #eaf0ff; color: #465f9d; }
+.plaza-group-description { font-size: .88rem; line-height: 1.6; white-space: pre-line; }
+.plaza-group-meta, .plaza-group-description, .plaza-group-action, .plaza-model-more { color: var(--md-sys-color-on-surface-variant); }
+.plaza-group-meta { font-size: .78rem; column-gap: 1rem; }
+.plaza-group-preview { padding-top: .25rem; font-size: .78rem; }
+.plaza-model-chip { font-family: ui-monospace, monospace; border: 1px solid #7456261a; padding: .24rem .5rem; border-radius: .45rem; background: #f9f6ed; max-width: 100%; }
+.plaza-group-side { justify-content: flex-end; gap: .85rem; }
+.plaza-rate { font-size: .84rem; font-weight: 650; }
+.plaza-rate-value { background: var(--md-sys-color-surface-container); color: #76530a; padding: .3rem .75rem; border-radius: 5rem; }
+.plaza-rate-list { font-size: .8rem; color: #807559; text-decoration: line-through; }
+.plaza-group-action { font-size: .8rem; padding: .35rem; font-weight: 550; }
+.plaza-group-details { border-top: 1px solid #91712b27; }
+@media (max-width: 760px) {
+  .plaza-group-toggle { grid-template-columns: minmax(0, 1fr) auto; gap: .7rem; padding: 1.1rem; }
+  .plaza-group-icon { display: none; }
+  .plaza-group-side { gap: .2rem; }
+  .plaza-group-main { display: contents; }
+  .plaza-group-titlebar { grid-column: 1; grid-row: 1; }
+  .plaza-group-side { grid-column: 2; grid-row: 1; }
+  .plaza-group-description, .plaza-group-meta, .plaza-group-preview { grid-column: 1 / -1; }
+  .plaza-group-action span { display: none; }
+  .plaza-group-preview { font-size: .73rem; }
 }
 </style>

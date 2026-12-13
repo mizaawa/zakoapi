@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount, RouterLinkStub } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 
 import HomeView from '../HomeView.vue'
 
-const { appStore, authStore } = vi.hoisted(() => ({
+const { appStore, authStore, copy, getModelPlaza } = vi.hoisted(() => ({
+  copy: vi.fn(),
+  getModelPlaza: vi.fn(),
   appStore: {
     cachedPublicSettings: {} as Record<string, unknown>,
     siteName: 'Fallback site',
@@ -19,6 +21,9 @@ const { appStore, authStore } = vi.hoisted(() => ({
     checkAuth: vi.fn(),
   },
 }))
+
+vi.mock('@/composables/useClipboard', () => ({ useClipboard: () => ({ copyToClipboard: copy }) }))
+vi.mock('@/api/modelPlaza', () => ({ getModelPlaza }))
 
 vi.mock('@/stores', () => ({
   useAppStore: () => appStore,
@@ -131,6 +136,46 @@ describe('HomeView compact mode', () => {
     expect(wrapper.get('[data-testid="home-upstream-github-footer"]').attributes('href'))
       .toBe('https://github.com/Wei-Shaw/sub2api')
     expect(wrapper.html()).not.toContain('github.com/mizaawa/zayuapi')
+  })
+
+  it('switches protocols and languages and copies the configured endpoint or displayed code', async () => {
+    const view = mountHome({ api_base_url: 'https://gateway.example/api/v1/' })
+    expect(view.get('pre').text()).toContain('https://gateway.example/api/v1/responses')
+    const protocols = view.findAll('.protocols button')
+    await protocols[1].trigger('click')
+    expect(view.get('pre').text()).toContain('anthropic-version')
+    await view.get('.base').trigger('click')
+    expect(copy).toHaveBeenCalledWith('https://gateway.example/api/v1')
+    await protocols[2].trigger('click')
+    await view.findAll('.code-header button')[1].trigger('click')
+    expect(view.get('pre').text()).toContain('requests.post')
+    expect(view.get('pre').text()).toContain('/v1beta/models/')
+    await view.findAll('.code-header button')[2].trigger('click')
+    expect(view.get('pre').text()).toContain('process.env.API_KEY')
+    await view.get('[aria-label="home.start.copyCode"]').trigger('click')
+    expect(copy).toHaveBeenLastCalledWith(view.get('pre').text())
+    await view.get('.ecosystem button').trigger('click')
+    expect(view.get('.ecosystem').classes()).toContain('paused')
+    expect(view.findAllComponents(RouterLinkStub).some(l => l.props('to') === '/model-plaza')).toBe(false)
+  })
+
+  it('previews only flat rates with the personal multiplier and correct currency', async () => {
+    const pricing = { billing_mode: 'token', input_price: 2e-6, output_price: 8e-6, intervals: [] }
+    getModelPlaza.mockResolvedValueOnce({ groups: [{
+      name: 'Group A', rate_multiplier: 2, user_rate_multiplier: 0.5,
+      models: [
+        { name: 'Model A', pricing, pricing_currency: { discounted_cny: true } },
+        { name: 'Tiered', pricing: { ...pricing, intervals: [{}] } },
+        { name: 'No price', pricing: null }
+      ]
+    }] })
+    const view = mountHome({ model_plaza_enabled: true })
+    await flushPromises()
+    expect(view.get('[aria-labelledby="preview-title"]').text()).toContain('¥1.00')
+    expect(view.text()).toContain('¥4.00')
+    expect(view.text()).not.toContain('Tiered')
+    expect(view.text()).not.toContain('No price')
+    expect(view.findAllComponents(RouterLinkStub).some(l => l.props('to') === '/model-plaza')).toBe(true)
   })
 
   it('links unauthenticated visitors to login', () => {

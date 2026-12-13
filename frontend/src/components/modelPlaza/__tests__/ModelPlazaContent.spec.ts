@@ -6,6 +6,9 @@ import PlazaFilterBar from '../PlazaFilterBar.vue'
 import PlazaGroupSection from '../PlazaGroupSection.vue'
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
 
+const copy = vi.hoisted(() => vi.fn())
+vi.mock('@/composables/useClipboard', () => ({ useClipboard: () => ({ copyToClipboard: copy }) }))
+
 vi.mock('vue-i18n', async () => {
   const actual = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
   return {
@@ -136,5 +139,37 @@ describe('ModelPlazaContent', () => {
     expect(wrapper.text()).toContain('vendor-chat-model')
     expect(wrapper.text()).toContain('$1.00')
     expect(wrapper.text()).toContain('$4.00')
+  })
+
+  it('filters by effective rate, expands matched groups, copies IDs and resets', async () => {
+    const wrapper = mountContent([
+      group({ id: 1, platform: 'openai', user_rate_multiplier: 0.35 }),
+      group({ id: 2, platform: 'anthropic', rate_multiplier: 2 })
+    ])
+    await wrapper.findAll('select')[1].setValue('0.35')
+    expect(wrapper.findAllComponents(PlazaGroupSection)).toHaveLength(1)
+    await wrapper.get('[data-testid="toggle-all"]').trigger('click')
+    await wrapper.get('.pz-model button').trigger('click')
+    expect(copy).toHaveBeenCalledWith('vendor-chat-model')
+    await wrapper.get('.reset').trigger('click')
+    expect(wrapper.findAllComponents(PlazaGroupSection)).toHaveLength(2)
+    await wrapper.get('[data-testid="toggle-all"]').trigger('click')
+    expect(wrapper.findAll('table')).toHaveLength(2)
+    await wrapper.get('[data-testid="toggle-all"]').trigger('click')
+    expect(wrapper.find('table').exists()).toBe(false)
+    await wrapper.get('select').setValue('2')
+    expect(wrapper.getComponent(PlazaGroupSection).props('group').id).toBe(2)
+    await wrapper.get('input').setValue('no match')
+    expect(wrapper.text()).toContain('modelPlaza.noSearchResult')
+    await wrapper.get('input').trigger('keydown.esc')
+    expect(wrapper.findAllComponents(PlazaGroupSection)).toHaveLength(1)
+  })
+
+  it('shows a retry action on error and omits the rate filter for media groups', async () => {
+    const wrapper = mountContent([group({ image_workbench_enabled: true })])
+    expect(wrapper.findAll('select')).toHaveLength(1)
+    await wrapper.setProps({ error: true })
+    await wrapper.get('[role="alert"] button').trigger('click')
+    expect(wrapper.emitted('retry')).toHaveLength(1)
   })
 })

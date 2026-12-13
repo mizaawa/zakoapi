@@ -762,6 +762,7 @@ export default {
 
   // Model Plaza (public group/model pricing showcase)
   modelPlaza: {
+    retry: 'Try again', copyModel: 'Copy model ID: {model}', expandAll: 'Expand all', collapseAll: 'Collapse all', results: 'Results',
     title: 'Model Plaza',
     description: 'Browse available models and pricing by group',
     loading: 'Loading...',

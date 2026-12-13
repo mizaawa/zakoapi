@@ -1,108 +1,41 @@
 <template>
-  <section class="plaza-filters">
-    <!-- 一级:平台 -->
-    <div class="plaza-filter-row">
-      <span class="plaza-filter-label">{{ t('modelPlaza.filters.platformLabel') }}</span>
-      <div class="plaza-filter-options">
-        <button
-          v-for="p in ['all', ...platforms]"
-          :key="`platform-${p}`"
-          type="button"
-          class="plaza-chip"
-          :class="chipClass(platform === p)"
-          :disabled="p !== 'all' && !platformEnabled(p)"
-          :aria-pressed="platform === p"
-          @click="$emit('update:platform', p)"
-        >
-          <PlatformIcon v-if="p !== 'all'" :platform="p as GroupPlatform" size="xs" class="plaza-chip-icon" />
-          {{ p === 'all' ? t('modelPlaza.filters.all') : platformLabel(p) }}
-        </button>
-      </div>
-    </div>
-
-    <!-- 二级:分组(按所属平台着色,当前组合下无结果的置灰) -->
-    <div class="plaza-filter-row">
-      <span class="plaza-filter-label">{{ t('modelPlaza.filters.groupLabel') }}</span>
-      <div class="plaza-filter-options">
-        <button
-          type="button"
-          class="plaza-chip"
-          :class="chipClass(groupId === 'all')"
-          :aria-pressed="groupId === 'all'"
-          @click="$emit('update:groupId', 'all')"
-        >
-          {{ t('modelPlaza.filters.all') }}
-        </button>
-        <button
-          v-for="g in groups"
-          :key="`group-${g.id}`"
-          type="button"
-          class="plaza-chip"
-          :class="chipClass(groupId === g.id)"
-          :disabled="!groupEnabled(g)"
-          :aria-pressed="groupId === g.id"
-          @click="$emit('update:groupId', g.id)"
-        >
-          <PlatformIcon :platform="g.platform as GroupPlatform" size="xs" class="plaza-chip-icon" />
-          {{ g.name }}
-        </button>
-      </div>
-    </div>
-
-    <!-- 媒体分组只展示实付价，不提供倍率筛选。 -->
-    <div v-if="rates.length && (groupId === 'all' || groups.some(g => g.id === groupId && g.rate != null))" class="plaza-filter-row">
-      <span class="plaza-filter-label">{{ t('modelPlaza.filters.rateLabel') }}</span>
-      <div class="plaza-filter-options">
-        <button
-          type="button"
-          class="plaza-chip"
-          :class="chipClass(rate === 'all')"
-          :aria-pressed="rate === 'all'"
-          @click="$emit('update:rate', 'all')"
-        >
-          {{ t('modelPlaza.filters.all') }}
-        </button>
-        <button
-          v-for="r in rates"
-          :key="`rate-${r}`"
-          type="button"
-          class="plaza-chip plaza-chip-rate"
-          :class="chipClass(rate === r)"
-          :disabled="!rateEnabled(r)"
-          :aria-pressed="rate === r"
-          @click="$emit('update:rate', r)"
-        >
-          {{ r }}x
-        </button>
-      </div>
-    </div>
-
-    <!-- 四级:模型名搜索(纯前端过滤) -->
-    <div class="plaza-filter-row">
-      <span class="plaza-filter-label">{{ t('modelPlaza.filters.modelLabel') }}</span>
-      <div class="plaza-search">
-        <Icon
-          name="search"
-          size="sm"
-          class="plaza-search-icon"
-        />
-        <input
-          :value="search"
-          type="text"
+  <section class="filters" :aria-label="t('modelPlaza.title')">
+    <div class="controls">
+      <div class="search-box">
+        <Icon name="search" size="md" />
+        <input :value="search" type="text" :aria-label="t('modelPlaza.filters.modelLabel')"
           :placeholder="t('modelPlaza.filters.searchPlaceholder')"
-          class="input plaza-search-input"
           @input="$emit('update:search', ($event.target as HTMLInputElement).value)"
-        />
-        <button
-          v-if="search"
-          type="button"
-          class="plaza-search-clear"
-          :aria-label="t('modelPlaza.filters.clearSearch')"
-          @click="$emit('update:search', '')"
-        >
-          <Icon name="x" size="xs" class="h-3.5 w-3.5" />
-        </button>
+          @keydown.esc="$emit('update:search', '')" />
+        <button v-if="search" type="button" :aria-label="t('modelPlaza.filters.clearSearch')" @click="$emit('update:search', '')"><Icon name="x" size="sm" /></button>
       </div>
+      <label>
+        <span>{{ t('modelPlaza.filters.groupLabel') }}</span>
+        <select :value="groupId" :aria-label="t('modelPlaza.filters.groupLabel')" @change="$emit('update:groupId', selection($event))">
+          <option value="all">{{ t('modelPlaza.filters.all') }}</option>
+          <option v-for="g in groups" :key="g.id" :value="g.id" :disabled="!groupEnabled(g)">{{ g.name }}</option>
+        </select>
+        <Icon name="chevronDown" size="xs" />
+      </label>
+      <label v-if="rates.some(rateEnabled)">
+        <span>{{ t('modelPlaza.filters.rateLabel') }}</span>
+        <select :value="rate" :aria-label="t('modelPlaza.filters.rateLabel')" @change="$emit('update:rate', selection($event))">
+          <option value="all">{{ t('modelPlaza.filters.all') }}</option>
+          <option v-for="r in rates" :key="r" :value="r" :disabled="!rateEnabled(r)">{{ r }}×</option>
+        </select>
+        <Icon name="chevronDown" size="xs" />
+      </label>
+    </div>
+    <div class="platforms" role="group" :aria-label="t('modelPlaza.filters.platformLabel')">
+      <button v-for="p in ['all', ...platforms]" :key="p" type="button" :disabled="p !== 'all' && !platformEnabled(p)"
+        :aria-pressed="platform === p" @click="$emit('update:platform', p)">
+        <Icon v-if="p === 'all'" name="grid" size="sm" />
+        <PlatformIcon v-else :platform="p as GroupPlatform" size="xs" />
+        {{ p === 'all' ? t('modelPlaza.filters.all') : platformLabel(p) }}
+      </button>
+      <button type="button" class="reset" :disabled="!search && platform === 'all' && groupId === 'all' && rate === 'all'" @click="$emit('reset')">
+        <Icon name="refresh" size="xs" />{{ t('common.reset') }}
+      </button>
     </div>
   </section>
 </template>
@@ -129,6 +62,7 @@ const props = defineProps<{
 }>()
 
 defineEmits<{
+  reset: []
   'update:platform': [value: string]
   'update:groupId': [value: number | 'all']
   'update:rate': [value: number | 'all']
@@ -166,147 +100,39 @@ function rateEnabled(r: number): boolean {
   )
 }
 
-function chipClass(active: boolean): string {
-  return active ? 'chip-neutral-active' : 'chip-neutral'
+function selection(event: Event): number | 'all' {
+  const value = (event.target as HTMLSelectElement).value
+  return value === 'all' ? 'all' : Number(value)
 }
 </script>
 
 <style scoped>
-.plaza-filters {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1rem 1.125rem;
-  border-radius: 1.5rem;
-  background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
-}
-
-.plaza-filter-row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.plaza-filter-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.plaza-filter-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.plaza-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.3125rem 0.8125rem;
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
-}
-
-.plaza-chip:disabled {
-  cursor: not-allowed;
-  opacity: 0.4;
-  filter: grayscale(1);
-}
-
-.plaza-chip-rate {
-  font-variant-numeric: tabular-nums;
-}
-
-.chip-neutral {
-  color: var(--md-sys-color-on-surface-variant);
-  background: #faf6e8;
-}
-
-.chip-neutral:not(:disabled):hover {
-  color: var(--md-sys-color-on-surface);
-  background: #fff3bd;
-}
-
-.chip-neutral-active {
-  font-weight: 650;
-  color: var(--md-sys-color-on-primary);
-  background: var(--md-sys-color-primary);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 4px 10px -6px rgb(151 104 0 / 0.55);
-}
-
-/* Every chip shares the theme: warm neutral at rest, honey when chosen.
-   Platform identity rides on the small icon glyph only. */
-.plaza-chip-icon {
-  flex-shrink: 0;
-  opacity: 0.75;
-}
-
-.chip-neutral-active .plaza-chip-icon {
-  opacity: 1;
-}
-
-.plaza-search {
-  position: relative;
-  width: 100%;
-}
-
-.plaza-search-icon {
-  position: absolute;
-  top: 50%;
-  left: 0.875rem;
-  transform: translateY(-50%);
-  color: var(--md-sys-color-on-surface-variant);
-  opacity: 0.7;
-  pointer-events: none;
-}
-
-.plaza-search-input {
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
-  padding-left: 2.375rem;
-  padding-right: 2.25rem;
-  border-radius: 999px;
-}
-
-.plaza-search-clear {
-  position: absolute;
-  top: 50%;
-  right: 0.625rem;
-  transform: translateY(-50%);
-  padding: 0.25rem;
-  border-radius: 999px;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.plaza-search-clear:hover {
-  background: #fff3bd;
-  color: var(--md-sys-color-on-surface);
-}
-
-@media (min-width: 640px) {
-  .plaza-filters {
-    padding: 1.125rem 1.375rem;
-  }
-
-  .plaza-filter-row {
-    flex-direction: row;
-    align-items: flex-start;
-    gap: 0.75rem;
-  }
-
-  .plaza-filter-label {
-    width: 2.5rem;
-    flex-shrink: 0;
-    padding-top: 0.375rem;
-  }
-
-  .plaza-search {
-    width: 20rem;
-  }
+.filters { min-width: 0; padding: 1.15rem; border: 1px solid #94702d30; border-radius: 1.2rem; background: var(--md-sys-color-surface); box-shadow: var(--theme-elevation-1); }
+.controls, .platforms, .search-box, label, button { display: flex; align-items: center; }
+.controls { gap: .8rem; }
+.controls > * { position: relative; border: 1px solid #98712540; background: #fffcf0; border-radius: .8rem; min-height: 2.95rem; min-width: 0; padding-inline: .95rem; gap: .7rem; }
+.search-box { flex: 1; }
+.controls > :focus-within { border-color: #b18209; box-shadow: 0 0 0 3px #e9b82433; }
+.controls :is(input, select) { flex: 1; width: 100%; min-width: 0; font-size: .9rem; color: var(--md-sys-color-on-surface); border: 0; background: none; box-shadow: none; padding: .7rem 0; outline: none; }
+.controls label { flex: 0 1 14rem; color: var(--md-sys-color-on-surface-variant); font-size: .82rem; white-space: nowrap; }
+.controls label:nth-child(3) { flex-basis: 11rem; }
+.controls label :deep(svg) { position: absolute; right: .8rem; pointer-events: none; }
+.controls select { appearance: none; cursor: pointer; text-overflow: ellipsis; padding-right: 1.1rem; font-weight: 600; }
+.search-box button { padding: .45rem; }
+.platforms { flex-wrap: wrap; gap: .5rem; margin-top: .95rem; }
+.platforms button { gap: .45rem; border-radius: 2rem; padding: .5rem .9rem; font-size: .85rem; font-weight: 550; transition: background .15s; }
+.platforms button:hover:not(:disabled) { background: var(--md-sys-color-surface-container); }
+.platforms [aria-pressed=true] { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-primary); }
+.platforms .reset { color: var(--md-sys-color-on-surface-variant); margin-left: auto; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 760px) {
+  .filters { padding: .85rem; }
+  .controls { flex-wrap: wrap; gap: .55rem; }
+  .controls > * { padding-inline: .75rem; }
+  .controls :is(input,select) { font-size: 1rem; }
+  .search-box { flex-basis: 100%; }
+  .controls label, .controls label:nth-child(3) { flex: 1 1 7rem; }
+  .platforms { gap: .3rem; }
+  .platforms button { padding: .55rem .65rem; }
 }
 </style>

@@ -767,6 +767,7 @@ export default {
 
   // Model Plaza (public group/model pricing showcase)
   modelPlaza: {
+    retry: '重新加载', copyModel: '复制模型 ID：{model}', expandAll: '全部展开', collapseAll: '全部收起', results: '筛选结果',
     title: '模型广场',
     description: '按分组浏览可用模型与价格',
     loading: '加载中...',

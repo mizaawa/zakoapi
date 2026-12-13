@@ -1,8 +1,10 @@
 <template>
-  <div v-if="mediaGroup" class="divide-y divide-gray-100 dark:divide-dark-700" data-media-catalog>
+  <div v-if="mediaGroup" class="media-catalog" data-media-catalog>
     <article v-for="m in sortedModels" :key="m.platform + ':' + m.name" class="grid items-start gap-3 px-4 py-4 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.85fr)] sm:px-5">
       <div class="min-w-0">
-        <h4 class="break-words font-semibold text-gray-900 dark:text-gray-50">{{ m.name }}</h4>
+        <div class="model-heading">
+          <h4 class="font-semibold">{{ m.name }}</h4><ModelCopy :name="m.name" />
+        </div>
         <dl class="mt-2 flex flex-wrap gap-1.5 text-xs">
           <div v-for="fact in mediaFacts(m)" :key="fact.label" class="inline-flex gap-1 rounded-md bg-gray-100 px-2 py-1 dark:bg-dark-700">
             <dt class="text-gray-500 dark:text-dark-400">{{ fact.label }}</dt><dd>{{ fact.value }}</dd>
@@ -88,6 +90,7 @@
           <td class="pz-model border-r border-gray-100 py-2.5 pl-5 pr-4 align-middle dark:border-dark-700/60">
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="font-medium text-gray-900 dark:text-white">{{ m.name }}</span>
+              <ModelCopy :name="m.name" />
               <span
                 v-if="platform && m.platform !== platform"
                 class="pz-platform inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium"
@@ -237,6 +240,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import ModelCopy from './ModelCopy.vue'
 import { useI18n } from 'vue-i18n'
 import { formatScaled } from '@/utils/pricing'
 import { formatVideoDurationRanges, miniMaxVideoModelLimits, videoDurationRanges, videoReferenceLimit } from '@/utils/mediaCapabilities'
@@ -486,8 +490,23 @@ tbody tr:hover .pz-cell {
   color: #5b5238;
 }
 
+.model-heading { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.model-heading h4, .pz-model, .plaza-pricing-table :deep(td) { min-width: 0; overflow-wrap: anywhere; }
+.plaza-pricing-table :deep(td), .plaza-pricing-table :deep(th) { border-color: #94702d26; }
+.plaza-pricing-table :deep(td) { padding-block: .95rem; }
+.plaza-pricing-table :deep(.text-gray-400) { color: #766b57; }
+.plaza-pricing-table :deep(.pz-cell) { color: var(--md-sys-color-on-primary-container); }
+.plaza-pricing-table thead { background: #faf7eb; }
+.plaza-pricing-table .pz-model .font-medium { font-weight: 650; font-size: .88rem; }
+.media-catalog article + article { border-top: 1px solid #94702d26; }
+.media-catalog dd { overflow-wrap: anywhere; }
 /* Keep the same prices and accessible table headers when rows stack on a phone. */
-@media (max-width: 639px) {
+@media (max-width: 920px) {
+  .plaza-pricing-table, .media-catalog { background: #f9f5e5; padding: .65rem; }
+  .plaza-pricing-table table { min-width: 0; }
+  .media-catalog article, tbody tr { border: 1px solid #94702d27; border-radius: .9rem; background: var(--md-sys-color-surface); overflow: hidden; }
+  .media-catalog article + article, tbody tr + tr { margin-top: .65rem; }
+  .plaza-pricing-table :deep(td) { padding-block: .55rem; }
   table, tbody { display: block; width: 100%; min-width: 0; }
   colgroup { display: none; }
   thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

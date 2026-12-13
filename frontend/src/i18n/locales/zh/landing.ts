@@ -5,6 +5,16 @@ export default {
   },
   // Home Page
   home: {
+    start: {
+      home: '首页', quick: '快速接入', plaza: '浏览模型',
+      title: '发出第一次请求', key: '创建 API 密钥',
+      keyText: '选择模型所在的分组，将密钥保存为环境变量 API_KEY。',
+      address: '设置接口地址', addressText: '选择所用协议，复制对应的 Base URL。',
+      request: '运行示例', requestText: '将示例中的模型 ID 换成分组内可用的模型。',
+      protocol: '请求协议', language: '示例语言', copyAddress: '复制接口地址', copyCode: '复制示例代码',
+      pricing: '模型与价格', pricingText: '部分按量计费模型的标准实付价，每百万 Token 计价。',
+      allPrices: '查看全部价格', pause: '暂停滚动', play: '继续滚动'
+    },
     viewOnGithub: '在 GitHub 上查看',
     viewDocs: '查看文档',
     docs: '文档',

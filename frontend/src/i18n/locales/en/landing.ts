@@ -5,6 +5,16 @@ export default {
   },
   // Home Page
   home: {
+    start: {
+      home: 'Home', quick: 'Quick start', plaza: 'Explore models',
+      title: 'Make your first request', key: 'Create an API key',
+      keyText: 'Choose the group for your model and save the key as the API_KEY environment variable.',
+      address: 'Set the endpoint', addressText: 'Choose a protocol and copy its base URL.',
+      request: 'Run the example', requestText: 'Replace the example model ID with one available in your group.',
+      protocol: 'Protocol', language: 'Example language', copyAddress: 'Copy base URL', copyCode: 'Copy code',
+      pricing: 'Models and pricing', pricingText: 'Sample standard prices per million tokens for pay-as-you-go groups.',
+      allPrices: 'View all prices', pause: 'Pause scrolling', play: 'Resume scrolling'
+    },
     viewOnGithub: 'View on GitHub',
     viewDocs: 'View Documentation',
     docs: 'Docs',

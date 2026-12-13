@@ -1,69 +1,41 @@
 <template>
-  <div class="space-y-5">
-    <!-- 页头(独立形态下展示标题;后台形态 AppHeader 已有页面标题) -->
-    <header v-if="!embedded" class="plaza-intro">
-      <div class="min-w-0">
-        <h1 class="plaza-intro-title">{{ t('modelPlaza.title') }}</h1>
-        <p class="plaza-intro-description">{{ t('modelPlaza.description') }}</p>
+  <div class="catalog">
+    <header v-if="!embedded" class="intro">
+      <div>
+        <h1>{{ t('modelPlaza.title') }}</h1>
+        <p>{{ t('modelPlaza.description') }}</p>
       </div>
-      <p v-if="!loading && !error && orderedGroups.length > 0" class="plaza-intro-summary">
-        {{ t('modelPlaza.summary', { groups: orderedGroups.length, models: modelTotal }) }}
-      </p>
+      <span v-if="!isAuthenticated" class="hint"><Icon name="infoCircle" size="sm" />{{ t('modelPlaza.anonymousHint') }}</span>
     </header>
-
-    <!-- 全局价格说明(管理员配置,Markdown) -->
-    <div
-      v-if="descriptionHtml"
-      class="plaza-description"
-      v-html="descriptionHtml"
-    ></div>
-
-    <!-- 未登录提示 -->
-    <p
-      v-if="!isAuthenticated"
-      class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-dark-500"
-    >
-      <Icon name="infoCircle" size="xs" class="h-3.5 w-3.5" />
-      {{ t('modelPlaza.anonymousHint') }}
-    </p>
-
-    <!-- 加载/错误/空 -->
-    <div v-if="loading" class="flex min-h-[240px] items-center justify-center">
-      <div class="h-8 w-8 animate-spin rounded-full border-2 border-primary-600/25 border-t-primary-600 dark:border-primary-400/25 dark:border-t-primary-400"></div>
+    <div v-if="descriptionHtml" class="plaza-description" v-html="descriptionHtml"></div>
+    <div v-if="loading" class="state" role="status">
+      <span class="spinner" aria-hidden="true"></span>{{ t('modelPlaza.loading') }}
     </div>
-    <div
-      v-else-if="error"
-      class="rounded-2xl bg-red-50 px-5 py-8 text-center text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300"
-    >
+    <div v-else-if="error" class="state" role="alert">
       {{ t('modelPlaza.loadFailed') }}
+      <button type="button" @click="$emit('retry')"><Icon name="refresh" size="sm" />{{ t('modelPlaza.retry') }}</button>
     </div>
-    <template v-else>
-      <!-- 筛选区:平台 → 分组 → 倍率 -->
+    <template v-else-if="orderedGroups.length">
       <PlazaFilterBar
-        :platforms="platforms"
-        :groups="groupOptions"
-        :rates="rates"
-        :platform="selectedPlatform"
-        :group-id="selectedGroupId"
-        :rate="selectedRate"
-        :search="searchQuery"
-        @update:platform="selectedPlatform = $event"
-        @update:group-id="selectedGroupId = $event"
-        @update:rate="selectedRate = $event"
-        @update:search="searchQuery = $event"
+        v-model:platform="selectedPlatform" v-model:group-id="selectedGroupId" v-model:rate="selectedRate" v-model:search="searchQuery"
+        :platforms="platforms" :groups="groupOptions" :rates="rates" @reset="resetFilters"
       />
-
-      <!-- 分组分节的模型清单(按分组管理里的排序展示) -->
-      <div v-if="filteredGroups.length > 0" class="space-y-4">
-        <PlazaGroupSection v-for="g in filteredGroups" :key="g.id" :group="g" />
+      <div class="results">
+        <span role="status">{{ t('modelPlaza.summary', { groups: filteredGroups.length, models: modelTotal }) }}</span>
+        <button v-if="filteredGroups.length" type="button" data-testid="toggle-all" @click="toggleAll">
+          {{ t(allExpanded ? 'modelPlaza.collapseAll' : 'modelPlaza.expandAll') }}
+          <Icon :name="allExpanded ? 'chevronUp' : 'chevronDown'" size="sm" />
+        </button>
       </div>
-      <div
-        v-else
-        class="plaza-empty"
-      >
-        {{ searchActive ? t('modelPlaza.noSearchResult') : t('modelPlaza.empty') }}
+      <div v-if="filteredGroups.length" class="group-list">
+        <PlazaGroupSection v-for="g in filteredGroups" :key="g.id" :group="g" :open="expanded.has(g.id)" @toggle="setExpanded(g.id, $event)" />
+      </div>
+      <div v-else class="state">
+        {{ t('modelPlaza.noSearchResult') }}
+        <button type="button" @click="resetFilters">{{ t('common.reset') }}</button>
       </div>
     </template>
+    <div v-else class="state">{{ t('modelPlaza.empty') }}</div>
   </div>
 </template>
 
@@ -78,6 +50,7 @@ import PlazaGroupSection from './PlazaGroupSection.vue'
 import type { ModelPlazaGroup, ModelPlazaResponse } from '@/api/modelPlaza'
 import { useAuthStore } from '@/stores/auth'
 
+defineEmits<{ retry: [] }>()
 const props = defineProps<{
   response: ModelPlazaResponse | null
   loading: boolean
@@ -95,7 +68,19 @@ const selectedGroupId = ref<number | 'all'>('all')
 const selectedRate = ref<number | 'all'>('all')
 const searchQuery = ref('')
 
-const searchActive = computed(() => searchQuery.value.trim() !== '')
+const expanded = ref(new Set<number>())
+
+function resetFilters() {
+  searchQuery.value = ''
+  selectedGroupId.value = 'all'
+  selectedRate.value = 'all'
+  selectedPlatform.value = 'all'
+}
+
+function setExpanded(id: number, open: boolean) {
+  if (open) expanded.value.add(id)
+  else expanded.value.delete(id)
+}
 
 const descriptionHtml = computed(() => {
   const md = props.response?.description?.trim()
@@ -116,10 +101,6 @@ const orderedGroups = computed(() =>
     .map((group, index) => ({ group, index }))
     .sort((a, b) => (a.group.sort_order ?? 0) - (b.group.sort_order ?? 0) || a.index - b.index)
     .map(({ group }) => group)
-)
-
-const modelTotal = computed(() =>
-  orderedGroups.value.reduce((sum, group) => sum + group.models.length, 0)
 )
 
 const platforms = computed(() =>
@@ -167,60 +148,40 @@ const filteredGroups = computed(() => {
   }
   return groups
 })
+
+const modelTotal = computed(() => filteredGroups.value.reduce((sum, g) => sum + g.models.length, 0))
+const allExpanded = computed(() => filteredGroups.value.every(g => expanded.value.has(g.id)))
+function toggleAll() {
+  const open = !allExpanded.value
+  for (const group of filteredGroups.value) setExpanded(group.id, open)
+}
+
+watch(groupOptions, (groups) => {
+  if (selectedGroupId.value !== 'all' && !groups.some(g => g.id === selectedGroupId.value)) selectedGroupId.value = 'all'
+  if (selectedPlatform.value !== 'all' && !platforms.value.includes(selectedPlatform.value)) selectedPlatform.value = 'all'
+})
 </script>
 
 <style scoped>
-.plaza-intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-}
-
-.plaza-intro-title {
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 2.25rem;
-  letter-spacing: -0.01em;
-  color: var(--md-sys-color-on-surface);
-}
-
-.plaza-intro-description {
-  margin-top: 0.25rem;
-  font-size: 0.875rem;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.plaza-intro-summary {
-  padding: 0.3125rem 0.875rem;
-  border-radius: 999px;
-  background: #fff3bd;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: #7e5600;
-}
-
-.plaza-description {
-  padding: 1rem 1.25rem;
-  border-radius: 1.25rem;
-  background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
-  font-size: 0.875rem;
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-}
-
-.plaza-empty {
-  padding: 3rem 1.25rem;
-  border-radius: 1.5rem;
-  background: var(--md-sys-color-surface);
-  text-align: center;
-  font-size: 0.875rem;
-  color: var(--md-sys-color-on-surface-variant);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
-}
-
+.catalog { min-width: 0; color: var(--md-sys-color-on-surface); }
+.intro, .results { display: flex; gap: .75rem; justify-content: space-between; flex-wrap: wrap; align-items: center; }
+.intro { margin-bottom: 1.6rem; align-items: end; }
+.intro h1 { display: inline-block; position: relative; isolation: isolate; font-size: clamp(2rem, 4vw, 2.65rem); font-weight: 780; letter-spacing: -.035em; line-height: 1.25; }
+.intro h1::after { content: ''; position: absolute; inset: auto -.1rem .12em 0; height: .25em; background: var(--md-sys-color-surface-container-high); z-index: -1; transform: rotate(-1deg); border-radius: .5em; }
+.intro p, .hint, .results, .state { color: var(--md-sys-color-on-surface-variant); }
+.intro p { margin-top: .65rem; font-size: .95rem; }
+.hint, button, .state { display: flex; gap: .5rem; align-items: center; }
+.hint { font-size: .82rem; }
+.results { padding: 1.15rem .1rem .75rem; font-size: .85rem; }
+button { font-weight: 600; color: var(--md-sys-color-on-primary-container); padding: .5rem .8rem; border-radius: .7rem; }
+button:hover, .state button { background: var(--md-sys-color-surface-container); }
+.group-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; }
+.state { min-height: 15rem; flex-direction: column; justify-content: center; gap: 1rem; font-size: .93rem; }
+.spinner { width: 1.75rem; height: 1.75rem; border: 3px solid var(--md-sys-color-surface-container); border-top-color: #b68100; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes arrive { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: no-preference) { .intro h1 { animation: arrive .55s ease-out backwards; } .intro p { animation: arrive .55s .1s ease-out backwards; } }
+.plaza-description { overflow-x: auto; overflow-wrap: anywhere; border-left: 3px solid var(--md-sys-color-primary); margin: 0 0 1.35rem; padding: .7rem 1rem; background: #fff4c77a; border-radius: 0 .7rem .7rem 0; font-size: .9rem; line-height: 1.7; }
 .plaza-description :deep(h1),
 .plaza-description :deep(h2),
 .plaza-description :deep(h3) {
