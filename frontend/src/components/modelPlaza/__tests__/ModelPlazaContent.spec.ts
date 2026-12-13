@@ -63,6 +63,7 @@ function mountContent(groups: ModelPlazaGroup[]) {
       plugins: [createPinia()],
       stubs: {
         GroupBadge: { template: '<span>{{ name }}</span>', props: ['name'] },
+        teleport: true,
         PlatformIcon: true,
         Icon: true
       }
@@ -146,7 +147,12 @@ describe('ModelPlazaContent', () => {
       group({ id: 1, platform: 'openai', user_rate_multiplier: 0.35 }),
       group({ id: 2, platform: 'anthropic', rate_multiplier: 2 })
     ])
-    await wrapper.findAll('select')[1].setValue('0.35')
+    expect(wrapper.find('select').exists()).toBe(false)
+    await wrapper.get('.rate-picker .select-trigger').trigger('click')
+    const rates = wrapper.findAll('.plaza-menu-rates [role=option]')
+    expect(rates[1].text()).toContain('0.35×')
+    await rates[1].trigger('click')
+    expect(wrapper.get('.rate-picker .select-trigger').text()).toContain('0.35×')
     expect(wrapper.findAllComponents(PlazaGroupSection)).toHaveLength(1)
     await wrapper.get('[data-testid="toggle-all"]').trigger('click')
     await wrapper.get('.pz-model button').trigger('click')
@@ -157,7 +163,8 @@ describe('ModelPlazaContent', () => {
     expect(wrapper.findAll('table')).toHaveLength(2)
     await wrapper.get('[data-testid="toggle-all"]').trigger('click')
     expect(wrapper.find('table').exists()).toBe(false)
-    await wrapper.get('select').setValue('2')
+    await wrapper.get('.group-picker .select-trigger').trigger('click')
+    await wrapper.findAll('.plaza-menu-groups [role=option]')[2].trigger('click')
     expect(wrapper.getComponent(PlazaGroupSection).props('group').id).toBe(2)
     await wrapper.get('input').setValue('no match')
     expect(wrapper.text()).toContain('modelPlaza.noSearchResult')
@@ -165,9 +172,42 @@ describe('ModelPlazaContent', () => {
     expect(wrapper.findAllComponents(PlazaGroupSection)).toHaveLength(1)
   })
 
+  it('searches custom menu items and disables conflicting rates and groups', async () => {
+    const wrapper = mountContent(Array.from({ length: 6 }, (_, n) => group({
+      id: n + 1, name: `Group ${n + 1}`, platform: n === 0 ? 'openai' : 'gemini', rate_multiplier: n === 0 ? 0.5 : 1
+    })))
+    await wrapper.get('[data-filter=openai]').trigger('click')
+    const groupTrigger = wrapper.get('.group-picker .select-trigger')
+    await groupTrigger.trigger('click')
+    const menu = wrapper.get('.plaza-menu-groups')
+    expect(menu.findAll('[aria-disabled=true]')).toHaveLength(5)
+    await menu.get('input').setValue('gemini')
+    expect(menu.findAll('[role=option]')).toHaveLength(5)
+    await menu.get('[role=option]').trigger('click')
+    expect(groupTrigger.attributes('aria-expanded')).toBe('true')
+    await menu.get('input').setValue('Group 1')
+    expect(menu.get('.factor').text()).toBe('0.5×')
+    await menu.get('[role=option]').trigger('click')
+    expect(groupTrigger.text()).toContain('Group 1')
+    expect(wrapper.get('[data-filter=gemini]').attributes('disabled')).toBeDefined()
+    await wrapper.get('.rate-picker .select-trigger').trigger('click')
+    expect(wrapper.findAll('.plaza-menu-rates [aria-disabled=true]')).toHaveLength(1)
+    await wrapper.get('.plaza-menu-rates').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('[role=listbox]').exists()).toBe(false)
+    await wrapper.get('.reset').trigger('click')
+    expect(wrapper.findAllComponents(PlazaGroupSection)).toHaveLength(6)
+  })
+
+  it('distinguishes composite from custom when both are configured', () => {
+    const wrapper = mountContent([group(), group({ id: 43, platform: 'custom' })])
+    expect(wrapper.get('[data-filter=custom]').text()).toBe('Custom')
+    expect(wrapper.get('[data-filter=composite]').text()).toBe('modelPlaza.filters.combined')
+  })
+
   it('shows a retry action on error and omits the rate filter for media groups', async () => {
     const wrapper = mountContent([group({ image_workbench_enabled: true })])
-    expect(wrapper.findAll('select')).toHaveLength(1)
+    expect(wrapper.findAll('.select-trigger')).toHaveLength(1)
+    expect(wrapper.find('.rate-picker').exists()).toBe(false)
     await wrapper.setProps({ error: true })
     await wrapper.get('[role="alert"] button').trigger('click')
     expect(wrapper.emitted('retry')).toHaveLength(1)

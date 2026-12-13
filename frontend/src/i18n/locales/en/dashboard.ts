@@ -772,6 +772,9 @@ export default {
     anonymousHint: 'Sign in to see your exclusive groups and personal rates',
     summary: '{groups} groups, {models} models',
     filters: {
+      searchGroup: 'Search by group or platform',
+      groupCount: '1 group | {count} groups',
+      combined: 'Composite',
       platformLabel: 'Platform',
       groupLabel: 'Group',
       rateLabel: 'Rate',

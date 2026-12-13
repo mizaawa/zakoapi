@@ -777,6 +777,9 @@ export default {
     anonymousHint: '登录后可查看你的专属分组与专属倍率',
     summary: '{groups} 个分组，{models} 个模型',
     filters: {
+      searchGroup: '搜索分组或平台',
+      groupCount: '{count} 个分组',
+      combined: '组合',
       platformLabel: '平台',
       groupLabel: '分组',
       rateLabel: '倍率',

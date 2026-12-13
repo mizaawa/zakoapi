@@ -15,9 +15,7 @@
         :title="pricingActionLabel"
         @click="toggleExpanded"
       >
-        <span class="plaza-group-icon" aria-hidden="true">
-          <PlatformIcon :platform="group.platform as GroupPlatform" size="md" />
-        </span>
+        <PlazaPlatformMark class="plaza-group-icon" :platform="group.platform" />
 
         <span class="plaza-group-main">
           <span class="plaza-group-titlebar">
@@ -112,10 +110,9 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
-import PlatformIcon from '@/components/common/PlatformIcon.vue'
+import PlazaPlatformMark from './PlazaPlatformMark.vue'
 import PlazaModelPricingTable from './PlazaModelPricingTable.vue'
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
-import type { GroupPlatform } from '@/types'
 import { hasPeakRate, formatPeakRateWindow, serverTimezoneLabel } from '@/utils/peak-rate'
 import { useAppStore } from '@/stores/app'
 
@@ -183,7 +180,7 @@ const peakNote = computed(() => {
 .plaza-group:hover, .is-expanded { border-color: #b88e315e; box-shadow: var(--theme-elevation-1); }
 .plaza-group-toggle { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 1.05rem; padding: 1.3rem 1.4rem; text-align: left; width: 100%; color: var(--md-sys-color-on-surface); }
 .plaza-group-toggle:focus-visible { outline-offset: -3px; }
-.plaza-group-icon { width: 2.85rem; height: 2.85rem; border-radius: .9rem; background: #fbf6e2; border: 1px solid #77581f1f; display: grid; place-items: center; }
+.plaza-group-icon { --mark-size: 2.85rem; --glyph-size: 1.45rem; }
 .plaza-group-main { display: grid; gap: .5rem; min-width: 0; overflow-wrap: anywhere; }
 .plaza-group-titlebar, .plaza-group-meta, .plaza-group-preview, .plaza-group-side, .plaza-group-action, .plaza-rate, .plaza-badge { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .plaza-group-name { font-size: 1.08rem; font-weight: 700; }
@@ -204,10 +201,10 @@ const peakNote = computed(() => {
 .plaza-group-details { border-top: 1px solid #91712b27; }
 @media (max-width: 760px) {
   .plaza-group-toggle { grid-template-columns: minmax(0, 1fr) auto; gap: .7rem; padding: 1.1rem; }
-  .plaza-group-icon { display: none; }
+  .plaza-group-icon { --mark-size: 2rem; --glyph-size: 1.15rem; grid-column: 1; grid-row: 1; align-self: center; }
   .plaza-group-side { gap: .2rem; }
   .plaza-group-main { display: contents; }
-  .plaza-group-titlebar { grid-column: 1; grid-row: 1; }
+  .plaza-group-titlebar { grid-column: 1; grid-row: 1; padding-left: 2.55rem; min-height: 2rem; }
   .plaza-group-side { grid-column: 2; grid-row: 1; }
   .plaza-group-description, .plaza-group-meta, .plaza-group-preview { grid-column: 1 / -1; }
   .plaza-group-action span { display: none; }

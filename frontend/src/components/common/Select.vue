@@ -58,7 +58,7 @@
           v-if="isOpen"
           ref="dropdownRef"
           class="select-dropdown-portal"
-          :class="instanceId"
+          :class="[instanceId, dropdownClass]"
           :style="dropdownStyle"
           :id="instanceId"
           tabindex="-1"
@@ -170,6 +170,8 @@ interface Props {
   centered?: boolean
   /** Preferred minimum menu width in pixels, capped to the padded viewport. */
   dropdownMinWidth?: number
+  /** Optional skin for the menu portaled outside its parent. */
+  dropdownClass?: string
 }
 
 interface Emits {
