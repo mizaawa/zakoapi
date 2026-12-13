@@ -22,7 +22,7 @@ const { appStore, authStore, copy, getModelPlaza } = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('@/composables/useClipboard', () => ({ useClipboard: () => ({ copyToClipboard: copy }) }))
+vi.mock('@/composables/useClipboard', () => ({ writeClipboardText: copy }))
 vi.mock('@/api/modelPlaza', () => ({ getModelPlaza }))
 
 vi.mock('@/stores', () => ({
@@ -139,6 +139,7 @@ describe('HomeView compact mode', () => {
   })
 
   it('switches protocols and languages and copies the configured endpoint or displayed code', async () => {
+    copy.mockResolvedValue(true)
     const view = mountHome({ api_base_url: 'https://gateway.example/api/v1/' })
     expect(view.get('pre').text()).toContain('https://gateway.example/api/v1/responses')
     const protocols = view.findAll('.protocols button')
@@ -146,6 +147,8 @@ describe('HomeView compact mode', () => {
     expect(view.get('pre').text()).toContain('anthropic-version')
     await view.get('.base').trigger('click')
     expect(copy).toHaveBeenCalledWith('https://gateway.example/api/v1')
+    await flushPromises()
+    expect(view.get('.base [role="status"]').text()).toBe('common.copied')
     await protocols[2].trigger('click')
     await view.findAll('.code-header button')[1].trigger('click')
     expect(view.get('pre').text()).toContain('requests.post')
@@ -157,6 +160,14 @@ describe('HomeView compact mode', () => {
     await view.get('.ecosystem button').trigger('click')
     expect(view.get('.ecosystem').classes()).toContain('paused')
     expect(view.findAllComponents(RouterLinkStub).some(l => l.props('to') === '/model-plaza')).toBe(false)
+  })
+
+  it('keeps a login-only plaza reachable without requesting prices as a guest', async () => {
+    getModelPlaza.mockClear()
+    const view = mountHome({ model_plaza_enabled: true, model_plaza_require_auth: true })
+    await flushPromises()
+    expect(getModelPlaza).not.toHaveBeenCalled()
+    expect(view.findAllComponents(RouterLinkStub).some(l => l.props('to') === '/model-plaza')).toBe(true)
   })
 
   it('previews only flat rates with the personal multiplier and correct currency', async () => {

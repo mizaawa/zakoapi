@@ -7,7 +7,7 @@ import PlazaGroupSection from '../PlazaGroupSection.vue'
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
 
 const copy = vi.hoisted(() => vi.fn())
-vi.mock('@/composables/useClipboard', () => ({ useClipboard: () => ({ copyToClipboard: copy }) }))
+vi.mock('@/composables/useClipboard', () => ({ writeClipboardText: copy }))
 
 vi.mock('vue-i18n', async () => {
   const actual = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')

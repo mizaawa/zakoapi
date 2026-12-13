@@ -10,9 +10,9 @@
         <li>
           <strong>{{ t('home.start.address') }}</strong>
           <p>{{ t('home.start.addressText') }}</p>
-          <button class="base" type="button" :aria-label="t('home.start.copyAddress')" @click="copyToClipboard(base)">
-            <code>{{ base }}</code><Icon name="copy" size="sm" />
-          </button>
+          <InlineCopy class="base" :text="base" :label="t('home.start.copyAddress')">
+            <code>{{ base }}</code>
+          </InlineCopy>
         </li>
         <li><strong>{{ t('home.start.request') }}</strong><p>{{ t('home.start.requestText') }}</p></li>
       </ol>
@@ -28,7 +28,7 @@
           <div role="group" :aria-label="t('home.start.language')">
             <button v-for="lang in languages" :key="lang" type="button" :aria-pressed="language === lang" @click="language = lang">{{ lang }}</button>
           </div>
-          <button type="button" :title="t('home.start.copyCode')" :aria-label="t('home.start.copyCode')" @click="copyToClipboard(example)"><Icon name="copy" size="sm" /></button>
+          <InlineCopy :text="example" :label="t('home.start.copyCode')" />
         </div>
         <pre :key="protocol + language" tabindex="0"><code>{{ example }}</code></pre>
       </div>
@@ -39,14 +39,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useClipboard } from '@/composables/useClipboard'
+import InlineCopy from '@/components/common/InlineCopy.vue'
 import { sanitizeUrl } from '@/utils/url'
 import ProviderIcon from '@/components/user/monitor/ProviderIcon.vue'
-import Icon from '@/components/icons/Icon.vue'
 
 const props = defineProps<{ baseUrl: string; loggedIn: boolean }>()
 const { t } = useI18n()
-const { copyToClipboard } = useClipboard()
 const protocols = [
   { id: 'openai', label: 'OpenAI' }, { id: 'anthropic', label: 'Anthropic' }, { id: 'gemini', label: 'Gemini' }
 ] as const

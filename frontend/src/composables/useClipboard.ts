@@ -31,6 +31,24 @@ function fallbackCopy(text: string): boolean {
   }
 }
 
+/** Copy without a global toast for controls that display their own feedback. */
+export async function writeClipboardText(text: string): Promise<boolean> {
+  if (!text) return false
+  if (isClipboardSupported()) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      // Clipboard permissions can be denied even in a secure context.
+    }
+  }
+  try {
+    return fallbackCopy(text)
+  } catch {
+    return false
+  }
+}
+
 export function useClipboard() {
   const appStore = useAppStore()
   const copied = ref(false)
@@ -41,19 +59,7 @@ export function useClipboard() {
   ): Promise<boolean> => {
     if (!text) return false
 
-    let success = false
-
-    if (isClipboardSupported()) {
-      try {
-        await navigator.clipboard.writeText(text)
-        success = true
-      } catch {
-        success = fallbackCopy(text)
-      }
-    } else {
-      success = fallbackCopy(text)
-    }
-
+    const success = await writeClipboardText(text)
     if (success) {
       copied.value = true
       appStore.showSuccess(successMessage || t('common.copiedToClipboard'))

@@ -119,7 +119,7 @@
         </div>
       </section>
       <div class="content">
-        <PricePreview v-if="plazaEnabled" />
+        <PricePreview v-if="canPreviewPrices" />
         <QuickStart :base-url="appStore.cachedPublicSettings?.api_base_url || appStore.apiBaseUrl || ''" :logged-in="isAuthenticated" />
         <section class="comparison-section">
           <h2>{{ t('home.comparison.title') }}</h2>
@@ -193,6 +193,8 @@ const isHomeContentUrl = computed(() => {
 
 const paused = ref(false)
 const plazaEnabled = computed(() => appStore.cachedPublicSettings?.model_plaza_enabled === true)
+const canPreviewPrices = computed(() => plazaEnabled.value &&
+  (isAuthenticated.value || appStore.cachedPublicSettings?.model_plaza_require_auth !== true))
 const providers = [
   { id: 'openai', name: 'OpenAI', color: '#253e35' },
   { id: 'anthropic', name: 'Claude', color: '#cc623e' },
