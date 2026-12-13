@@ -38,7 +38,7 @@
         </template>
       </Select>
       <Select
-        v-if="rateChoices.length > 1 && (rate !== 'all' || rateChoices.some(c => c.value !== 'all' && !c.disabled))"
+        v-if="showRates"
         class="picker rate-picker" dropdown-class="plaza-menu plaza-menu-rates"
         :dropdown-min-width="236" :model-value="rate" :options="rateChoices"
         :aria-label="`${t('modelPlaza.filters.rateLabel')}: ${rate === 'all' ? allLabel : `${rate}×`}`"
@@ -137,6 +137,8 @@ const rateChoices = computed(() => {
   ]
 })
 
+const showRates = computed(() => props.rate !== 'all' || rateChoices.value.some(c => c.value !== 'all' && !c.disabled))
+
 function platformEnabled(platform: string): boolean {
   return props.groups.some(g => g.platform === platform &&
     (props.groupId === 'all' || g.id === props.groupId) && (props.rate === 'all' || g.rate === props.rate))
@@ -216,14 +218,26 @@ function onSelection(field: 'groupId' | 'rate', value: unknown) {
 @media (hover: hover) {
   .platforms button:not(:disabled,[aria-pressed=true]):hover, .reset:not(:disabled):hover { background: #fff5ca; border-color: #dfbd5b; }
 }
-.option-name { display: grid; flex: 1; min-width: 0; max-width: 19rem; line-height: 1.35; gap: .12rem; overflow-wrap: anywhere; }
+.option-name { display: grid; flex: 1; min-width: 0; line-height: 1.35; gap: .12rem; overflow-wrap: anywhere; }
 .option-name strong, .rate-label { font-weight: 600; }
 .rate-label { flex: 1; font-variant-numeric: tabular-nums; }
 .factor { padding: .14rem .52rem; border-radius: .6rem; background: #f6efd9; font-size: .79rem; font-variant-numeric: tabular-nums; font-weight: 600; }
 small { color: var(--md-sys-color-on-surface-variant); font-size: .75rem; }
 .check { flex: none; display: grid; place-items: center; height: 1.2rem; width: 1.2rem; border-radius: 50%; }
 .checked { color: #fff; background: #705112; }
-@container (max-width: 730px) {
+/* Balance dense catalogs rather than stranding a single platform on its own row. */
+@container (min-width: 1030px) {
+  .platforms:has(button:nth-child(7)) { gap: .42rem; }
+  .platforms:has(button:nth-child(7)) button { gap: .4rem; padding-right: .72rem; font-size: .84rem; }
+}
+@container (min-width: 610px) and (max-width: 1029px) {
+  .platforms:has(button:nth-child(7)) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .platforms:has(button:nth-child(7)) button { gap: .36rem; font-size: .81rem; padding-right: .35rem; }
+}
+@container (min-width: 491px) and (max-width: 609px) {
+  .platforms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 810px) {
   .controls { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: .6rem; }
   .search-box, .group-picker:last-child { grid-column: 1 / -1; }
   .search-box input { font-size: 1rem; }
@@ -256,6 +270,8 @@ small { color: var(--md-sys-color-on-surface-variant); font-size: .75rem; }
   background: var(--md-sys-color-surface);
   box-shadow: 0 16px 40px -12px #4d371738, 0 2px 6px #4d371710;
 }
+.plaza-menu-groups.select-dropdown-portal { width: 21.5rem; }
+.plaza-menu-rates.select-dropdown-portal { width: 15rem; }
 .plaza-menu.select-dropdown-portal .select-options { padding: .4rem; scrollbar-width: thin; scrollbar-color: #d5c493 transparent; }
 .plaza-menu.select-dropdown-portal .select-search {
   margin: .55rem .55rem .1rem; padding: .65rem .75rem; border-radius: .7rem;
