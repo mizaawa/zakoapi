@@ -11,7 +11,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/apicompat"
@@ -45,7 +44,7 @@ func TestGPT63CompatHTTPRejectsDisabledReasoning(t *testing.T) {
 				case "chat":
 					_, err = svc.forwardAsRawChatCompletions(context.Background(), c, account, []byte(body), "")
 				case "responses":
-					_, err = svc.forwardResponsesViaRawChatCompletions(context.Background(), c, account, []byte(body), time.Now())
+					_, err = svc.forwardResponsesViaRawChatCompletions(context.Background(), c, account, []byte(body))
 				case "messages":
 					_, err = svc.forwardAnthropicViaRawChatCompletions(context.Background(), c, account, []byte(body), "")
 				}
@@ -103,7 +102,7 @@ func TestGPT63ResponsesToChatDropsSamplingAfterMapping(t *testing.T) {
 	body := []byte(`{"model":"public","input":"hi","temperature":0.3,"top_p":0.8,"reasoning":{"effort":"max"}}`)
 	captured := &httpUpstreamRecorder{err: errors.New("capture outbound request")}
 	svc := &OpenAIGatewayService{cfg: passthroughArgsTestConfig(), httpUpstream: captured}
-	_, err := svc.forwardResponsesViaRawChatCompletions(context.Background(), gpt63TestContext("/v1/responses", body), account, body, time.Now())
+	_, err := svc.forwardResponsesViaRawChatCompletions(context.Background(), gpt63TestContext("/v1/responses", body), account, body)
 	require.Error(t, err)
 	var outbound map[string]any
 	require.NoError(t, json.Unmarshal(captured.lastBody, &outbound))
