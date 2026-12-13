@@ -91,6 +91,11 @@ func (s *OpenAIGatewayService) forwardAsRawChatCompletions(
 		upstreamBody = normalizedBody
 	}
 
+	upstreamBody, err := normalizeGPT6Outbound(upstreamBody, upstreamModel, originalModel, true)
+	if err != nil {
+		writeChatCompletionsError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
+		return nil, err
+	}
 	// 4. Apply OpenAI fast policy on the CC body
 	updatedBody, policyErr := s.applyOpenAIFastPolicyToBody(openAIHTTPSpeedContext(ctx, c), account, upstreamModel, upstreamBody)
 	if policyErr != nil {

@@ -265,6 +265,13 @@ func TestLatestModelPricingCatalogAndFallbackAgree(t *testing.T) {
 		cacheRead  float64
 		cacheWrite float64
 	}{
+		{"gpt-6.3-astra", 8e-6, 40e-6, 0.4e-6, 10e-6},
+		{"gpt-6.3-astra-2026-12-11", 8e-6, 40e-6, 0.4e-6, 10e-6},
+		{"gpt-6.2-astra", 8e-6, 40e-6, 0.4e-6, 10e-6},
+		{"gpt-6.2-sol", 2e-6, 10e-6, 0.1e-6, 2.5e-6},
+		{"gpt-6.1-sol", 2e-6, 10e-6, 0.1e-6, 2.5e-6},
+		{"gpt-6.1-terra", 1e-6, 5e-6, 0.05e-6, 1.25e-6},
+		{"gpt-6", 10e-6, 50e-6, 1e-6, 12.5e-6},
 		{"gpt-6-astra", 10e-6, 50e-6, 1e-6, 12.5e-6},
 		{"gpt-6-sol", 2e-6, 10e-6, 0.2e-6, 2.5e-6},
 		{"gpt-6-luna", 0.1e-6, 0.5e-6, 0.01e-6, 0.125e-6},
@@ -300,6 +307,7 @@ func TestLatestModelPricingCatalogAndFallbackAgree(t *testing.T) {
 		input float64
 	}{
 		{"gpt-6-sol-preview", 2e-6},
+		{"gpt-6.3-astra-2026-12-11", 8e-6},
 		{"claude-opus-5-5", 4e-6},
 	} {
 		pricing, err := oldCatalogBilling.GetModelPricing(tt.model)

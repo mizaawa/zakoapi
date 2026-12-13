@@ -116,6 +116,11 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthrough(
 	if policyModel == "" {
 		policyModel = reqModel
 	}
+	body, err = normalizeGPT6Outbound(body, policyModel, reqModel, false)
+	if err != nil {
+		writeOpenAIResponsesFallbackError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
+		return nil, err
+	}
 	updatedBody, policyErr := s.applyOpenAIFastPolicyToBody(openAIHTTPSpeedContext(ctx, c), account, policyModel, body)
 	if policyErr != nil {
 		var blocked *OpenAIFastBlockedError

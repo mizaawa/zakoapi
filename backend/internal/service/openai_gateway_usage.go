@@ -14,6 +14,7 @@ import (
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/openai"
 	"go.uber.org/zap"
 )
 
@@ -243,6 +244,16 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 	}
 	fastRateMultiplier := openAIFastRateMultiplier(apiKey.Group, serviceTier)
 	longContextBillingEnabled := billingAccount.IsOpenAILongContextBillingEnabled()
+	// Subscription pricing follows the model sent, not the public alias or a response echo.
+	if longContextBillingEnabled && billingAccount.IsOpenAIOAuth() {
+		model := strings.TrimSpace(result.UpstreamModel)
+		if model == "" {
+			model = result.Model
+		}
+		if openai.VersionedGPT6ModelID(model) != "" {
+			longContextBillingEnabled = false
+		}
+	}
 	imageReservation, reservationErr := mediaImagePricingReservation(ctx, input)
 	if reservationErr != nil {
 		return reservationErr

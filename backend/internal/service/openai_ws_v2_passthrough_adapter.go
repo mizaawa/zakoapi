@@ -747,6 +747,13 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 	if capturedSessionModel != "" && capturedSessionModel != strings.TrimSpace(gjson.GetBytes(firstClientMessage, "model").String()) {
 		firstClientMessage = s.ReplaceModelInBody(firstClientMessage, capturedSessionModel)
 	}
+	if gjson.GetBytes(firstClientMessage, "type").String() == "response.create" {
+		normalized, normalizeErr := normalizeGPT6Outbound(firstClientMessage, capturedSessionModel, initialRequestModel, false)
+		if normalizeErr != nil {
+			return NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, normalizeErr.Error(), normalizeErr)
+		}
+		firstClientMessage = normalized
+	}
 	usageMeta := newOpenAIWSPassthroughUsageMeta(initialRequestModel, firstClientMessage)
 	firstSpeedCtx, err := hooks.speedContext(ctx, 1)
 	if err != nil {
@@ -1044,6 +1051,13 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 			model := openAIWSPassthroughPolicyModelForFrame(account, payload)
 			if model == "" {
 				model = capturedSessionModel
+			}
+			if isResponseCreate {
+				normalized, normalizeErr := normalizeGPT6Outbound(payload, model, requestModelForThisFrame, false)
+				if normalizeErr != nil {
+					return nil, nil, NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, normalizeErr.Error(), normalizeErr)
+				}
+				payload = normalized
 			}
 			if isResponseCreate && model != "" && model != strings.TrimSpace(gjson.GetBytes(payload, "model").String()) {
 				payload = s.ReplaceModelInBody(payload, model)

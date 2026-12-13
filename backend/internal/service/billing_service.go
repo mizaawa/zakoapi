@@ -381,6 +381,22 @@ func (s *BillingService) initFallbackPricing() {
 		LongContextInputMultiplier:         openAIGPT54LongContextInputMultiplier,
 		LongContextOutputMultiplier:        openAIGPT54LongContextOutputMultiplier,
 	}
+	// GPT-6.1–6.3 share the same output, cache and priority ratios. Keep
+	// separate rate cards so one model's overrides cannot affect the others.
+	for model, input := range map[string]float64{
+		"gpt-6.3-astra": 8e-6, "gpt-6.2-astra": 8e-6, "gpt-6.2-sol": 2e-6,
+		"gpt-6.1-sol": 2e-6, "gpt-6.1-terra": 1e-6,
+	} {
+		s.fallbackPrices[model] = &ModelPricing{
+			InputPricePerToken: input, InputPricePerTokenPriority: input * 2,
+			OutputPricePerToken: input * 5, OutputPricePerTokenPriority: input * 10,
+			CacheCreationPricePerToken: input * 1.25, CacheCreationPricePerTokenPriority: input * 2.5,
+			CacheReadPricePerToken: input * 0.05, CacheReadPricePerTokenPriority: input * 0.1,
+			LongContextInputThreshold:   openAIGPT54LongContextInputThreshold,
+			LongContextInputMultiplier:  openAIGPT54LongContextInputMultiplier,
+			LongContextOutputMultiplier: openAIGPT54LongContextOutputMultiplier,
+		}
+	}
 	s.fallbackPrices["gpt-6-astra"] = &ModelPricing{
 		InputPricePerToken:                 10e-6,
 		InputPricePerTokenPriority:         20e-6,
@@ -895,7 +911,7 @@ func (s *BillingService) getFallbackPricing(model string) *ModelPricing {
 	// OpenAI（GPT-5 / Codex 族）：仅匹配已知型号，避免未知 OpenAI 型号误计价。
 	if normalized := normalizeKnownOpenAICodexModel(modelLower); normalized != "" {
 		switch normalized {
-		case "gpt-6-astra", "gpt-6-sol", "gpt-6-luna":
+		case "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra":
 			return s.fallbackPrices[normalized]
 		case "gpt-5.6-sol":
 			return s.fallbackPrices["gpt-5.6-sol"]

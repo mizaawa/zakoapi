@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Wei-Shaw/sub2api/internal/pkg/ctxkey"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/openai"
 	"github.com/Wei-Shaw/sub2api/internal/util/urlvalidator"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -1008,6 +1009,11 @@ func openAIFastPolicySettingsFromContext(ctx context.Context) *OpenAIFastPolicyS
 // 透传到 OpenAI 上游导致 400/拒绝。把归一化收敛到本函数，所有入口行为一致。
 func (s *OpenAIGatewayService) applyOpenAIFastPolicyToBody(ctx context.Context, account *Account, model string, body []byte) ([]byte, error) {
 	forced := forcedOpenAITierFromContext(ctx)
+	// Astra 6.3 advertises priority, not ultrafast. Never synthesize an
+	// unsupported tier or bill the group multiplier for an unrequested tier.
+	if forced == OpenAIFastTierUltraFast && openai.GPT63ModelID(model) != "" {
+		forced = ""
+	}
 	if forced != "" && account != nil && account.Platform != PlatformOpenAI && account.Platform != PlatformCustom {
 		return nil, &OpenAIFastBlockedError{Message: "upstream protocol does not support the group's required OpenAI service tier"}
 	}

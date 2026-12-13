@@ -1068,6 +1068,10 @@ func normalizeOpenAIResponsesImageOnlyModel(reqBody map[string]any) bool {
 }
 
 func normalizeOpenAIModelForUpstream(account *Account, model string) string {
+	// The base model identifies capabilities; a dated snapshot pins routing.
+	if (account == nil || account.IsOpenAI()) && openai.VersionedGPT6ModelID(model) != "" {
+		return NormalizeOpenAICompatRequestedModel(model)
+	}
 	if account == nil || account.Type == AccountTypeOAuth {
 		return normalizeCodexModel(model)
 	}

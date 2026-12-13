@@ -989,7 +989,10 @@ func (s *PricingService) matchOpenAIModel(model string) *LiteLLMModelPricing {
 	}
 	// GPT-6 models without an exact price must reach BillingService's matching
 	// fallback, not the older DefaultTestModel rate below.
-	if strings.HasPrefix(model, "gpt-6-") {
+	if model == "gpt-6" || strings.HasPrefix(model, "gpt-6-") || strings.HasPrefix(model, "gpt-6.") {
+		if base := normalizeKnownOpenAICodexModel(model); base != "" {
+			return s.pricingData[base]
+		}
 		return nil
 	}
 

@@ -706,7 +706,8 @@ var apiKeyCodexModelsWithoutResponsesLite = map[string]struct{}{
 // adjustAPIKeyCodexModelsManifest prevents Codex from selecting Responses
 // Lite for custom API key providers. Those clients do not install web.run in
 // Lite mode, so the affected model manifests must advertise the full Responses
-// path. Return the original body when no targeted true value is present.
+// path. Complete known GPT-6.x entries without adding unlisted models or
+// changing the account's model mapping and channel visibility rules.
 func adjustAPIKeyCodexModelsManifest(body []byte) ([]byte, error) {
 	var envelope map[string]json.RawMessage
 	if err := json.Unmarshal(body, &envelope); err != nil {
@@ -718,6 +719,7 @@ func adjustAPIKeyCodexModelsManifest(body []byte) ([]byte, error) {
 	}
 
 	changed := false
+	size := int64(len(body))
 	for i, rawModel := range models {
 		var model map[string]json.RawMessage
 		if err := json.Unmarshal(rawModel, &model); err != nil || model == nil {
@@ -727,17 +729,27 @@ func adjustAPIKeyCodexModelsManifest(body []byte) ([]byte, error) {
 		if err := json.Unmarshal(model["slug"], &slug); err != nil {
 			continue
 		}
-		if _, targeted := apiKeyCodexModelsWithoutResponsesLite[slug]; !targeted {
-			continue
-		}
-		var useResponsesLite bool
-		if err := json.Unmarshal(model["use_responses_lite"], &useResponsesLite); err != nil || !useResponsesLite {
-			continue
+		if descriptor, ok := openai.LookupCodexDescriptor(slug); ok {
+			if err := completeAPIKeyCodexDescriptor(model, descriptor); err != nil {
+				return nil, fmt.Errorf("complete model %q: %w", slug, err)
+			}
+		} else {
+			if _, targeted := apiKeyCodexModelsWithoutResponsesLite[slug]; !targeted {
+				continue
+			}
+			var useResponsesLite bool
+			if err := json.Unmarshal(model["use_responses_lite"], &useResponsesLite); err != nil || !useResponsesLite {
+				continue
+			}
 		}
 		model["use_responses_lite"] = json.RawMessage("false")
 		adjusted, err := json.Marshal(model)
 		if err != nil {
 			return nil, fmt.Errorf("encode model %q: %w", slug, err)
+		}
+		size += int64(len(adjusted) - len(rawModel))
+		if size > codexModelsManifestBodyLimit {
+			return nil, fmt.Errorf("completed Codex manifest exceeds %d bytes", codexModelsManifestBodyLimit)
 		}
 		models[i] = adjusted
 		changed = true
@@ -756,6 +768,38 @@ func adjustAPIKeyCodexModelsManifest(body []byte) ([]byte, error) {
 		return nil, fmt.Errorf("encode JSON object: %w", err)
 	}
 	return adjusted, nil
+}
+
+// Third-party API keys must declare audio explicitly. A relay may have sent
+// a GPT-5.5 placeholder; replace only that template, never custom instructions.
+func completeAPIKeyCodexDescriptor(model map[string]json.RawMessage, descriptor openai.CodexDescriptor) error {
+	var defaults map[string]json.RawMessage
+	if err := json.Unmarshal(descriptor.Metadata, &defaults); err != nil {
+		return err
+	}
+	defaults["priority"], _ = json.Marshal(descriptor.Priority)
+	defaults["input_modalities"] = json.RawMessage(`["text","image"]`)
+	for key, value := range defaults {
+		if len(model[key]) == 0 || bytes.Equal(model[key], []byte("null")) {
+			model[key] = value
+		}
+	}
+	var messages map[string]json.RawMessage
+	if json.Unmarshal(model["model_messages"], &messages) == nil && messages != nil {
+		var template string
+		if raw := messages["instructions_template"]; raw != nil && json.Unmarshal(raw, &template) != nil {
+			return nil
+		}
+		if template == "" || template == openai.CodexBaseInstructionsForModel("gpt-5.5") {
+			messages["instructions_template"], _ = json.Marshal(descriptor.Instructions)
+			encoded, err := json.Marshal(messages)
+			if err != nil {
+				return err
+			}
+			model["model_messages"] = encoded
+		}
+	}
+	return nil
 }
 
 // convertOpenAIModelListToCodexManifest rewrites a standard OpenAI

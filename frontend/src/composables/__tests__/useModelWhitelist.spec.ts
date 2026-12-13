@@ -4,11 +4,27 @@ vi.mock('@/api/admin/accounts', () => ({
   getAntigravityDefaultModelMapping: vi.fn()
 }))
 
-import { buildModelMappingObject, getModelsByPlatform, splitModelMappingObject } from '../useModelWhitelist'
+import { buildModelMappingObject, getModelsByPlatform, getPresetMappingsByPlatform, splitModelMappingObject } from '../useModelWhitelist'
 
 describe('useModelWhitelist', () => {
   it('does not impose built-in model defaults on Custom accounts', () => {
     expect(getModelsByPlatform('custom')).toEqual([])
+  })
+
+  it('keeps current model IDs and display labels aligned in the presets', () => {
+    for (const [platform, id, label] of [
+      ['openai', 'gpt-6.3-astra', 'GPT-6.3 Astra'],
+      ['openai', 'gpt-6.2-sol', 'GPT-6.2 Sol'],
+      ['openai', 'gpt-6.1-terra', 'GPT-6.1 Terra'],
+      ['claude', 'claude-fable-5-2', 'Fable 5.2'],
+      ['claude', 'claude-sonnet-5-5', 'Sonnet 5.5'],
+      ['grok', 'grok-4.7', 'Grok 4.7']
+    ]) {
+      expect(getModelsByPlatform(platform)).toContain(id)
+      expect(getPresetMappingsByPlatform(platform)).toContainEqual(expect.objectContaining({ from: id, to: id, label }))
+    }
+    expect(getModelsByPlatform('gemini')).toContain('gemini-4-argon')
+    expect(getModelsByPlatform('openai')).toContain('gpt-image-2.6-sunburst')
   })
 
   it('openai 模型列表包含 GPT-5.4 官方快照', () => {

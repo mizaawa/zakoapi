@@ -65,6 +65,10 @@ func (s *OpenAIGatewayService) forwardAnthropicViaRawChatCompletions(
 
 	billingModel := resolveOpenAIForwardModel(account, anthropicReq.Model, defaultMappedModel)
 	upstreamModel := normalizeOpenAIModelForUpstream(account, billingModel)
+	if err := validateGPT6Request(body, upstreamModel, true); err != nil {
+		writeAnthropicError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
+		return nil, err
+	}
 	if isCustom {
 		billingModel = originalModel
 		upstreamModel = originalModel
@@ -104,6 +108,11 @@ func (s *OpenAIGatewayService) forwardAnthropicViaRawChatCompletions(
 				reasoningEffort = &effectiveEffort
 			}
 		}
+	}
+	chatBody, err = normalizeGPT6Outbound(chatBody, upstreamModel, originalModel, true)
+	if err != nil {
+		writeAnthropicError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
+		return nil, err
 	}
 	chatBody, err = s.applyOpenAIFastPolicyToBody(openAIHTTPSpeedContext(ctx, c), account, upstreamModel, chatBody)
 	if err != nil {
