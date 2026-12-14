@@ -69,7 +69,7 @@
           <button
             @click="queryKey"
             :disabled="isQuerying"
-            class="flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary-500 px-7 text-sm font-medium text-primary-950 transition-all hover:bg-primary-400 active:scale-[0.97] disabled:opacity-60 sm:w-auto"
+            class="btn btn-primary h-12 w-full whitespace-nowrap px-7 sm:w-auto"
           >
             <svg v-if="isQuerying" class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
               <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity="0.25"/>
@@ -95,7 +95,7 @@
               @click="setDateRange(range.key)"
               class="text-xs px-3 py-1.5 rounded-lg border transition-all"
               :class="currentRange === range.key
-                ? 'bg-primary-500 text-primary-950 border-primary-500'
+                ? 'control-selected border-transparent'
                 : 'border-gray-200 bg-white text-gray-700 dark:border-dark-700 dark:bg-dark-900 dark:text-dark-200 hover:border-primary-300 dark:hover:border-dark-600'"
             >{{ range.label }}</button>
             <div v-if="currentRange === 'custom'" class="flex items-center gap-2 ml-1">
@@ -112,7 +112,7 @@
               />
               <button
                 @click="queryKey"
-                class="text-xs px-3 py-1.5 rounded-lg bg-primary-500 text-primary-950 hover:bg-primary-400"
+                class="btn btn-primary btn-sm"
               >{{ t('keyUsage.apply') }}</button>
             </div>
           </div>
@@ -295,7 +295,7 @@
                   @click="setDailyUsageDays(option.value)"
                   class="min-w-12 rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
                   :class="dailyUsageDays === option.value
-                    ? 'bg-primary-500 text-primary-950'
+                    ? 'control-selected'
                     : 'text-gray-600 hover:bg-gray-100 dark:text-dark-300 dark:hover:bg-dark-800'"
                 >
                   {{ option.label }}

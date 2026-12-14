@@ -359,15 +359,15 @@ dd {
   align-items: center;
   min-height: 36px;
   padding: 0 12px;
-  border-radius: 16px;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  border-radius: 999px;
+  background: var(--md-sys-color-on-surface);
+  color: var(--md-sys-color-surface);
   font-size: 12px;
   margin-left: 8px;
   white-space: nowrap;
 }
 .download-action:hover:not(:disabled) {
-  background: var(--md-sys-color-surface-container-high);
+  background: var(--theme-ink-hover);
 }
 button:disabled {
   opacity: 0.4;

@@ -35,8 +35,8 @@ export const i18n = createI18n({
   locale: getDefaultLocale(),
   fallbackLocale: DEFAULT_LOCALE,
   messages: {},
-  // 禁用 HTML 消息警告 - 引导步骤使用富文本内容（driver.js 支持 HTML）
-  // 这些内容是内部定义的，不存在 XSS 风险
+  // 禁用 HTML 消息警告：部分文案用尖括号写占位示例（如 <your-admin-api-key>、
+  // functions.<namespace>.<tool>），会被误判为 HTML。文案均为内部定义，不存在 XSS 风险
   warnHtmlMessage: false
 })
 

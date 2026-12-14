@@ -2,7 +2,7 @@
   <section class="card flex h-[700px] min-w-0 flex-col overflow-visible p-0" :aria-label="t('admin.operations.recharge.ordersTitle')" data-testid="recharge-orders-panel">
     <div class="ops-panel-head">
       <div class="flex min-w-0 items-center gap-3">
-        <span class="ops-panel-icon bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400"><Icon name="creditCard" size="sm" :stroke-width="2" /></span>
+        <span class="ops-panel-icon"><Icon name="creditCard" size="sm" :stroke-width="2" /></span>
         <div class="min-w-0">
           <h3 class="ops-panel-title">{{ t('admin.operations.recharge.ordersTitle') }}</h3>
           <p class="ops-panel-hint">{{ t('admin.operations.recharge.ordersHint') }}</p>
@@ -23,7 +23,7 @@
           @input="$emit('update:search', ($event.target as HTMLInputElement).value)" @focus="$emit('focus-search')" @blur="$emit('blur-search')" @keydown.esc="($event.target as HTMLInputElement).blur()" />
         <div v-if="suggestionsOpen && search.trim()" id="recharge-order-suggestions" role="listbox" class="menu-surface absolute left-0 right-0 top-full z-30 mt-1 max-h-48 overflow-y-auto ops-popover py-1" data-testid="recharge-order-suggestions">
           <p v-if="suggestionsLoading" class="flex items-center gap-2 px-3 py-2 text-xs text-gray-500" role="status"><LoadingSpinner size="sm" />{{ t('admin.operations.loading') }}</p>
-          <button v-for="user in suggestions" :key="user.id" type="button" role="option" class="menu-option block w-full truncate px-3 py-2 text-left text-sm text-gray-700 hover:bg-primary-50 focus:bg-primary-50 dark:text-gray-200 dark:hover:bg-dark-700 dark:focus:bg-dark-700" :aria-selected="false" @mousedown.prevent @click="$emit('select-suggestion', user)">{{ user.email }}</button>
+          <button v-for="user in suggestions" :key="user.id" type="button" role="option" class="menu-option block w-full truncate px-3 py-2 text-left text-sm text-gray-700" :aria-selected="false" @mousedown.prevent @click="$emit('select-suggestion', user)">{{ user.email }}</button>
           <p v-if="!suggestionsLoading && !suggestions.length" class="px-3 py-2 text-xs text-gray-500">{{ t('admin.operations.noMatchingEmails') }}</p>
         </div>
       </div>
@@ -41,20 +41,20 @@
       </div>
       <div class="recharge-summary" data-testid="recharge-summary" :aria-busy="summaryLoading">
         <div class="min-w-0">
-          <p class="flex flex-wrap items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300">
+          <p class="flex flex-wrap items-center gap-1.5 text-xs font-medium text-gray-600">
             {{ t('admin.operations.recharge.summaryTitle') }}
             <span class="recharge-summary-scope" data-testid="recharge-summary-scope">{{ summaryScope }}</span>
           </p>
-          <p class="mt-1 text-[11px] leading-4 text-gray-500 dark:text-gray-400">
-            <template v-if="summaryError">{{ t('admin.operations.recharge.summaryFailed') }} <button type="button" class="font-medium text-primary-600 hover:underline dark:text-primary-400" @click="$emit('retry-summary')">{{ t('admin.operations.retry') }}</button></template>
+          <p class="mt-1 text-[11px] leading-4 text-gray-500">
+            <template v-if="summaryError">{{ t('admin.operations.recharge.summaryFailed') }} <button type="button" class="ops-link" @click="$emit('retry-summary')">{{ t('admin.operations.retry') }}</button></template>
             <template v-else>{{ t('admin.operations.recharge.summaryHint') }}</template>
           </p>
         </div>
         <div class="shrink-0 text-right">
-          <p class="flex items-center justify-end gap-2 text-xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400" data-testid="recharge-summary-amount">
+          <p class="ops-ink-green flex items-center justify-end gap-2 text-xl font-bold tabular-nums" data-testid="recharge-summary-amount">
             <LoadingSpinner v-if="summaryLoading" size="sm" />{{ summary && !summaryError ? formatMoney(summary.amount) : '—' }}
           </p>
-          <p class="mt-0.5 text-[11px] tabular-nums text-gray-500 dark:text-gray-400" data-testid="recharge-summary-count">{{ summary && !summaryError ? t('admin.operations.recharge.summaryCount', { count: summary.count }) : '' }}</p>
+          <p class="mt-0.5 text-[11px] tabular-nums text-gray-500" data-testid="recharge-summary-count">{{ summary && !summaryError ? t('admin.operations.recharge.summaryCount', { count: summary.count }) : '' }}</p>
         </div>
       </div>
     </div>
@@ -63,34 +63,34 @@
       <span>{{ t('admin.operations.recharge.email') }}</span><span>{{ t('admin.operations.recharge.amount') }}</span><span>{{ t('admin.operations.recharge.status') }}</span><span>{{ t('admin.operations.recharge.channel') }}</span><span class="text-right">{{ t('admin.operations.recharge.time') }}</span>
     </div>
     <div class="relative flex min-h-0 flex-1 flex-col" :aria-busy="loading">
-      <div v-if="loading" class="absolute inset-0 touch-none overscroll-contain z-10 flex items-center justify-center bg-white/75 dark:bg-dark-800/75" role="status"><LoadingSpinner size="md" /><span class="sr-only">{{ t('admin.operations.loading') }}</span></div>
+      <div v-if="loading" class="absolute inset-0 touch-none overscroll-contain z-10 flex items-center justify-center ops-veil" role="status"><LoadingSpinner size="md" /><span class="sr-only">{{ t('admin.operations.loading') }}</span></div>
       <div class="min-h-0 flex-1 overscroll-contain" :class="loading ? 'overflow-hidden' : 'overflow-y-auto'" :inert="loading" data-testid="recharge-orders-scroll-region">
 
       <div v-for="order in orders" :key="order.id" class="ops-row ops-row-hover px-4 py-3 sm:grid sm:grid-cols-[minmax(0,1.5fr)_minmax(0,.9fr)_minmax(0,.8fr)_minmax(0,.85fr)_minmax(0,1fr)] sm:items-center sm:gap-3 sm:px-5" :data-recharge-order="order.id">
         <div class="flex min-w-0 items-start justify-between gap-3 sm:block">
-          <span class="min-w-0 break-all text-sm font-medium text-gray-900 dark:text-white" :title="order.user_email">{{ order.user_email || '—' }}</span>
-          <span class="shrink-0 text-sm font-semibold tabular-nums text-gray-900 dark:text-white sm:hidden">{{ formatMoney(order.amount, order.currency) }}</span>
+          <span class="min-w-0 break-all text-sm font-medium text-gray-900" :title="order.user_email">{{ order.user_email || '—' }}</span>
+          <span class="shrink-0 text-sm font-semibold tabular-nums text-gray-900 sm:hidden">{{ formatMoney(order.amount, order.currency) }}</span>
         </div>
-        <span class="hidden text-sm font-semibold tabular-nums text-gray-900 dark:text-white sm:block">{{ formatMoney(order.amount, order.currency) }}</span>
+        <span class="hidden text-sm font-semibold tabular-nums text-gray-900 sm:block">{{ formatMoney(order.amount, order.currency) }}</span>
         <div class="mt-2 flex flex-wrap items-center gap-2 sm:mt-0">
-          <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium" :class="order.status === 'paid' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400' : 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400'"><span class="h-1.5 w-1.5 rounded-full" :class="order.status === 'paid' ? 'bg-emerald-500' : 'bg-amber-500'" aria-hidden="true" />{{ t(`admin.operations.recharge.${order.status}`) }}</span>
-          <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium sm:hidden" :class="channelClass(order.channel)">{{ t(`admin.operations.recharge.${order.channel}`) }}</span>
-          <span class="ml-auto text-[11px] tabular-nums text-gray-500 dark:text-gray-400 sm:hidden">{{ formatTime(order.created_at) }}</span>
+          <span class="ops-chip" :class="order.status === 'paid' ? 'ops-ink-green' : 'ops-chip-gold'" :data-order-state="order.status"><span class="order-dot" :class="order.status === 'paid' ? 'order-dot-paid' : 'order-dot-unpaid'" aria-hidden="true" />{{ t(`admin.operations.recharge.${order.status}`) }}</span>
+          <span class="ops-chip ops-ink-muted sm:hidden">{{ t(`admin.operations.recharge.${order.channel}`) }}</span>
+          <span class="ml-auto text-[11px] tabular-nums text-gray-500 sm:hidden">{{ formatTime(order.created_at) }}</span>
         </div>
-        <span class="hidden sm:block"><span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium" :class="channelClass(order.channel)">{{ t(`admin.operations.recharge.${order.channel}`) }}</span></span>
-        <span class="hidden text-right text-xs tabular-nums text-gray-500 dark:text-gray-400 sm:block">{{ formatTime(order.created_at) }}</span>
+        <span class="hidden sm:block"><span class="ops-chip ops-ink-muted">{{ t(`admin.operations.recharge.${order.channel}`) }}</span></span>
+        <span class="hidden text-right text-xs tabular-nums text-gray-500 sm:block">{{ formatTime(order.created_at) }}</span>
       </div>
-      <div v-if="error && !loading" class="px-4 py-12 text-center text-sm text-gray-500 dark:text-gray-400">
+      <div v-if="error && !loading" class="px-4 py-12 text-center text-sm text-gray-500">
         <p>{{ t('admin.operations.recharge.loadFailed') }}</p>
-        <button type="button" class="mt-2 font-medium text-primary-600 hover:underline dark:text-primary-400" @click="$emit('retry')">{{ t('admin.operations.retry') }}</button>
+        <button type="button" class="ops-link mt-2" @click="$emit('retry')">{{ t('admin.operations.retry') }}</button>
       </div>
       <div v-else-if="!orders.length && !loading" class="ops-empty">
-        <Icon name="inbox" size="lg" class="text-primary-300" />
+        <span class="ops-empty-icon"><Icon name="inbox" size="md" /></span>
         <p>{{ t('admin.operations.recharge.empty') }}</p>
       </div>
       </div>
     </div>
-    <div class="recharge-pager flex items-center justify-between gap-3 px-4 py-3 text-xs text-gray-500 dark:text-gray-400 sm:px-5">
+    <div class="recharge-pager flex items-center justify-between gap-3 px-4 py-3 text-xs text-gray-500 sm:px-5">
       <span class="tabular-nums">{{ t('admin.operations.recharge.pageSummary', { page, pages, total }) }}</span>
       <div class="flex shrink-0 gap-2">
         <button type="button" class="btn btn-secondary btn-sm" :disabled="page <= 1 || loading" @click="$emit('select-page', page - 1)">{{ t('admin.operations.recharge.previous') }}</button>
@@ -167,12 +167,6 @@ const summaryScope = computed(() => {
   return `${t(range.label)} · ${channel}`
 })
 
-function channelClass(channel: RechargeChannel): string {
-  if (channel === 'direct') return 'bg-sky-50 text-sky-700 dark:bg-sky-900/20 dark:text-sky-400'
-  if (channel === 'code') return 'bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-400'
-  return 'bg-gray-100 text-gray-600 dark:bg-dark-700 dark:text-gray-300'
-}
-
 function formatTime(value: string): string {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat(locale?.value || undefined, { dateStyle: 'short', timeStyle: 'short', timeZone: props.timeZone }).format(date)
@@ -180,6 +174,7 @@ function formatTime(value: string): string {
 </script>
 
 <style scoped>
+/* Totals sit on the shared fill; the amount keeps one muted green ink. */
 .recharge-summary {
   display: flex;
   align-items: center;
@@ -187,20 +182,30 @@ function formatTime(value: string): string {
   gap: 1rem;
   padding: 0.75rem 1rem;
   border-radius: 1.125rem;
-  background: rgb(236 248 238 / 0.95);
+  background: var(--theme-fill);
 }
 
 .recharge-summary-scope {
   display: inline-flex;
   padding: 0.0625rem 0.5rem;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.75);
-  color: #386344;
+  background: var(--md-sys-color-surface);
+  color: #7e5600;
   font-size: 0.6875rem;
   font-weight: 650;
 }
 
+.order-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+}
+
+.order-dot-paid { background: #386344; }
+.order-dot-unpaid { background: var(--md-sys-color-primary); }
+
 .recharge-pager {
-  box-shadow: inset 0 1px 0 rgb(215 193 106 / 0.28);
+  background: #fbf6e6;
+  border-radius: 0 0 1.5rem 1.5rem;
 }
 </style>

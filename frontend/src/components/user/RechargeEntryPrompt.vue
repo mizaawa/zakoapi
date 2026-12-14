@@ -104,9 +104,9 @@ const { t } = useI18n()
   gap: 0.4rem;
   margin-left: auto;
   padding: 0.5rem 0.85rem;
-  border-radius: 0.75rem;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  border-radius: 999px;
+  background: var(--md-sys-color-on-surface);
+  color: var(--md-sys-color-surface);
   font-size: 0.8125rem;
   font-weight: 700;
   text-decoration: none;
@@ -114,7 +114,7 @@ const { t } = useI18n()
 }
 
 .recharge-prompt-action:hover {
-  background: #f0c43d;
+  background: var(--theme-ink-hover);
 }
 
 .recharge-prompt-action:focus-visible,

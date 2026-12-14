@@ -187,7 +187,7 @@ const balanceToneClass = computed(() => {
 const TOKEN_MIX_COLORS = {
   input: '#4f7cac',
   output: '#5c9865',
-  cacheWrite: '#e9b824',
+  cacheWrite: '#b88a0c',
   cacheRead: '#5aa2b5'
 } as const
 

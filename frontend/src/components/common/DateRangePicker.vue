@@ -329,7 +329,7 @@ onUnmounted(() => {
   @apply transition-all duration-200;
   @apply cursor-pointer;
   border-color: transparent;
-  background: var(--md-sys-color-surface-container);
+  background: var(--control-surface);
   color: var(--md-sys-color-on-surface);
 }
 
@@ -367,9 +367,9 @@ onUnmounted(() => {
 }
 
 .date-picker-preset[aria-pressed='true'] {
-  color: var(--md-sys-color-on-primary);
+  color: var(--control-selected-ink);
   font-weight: 700;
-  background: var(--md-sys-color-primary);
+  background: var(--control-selected);
 }
 
 .date-picker-divider {
@@ -410,14 +410,14 @@ onUnmounted(() => {
 }
 
 .date-picker-apply {
-  @apply rounded-lg px-4 py-1.5 text-sm font-medium;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  @apply rounded-full px-4 py-1.5 text-sm font-semibold;
+  background: var(--md-sys-color-on-surface);
+  color: var(--md-sys-color-surface);
   @apply transition-colors duration-150;
 }
 
 .date-picker-apply:hover {
-  filter: brightness(0.94);
+  background: var(--theme-ink-hover);
 }
 
 /* Dropdown animation */
@@ -434,7 +434,7 @@ onUnmounted(() => {
 
 .date-picker-trigger:hover {
   border-color: transparent;
-  background: var(--md-sys-color-surface-container-high);
+  background: var(--control-hover);
 }
 
 .date-picker-trigger[aria-expanded='true'] {
@@ -442,13 +442,13 @@ onUnmounted(() => {
 }
 
 .date-picker-preset:hover {
-  background: var(--md-sys-color-surface-container-high);
+  background: var(--control-surface);
   color: var(--md-sys-color-on-surface);
 }
 
 .date-picker-preset[aria-pressed='true']:hover {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  background: var(--control-selected);
+  color: var(--control-selected-ink);
 }
 
 .date-picker-input:focus {

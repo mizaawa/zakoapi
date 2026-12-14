@@ -111,14 +111,14 @@
         <div class="mt-3 flex justify-end gap-2">
           <button
             @click="showAddForm = false; resetNewPlan()"
-            class="control-quiet rounded-lg px-3 py-1.5 text-sm font-medium transition-colors bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-dark-600 dark:text-gray-300 dark:hover:bg-dark-500"
+            class="btn btn-secondary btn-sm"
           >
             {{ t('common.cancel') }}
           </button>
           <button
             @click="handleCreate"
             :disabled="!newPlan.model_id || !newPlan.cron_expression || creating"
-            class="flex items-center gap-1.5 rounded-lg bg-primary-500 px-3 py-1.5 text-sm font-medium text-primary-950 transition-colors hover:bg-primary-400 disabled:cursor-not-allowed disabled:opacity-50"
+            class="btn btn-primary btn-sm"
           >
             <Icon v-if="creating" name="refresh" size="sm" class="animate-spin" :stroke-width="2" />
             {{ t('common.save') }}
@@ -321,14 +321,14 @@
             <div class="mt-3 flex justify-end gap-2">
               <button
                 @click="cancelEdit"
-                class="control-quiet rounded-lg px-3 py-1.5 text-sm font-medium transition-colors bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-dark-600 dark:text-gray-300 dark:hover:bg-dark-500"
+                class="btn btn-secondary btn-sm"
               >
                 {{ t('common.cancel') }}
               </button>
               <button
                 @click="handleEdit"
                 :disabled="!editForm.model_id || !editForm.cron_expression || updating"
-                class="flex items-center gap-1.5 rounded-lg bg-primary-500 px-3 py-1.5 text-sm font-medium text-primary-950 transition-colors hover:bg-primary-400 disabled:cursor-not-allowed disabled:opacity-50"
+                class="btn btn-primary btn-sm"
               >
                 <Icon v-if="updating" name="refresh" size="sm" class="animate-spin" :stroke-width="2" />
                 {{ t('common.save') }}

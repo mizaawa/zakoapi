@@ -18,16 +18,20 @@
     --md-sys-color-placeholder: #716443;
     /* Defined on the root so native controls and body-level portals agree. */
     --md-sys-color-on-primary-container: #65460b;
-    --control-surface: #f9f4e3;
+    /* One fill for every resting control (fields, selects, secondary and icon
+     * buttons, menu triggers); selected states and primary actions are ink. */
+    --control-surface: var(--theme-fill);
     --control-line: transparent;
     --control-ink: var(--md-sys-color-on-surface);
-    --control-hover: #faf3dc;
-    --control-selected: var(--md-sys-color-primary);
+    --control-hover: var(--theme-fill-hover);
+    --control-selected: var(--md-sys-color-on-surface);
+    --control-selected-ink: var(--md-sys-color-surface);
     --control-focus: var(--md-sys-color-on-primary-container);
     --control-disabled: theme('colors.gray.100');
     --select-surface: var(--md-sys-color-surface);
     --select-line: var(--control-line);
-    --select-hover: var(--control-hover);
+    /* Options float on paper, so they highlight with the resting fill. */
+    --select-hover: var(--theme-fill);
     --select-selected: var(--md-sys-color-surface);
     --select-focus: var(--control-focus);
     --scroll-thumb: rgb(155 140 98 / 0.45);
@@ -41,6 +45,7 @@
     --theme-line-strong: rgb(130 99 21 / 0.2);
     --theme-fill: #f6efd8;
     --theme-fill-hover: #f1e6c4;
+    --theme-ink-hover: #57472a;
     --theme-highlight: 0 0 0 0 transparent;
     --theme-elevation-1: 0 1px 2px rgb(86 52 6 / 0.04), 0 10px 30px -18px rgb(86 52 6 / 0.2);
     --theme-elevation-2: 0 1px 3px rgb(86 52 6 / 0.05), 0 18px 38px -20px rgb(86 52 6 / 0.3);
@@ -197,38 +202,53 @@
 
   .control-icon { @apply text-gray-400; }
   .control-quiet { background-color: transparent; }
-  .control-quiet[aria-pressed="true"], .menu-trigger.control-latched {
-    background-color: var(--md-sys-color-surface-container);
-    color: var(--md-sys-color-on-surface);
+
+  /* Selected, pressed, latched and switched-on states are ink. The [class]
+   * qualifier lets the root state win over leftover per-page fill utilities
+   * such as bg-primary-600 or bg-primary-100 written beside it. */
+  :is(.control-selected, .switch-on, .control-quiet[aria-pressed="true"], .menu-trigger.control-latched)[class],
+  :is(.control-selected, .switch-on, .control-quiet[aria-pressed="true"], .menu-trigger.control-latched)[class]:hover {
+    background-color: var(--control-selected);
   }
-  .control-selected, .switch-on { background-color: var(--control-selected); }
+  :is(.control-selected, .control-quiet[aria-pressed="true"], .menu-trigger.control-latched)[class] {
+    color: var(--control-selected-ink);
+  }
   .switch-off { @apply bg-gray-300 dark:bg-dark-600; }
 
+  /* Primary actions are an ink pill, like the home page's login button. Gold
+   * stays an accent and never fills a button. */
   .btn-primary {
-    background-color: var(--md-sys-color-primary);
-    color: var(--md-sys-color-on-primary);
-    @apply hover:bg-primary-400;
-    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.4);
+    background-color: var(--md-sys-color-on-surface);
+    color: var(--md-sys-color-surface);
+    box-shadow: none;
   }
 
   .btn-primary:hover:not(:disabled) {
+    background-color: var(--theme-ink-hover);
     transform: translateY(-1px);
-    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.4), 0 9px 22px -14px rgb(119 83 0 / 0.66);
+    box-shadow: 0 9px 22px -14px rgb(63 52 32 / 0.6);
   }
 
+  /* Secondary buttons, toolbar menu buttons, fields and selects share one fill. */
   .btn-secondary {
-    background-color: var(--theme-fill);
-    color: var(--md-sys-color-on-surface);
+    background-color: var(--control-surface);
+    color: var(--control-ink);
     border: 1px solid transparent;
   }
 
   .btn-secondary:hover:not(:disabled) {
-    background-color: var(--theme-fill-hover);
+    background-color: var(--control-hover);
   }
 
+  /* Ghost buttons rest on whatever they sit on and pick up the fill on hover.
+   * :where keeps the hover weak so tone utilities (hover:bg-red-50) still win. */
   .btn-ghost {
-    @apply bg-transparent text-gray-600 dark:text-gray-300;
-    @apply hover:bg-gray-100 dark:hover:bg-dark-800;
+    background-color: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .btn-ghost:hover:where(:not(:disabled)) {
+    background-color: var(--control-surface);
   }
 
   .btn-danger-soft {
@@ -305,7 +325,7 @@
 
   @media (hover: hover) {
     :is(.input, .control-field):hover:where(:not(:disabled, :focus, [readonly], .menu-trigger, select)) {
-      background-color: #f5eed8;
+      background-color: var(--control-hover);
     }
   }
 
@@ -315,9 +335,13 @@
     outline-offset: 1px;
   }
 
+  /* Disabled fields share the field fill, so they also fade and mute their
+   * text; the fill alone is too close to tell apart. */
   :is(.input, .control-field):disabled {
     background-color: var(--control-disabled);
     @apply dark:disabled:bg-dark-900;
+    color: var(--md-sys-color-on-surface-variant);
+    opacity: 0.6;
     cursor: not-allowed;
   }
 
@@ -394,16 +418,23 @@
     box-shadow: var(--theme-elevation-2);
   }
 
+  /* Reduced motion keeps the colour fades and shortens the movement. */
   @media (prefers-reduced-motion: reduce) {
     .card,
     .btn {
-      transition-duration: 1ms;
+      transition-duration: 150ms;
     }
 
-    .card-hover:hover,
-    .btn-primary:hover:not(:disabled),
+    .card-hover:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-0.5px);
+    }
+
     .btn:active:not(:disabled) {
-      transform: none;
+      transform: scale(0.995);
     }
   }
 
@@ -546,8 +577,9 @@
   }
 
   /* ============ 运营面板面板与列表 ============ */
-  /* Neutral borders are cleared app-wide, so operations lists separate rows
-   * and headers with inset hairlines instead. */
+  /* Operations panels are paper with the soft shadow and no lines. Headers sit
+   * on one quiet tint, icon tiles, chips and summaries on the shared fill, and
+   * gold ink marks icons and counts. */
   .ops-section-head {
     display: flex;
     flex-wrap: wrap;
@@ -569,7 +601,7 @@
     width: 0.375rem;
     height: 1.125rem;
     border-radius: 999px;
-    background: linear-gradient(180deg, var(--md-sys-color-primary), #d99a00);
+    background: var(--md-sys-color-primary);
   }
 
   .ops-section-hint {
@@ -595,7 +627,6 @@
     justify-content: space-between;
     gap: 0.75rem;
     padding: 1rem;
-    box-shadow: inset 0 -1px 0 rgb(215 193 106 / 0.28);
   }
 
   .ops-panel-icon {
@@ -606,6 +637,8 @@
     width: 2.25rem;
     height: 2.25rem;
     border-radius: 0.875rem;
+    background: var(--theme-fill);
+    color: #976800;
   }
 
   .ops-panel-title {
@@ -632,7 +665,7 @@
     min-width: 1.5rem;
     padding: 0.0625rem 0.5rem;
     border-radius: 999px;
-    background: var(--md-sys-color-surface-container);
+    background: var(--theme-fill);
     color: #7e5600;
     font-size: 0.6875rem;
     font-weight: 650;
@@ -641,26 +674,30 @@
   }
 
   .ops-table-head {
-    background: color-mix(in srgb, var(--md-sys-color-surface-container) 45%, var(--md-sys-color-surface));
+    background: #fbf6e6;
     color: var(--md-sys-color-on-surface-variant);
     font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.02em;
-    box-shadow: inset 0 -1px 0 rgb(215 193 106 / 0.28);
   }
 
   .ops-row {
-    box-shadow: inset 0 -1px 0 rgb(215 193 106 / 0.2);
     transition: background-color 160ms ease, box-shadow 160ms ease;
   }
 
   .ops-row-hover:hover {
-    background: color-mix(in srgb, var(--md-sys-color-surface-container) 40%, transparent);
+    background: #fbf6e6;
+  }
+
+  /* Rows live in scroll areas, so the focus ring is drawn inside them. */
+  .ops-row:focus-visible {
+    outline: 2px solid var(--control-focus);
+    outline-offset: -2px;
   }
 
   .ops-row-active {
-    background: color-mix(in srgb, var(--md-sys-color-surface-container) 75%, transparent);
-    box-shadow: inset 3px 0 0 var(--md-sys-color-primary), inset 0 -1px 0 rgb(215 193 106 / 0.2);
+    background: var(--theme-fill);
+    box-shadow: inset 3px 0 0 var(--md-sys-color-primary);
   }
 
   .ops-rank {
@@ -671,36 +708,34 @@
     width: 1.75rem;
     height: 1.75rem;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--md-sys-color-surface-container) 70%, transparent);
+    background: var(--theme-fill);
     color: var(--md-sys-color-on-surface-variant);
     font-size: 0.75rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
 
+  /* Medals stay gold, silver and bronze, as flat pale tints with dark ink. */
   .ops-rank-gold {
-    background: linear-gradient(145deg, #ffe680, #f0b400);
+    background: #f8e3a0;
     color: #5c3d00;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 3px 8px -3px rgb(196 140 0 / 0.65);
   }
 
   .ops-rank-silver {
-    background: linear-gradient(145deg, #f4f1ea, #c9c2b3);
+    background: #ebe6dc;
     color: #4b4537;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 3px 8px -3px rgb(120 110 90 / 0.5);
   }
 
   .ops-rank-bronze {
-    background: linear-gradient(145deg, #f6c9a0, #c98545);
-    color: #4f2a0c;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 3px 8px -3px rgb(160 90 30 / 0.55);
+    background: #f2d6bd;
+    color: #5a3212;
   }
 
   .ops-stat {
     min-width: 0;
     padding: 0.625rem 0.75rem;
     border-radius: 1rem;
-    background: color-mix(in srgb, var(--md-sys-color-surface-container) 55%, transparent);
+    background: var(--theme-fill);
   }
 
   .ops-stat-label {
@@ -725,8 +760,75 @@
     padding: 3rem 1rem;
     text-align: center;
     font-size: 0.875rem;
-    color: #9b8c62;
+    color: var(--md-sys-color-on-surface-variant);
   }
+
+  /* Empty states lead with a round fill badge and a gold-ink glyph. */
+  .ops-empty-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    background: var(--theme-fill);
+    color: #976800;
+  }
+
+  /* Small fill pills for statuses, channels and rate chips. */
+  .ops-chip {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: var(--theme-fill);
+    color: var(--md-sys-color-on-surface);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .ops-chip-gold { color: #7e5600; }
+
+  /* Money keeps its meaning through ink only, one muted green and one red. */
+  .ops-ink-green { color: #386344; }
+  .ops-ink-red { color: #b02a20; }
+  .ops-ink-muted { color: var(--md-sys-color-on-surface-variant); }
+
+  /* Quiet text actions inside panels (retry, clear filter). */
+  .ops-link {
+    font-weight: 600;
+    color: #7e5600;
+    text-decoration: underline;
+    text-decoration-color: rgb(233 184 36 / 0.7);
+    text-underline-offset: 3px;
+  }
+
+  .ops-link:hover { color: var(--md-sys-color-on-surface); }
+
+  /* Secondary pill buttons in panel headers share the control fill. */
+  .ops-pill-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: 999px;
+    background: var(--theme-fill);
+    color: var(--md-sys-color-on-surface);
+    font-size: 0.75rem;
+    font-weight: 600;
+    transition: background-color 160ms ease;
+  }
+
+  .ops-pill-button:hover:not(:disabled) { background: var(--theme-fill-hover); }
+  .ops-pill-button:disabled { cursor: default; }
+  .ops-pill-button:focus-visible { outline: 2px solid var(--control-focus); outline-offset: 2px; }
+
+  /* Loading veil over a list while a request is in flight. */
+  .ops-veil { background: rgb(255 254 248 / 0.75); }
 
   @media (min-width: 640px) {
     .ops-panel-head {
@@ -867,19 +969,28 @@
     box-shadow: none;
   }
 
-  :where(.menu-trigger):not(.input, .select-trigger) { background-color: transparent; }
+  /* Bare menu triggers (row actions, header menus) stay quiet until hovered;
+   * toolbar menu buttons (.btn.menu-trigger) keep the shared control fill so
+   * they match the secondary buttons beside them. */
+  :where(.menu-trigger):not(.input, .select-trigger, .btn) { background-color: transparent; }
 
   @media (hover: hover) {
     :is(.select-trigger, .menu-trigger):hover:where(:not(:disabled, [aria-expanded='true'])),
     select:hover:not(:disabled):not(:focus) {
-      background-color: var(--control-surface);
+      background-color: var(--control-hover);
     }
   }
 
   :is(.select-trigger, .menu-trigger):focus-visible,
-  :is(.select-trigger, .menu-trigger)[aria-expanded='true'],
   select:focus, select.input:focus, input.menu-trigger:focus {
     background-color: var(--control-surface);
+    outline: 2px solid var(--select-focus);
+    outline-offset: 1px;
+    box-shadow: none;
+  }
+
+  :is(.select-trigger, .menu-trigger)[aria-expanded='true'] {
+    background-color: var(--control-hover);
     outline: 2px solid var(--select-focus);
     outline-offset: 1px;
     box-shadow: none;
@@ -958,14 +1069,14 @@
     background: var(--select-hover);
   }
 
+  /* Checked menu options stay on paper in ink; the check mark carries the
+   * state, so a menu with several checked rows stays calm, and hover still
+   * shows the shared fill. */
   .menu-option:is([aria-pressed='true'], [aria-checked='true']) {
-    @apply bg-primary-50 text-primary-600 dark:bg-primary-900/20 dark:text-primary-400;
+    color: var(--md-sys-color-on-surface);
+    font-weight: 600;
   }
   .menu-option:focus-visible { outline: 2px solid var(--select-focus); outline-offset: -2px; }
-
-  .dropdown-item:hover {
-    background: color-mix(in srgb, var(--md-sys-color-primary) 18%, var(--md-sys-color-surface));
-  }
 
   /* ============ 模态框 ============ */
   .modal-overlay {
@@ -1178,116 +1289,12 @@
   }
 
   /* ============ 侧边栏 ============ */
+  /* The console sidebar's panel, rows, ink indicator and motion live in
+   * AppSidebar.vue's scoped styles. Only the positioning shell stays global,
+   * so the fixed panel is in place before the component styles load. */
   .sidebar {
-    @apply fixed inset-y-0 left-0 z-50;
-    @apply w-64 border-r border-transparent;
-    background: transparent;
-    @apply flex flex-col;
-    @apply transition-transform duration-300;
-    transition-property: width, transform;
-  }
-
-  .sidebar-header {
-    @apply h-16 px-6;
-    @apply flex items-center gap-3;
-    @apply border-b border-transparent;
-    transition:
-      padding 0.2s ease,
-      gap 0.2s ease;
-  }
-
-  .sidebar-nav {
-    position: absolute;
-    inset: 0.35rem;
-    z-index: 1;
-    overflow-y: auto;
-    padding: 6.3rem 0.75rem 5rem;
-    border: 1px solid transparent;
-    border-radius: 1.5rem;
-    /* An open drawer must hide the scrim and the page beneath it. */
-    background-color: var(--md-sys-color-background);
-  }
-
-  @screen lg {
-    /* The desktop rail sits beside the content: let the same canvas and its
-     * fixed gradients show through instead of painting a second surface. */
-    .sidebar-nav { background-color: transparent; }
-  }
-
-  .sidebar-link {
-    @apply flex items-center gap-3 rounded-xl py-2.5;
-    @apply overflow-hidden;
-    @apply text-sm font-medium;
-    @apply text-gray-600 dark:text-dark-300;
-    position: relative;
-    border: 1px solid transparent;
-    @apply transition-colors duration-150;
-    background: transparent;
-    color: var(--md-sys-color-on-surface-variant);
-    @apply hover:text-gray-900 dark:hover:text-white;
-    padding-left: 1.0625rem;
-    padding-right: 0.875rem;
-  }
-
-  .sidebar-link:hover {
-    background: #faf3dc;
-    color: var(--md-sys-color-on-surface);
-  }
-
-  /* The active item reads like the home page: dark ink on a pale paper tint,
-   * marked by a short amber bar rather than a bright yellow block. */
-  .sidebar-link-active,
-  .sidebar-link-active:hover {
-    background: #f6ecc8;
-    color: var(--md-sys-color-on-surface);
-    font-weight: 600;
-  }
-
-  /* Active marker: a short gold-to-garden pill on the leading edge. Drawn
-   * with a pseudo-element so link text and markup stay unchanged. */
-  .sidebar-link::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 0.3125rem;
-    width: 0.1875rem;
-    height: 1.125rem;
-    border-radius: 999px;
-    background: var(--md-sys-color-primary);
-    opacity: 0;
-    transform: translateY(-50%) scaleY(0.4);
-    transition:
-      opacity 180ms ease,
-      transform 260ms var(--theme-ease-out);
-    pointer-events: none;
-  }
-
-  .sidebar-link-active::before {
-    opacity: 1;
-    transform: translateY(-50%) scaleY(1);
-  }
-
-  .sidebar-link-active {
-    box-shadow: none;
-  }
-
-  .sidebar-link-active :is(svg, .sidebar-link-icon) {
-    color: #976800;
-  }
-
-  .sidebar-link:active { opacity: 0.9; }
-  @media (prefers-reduced-motion: reduce) {
-    .sidebar-link { transition: none; }
-  }
-
-  .sidebar-section {
-    @apply mb-6;
-  }
-
-  .sidebar-section-title {
-    @apply mb-2 px-3;
-    @apply text-xs font-semibold uppercase tracking-wider;
-    color: #83703f;
+    position: fixed;
+    z-index: 50;
   }
 
   /* ============ 页面头部 ============ */

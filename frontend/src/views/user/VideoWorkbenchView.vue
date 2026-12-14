@@ -410,7 +410,7 @@ h2 { font-size: 21px; font-weight: 600; } .activity { gap: 8px; font-size: 12px;
 .reference-item > span { max-width: 100%; padding: 0 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
 .reference-item > button { position: absolute; top: -5px; right: -5px; display: grid; place-items: center; width: 22px; height: 22px; background: var(--md-sys-color-surface); border: 1px solid transparent; border-radius: 50%; }
 .reference-url { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-.reference-url input { min-width: 0; flex: 1; height: 36px; padding: 6px 10px; border: 1px solid transparent; border-radius: 8px; background: var(--md-sys-color-surface); font-size: 12px; }
+.reference-url input { min-width: 0; flex: 1; height: 36px; padding: 6px 10px; border: 1px solid transparent; border-radius: 8px; background: var(--theme-fill); font-size: 12px; }
 .segmented { display: grid; padding: 4px; gap: 4px; border-radius: 19px; background: var(--md-sys-color-surface-container); } .five { grid-template-columns: repeat(5,minmax(0,1fr)); }
 .segmented button { min-width: 0; min-height: 38px; font-size: 13px; border-radius: 16px; color: var(--md-sys-color-on-surface-variant); }
 .segmented button.selected { background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); box-shadow: 0 1px 4px rgb(0 0 0 / .08); font-weight: 600; }
@@ -418,10 +418,10 @@ h2 { font-size: 21px; font-weight: 600; } .activity { gap: 8px; font-size: 12px;
 .ratio-outline { border: 1px solid currentColor; border-radius: 2px; opacity: .7; }
 .custom-ratio { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; font-size: 12px; color: var(--md-sys-color-on-surface-variant); }
 .custom-ratio > button { margin-right: auto; padding: 0 13px; min-height: 32px; border: 1px solid transparent; border-radius: 16px; } .custom-ratio > button.selected { background: var(--md-sys-color-surface-container); }
-.custom-ratio input { width: 55px; height: 32px; min-width: 0; text-align: center; border: 1px solid transparent; background: var(--md-sys-color-surface); border-radius: 16px; padding: 3px; }
+.custom-ratio input { width: 55px; height: 32px; min-width: 0; text-align: center; border: 1px solid transparent; background: var(--theme-fill); border-radius: 16px; padding: 3px; }
 .custom-ratio input:disabled { opacity: .45; }
-.custom-duration { display: flex; align-items: center; gap: 10px; margin-top: 12px; } .custom-duration input { min-width: 0; width: 100%; min-height: 42px; padding: 9px 12px; font-size: 13px; background: var(--md-sys-color-surface); border: 1px solid transparent; border-radius: 8px; }
-.create-task { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; padding: 10px 18px; border-radius: 16px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-size: 14px; font-weight: 600; }
+.custom-duration { display: flex; align-items: center; gap: 10px; margin-top: 12px; } .custom-duration input { min-width: 0; width: 100%; min-height: 42px; padding: 9px 12px; font-size: 13px; background: var(--theme-fill); border: 1px solid transparent; border-radius: 8px; }
+.create-task { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; padding: 10px 18px; border-radius: 999px; background: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); font-size: 14px; font-weight: 600; transition: background-color 160ms ease; } .create-task:hover:not(:disabled) { background: var(--theme-ink-hover); }
 .create-task > svg:first-child { margin-left: auto; } .create-task > svg:last-child { margin-left: auto; } .create-task:disabled { opacity: .5; cursor: not-allowed; }
 .validation-error { margin-top: 8px; font-size: 12px; color: var(--md-sys-color-error, #b3261e); }
 .inline-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; font-size: 12px; color: var(--md-sys-color-on-surface-variant); } .inline-state a,.inline-state button { display: inline-flex; align-items: center; gap: 4px; text-decoration: underline; }

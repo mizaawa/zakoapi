@@ -180,7 +180,7 @@ const toggleBreakdown = async (type: string, id: number | string) => {
 const chartColors = [
   '#4f7cac',
   '#5c9865',
-  '#e9b824',
+  '#b88a0c',
   '#c8644b',
   '#8a76b4',
   '#c27a92',

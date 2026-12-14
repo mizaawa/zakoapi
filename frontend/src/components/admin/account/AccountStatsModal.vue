@@ -601,7 +601,7 @@ const lineChartOptions = computed(() => ({
         color: chartColors.value.grid
       },
       ticks: {
-        color: '#4f7cac',
+        color: '#3f6a96',
         font: {
           size: 10
         },
@@ -610,7 +610,7 @@ const lineChartOptions = computed(() => ({
       title: {
         display: true,
         text: t('usage.accountBilled') + ' (USD)',
-        color: '#4f7cac',
+        color: '#3f6a96',
         font: {
           size: 11
         }
@@ -624,7 +624,7 @@ const lineChartOptions = computed(() => ({
         drawOnChartArea: false
       },
       ticks: {
-        color: '#d9894a',
+        color: '#9c5419',
         font: {
           size: 10
         },
@@ -633,7 +633,7 @@ const lineChartOptions = computed(() => ({
       title: {
         display: true,
         text: t('admin.accounts.stats.requests'),
-        color: '#d9894a',
+        color: '#9c5419',
         font: {
           size: 11
         }

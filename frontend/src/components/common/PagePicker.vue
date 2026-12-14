@@ -303,26 +303,28 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
-.page-picker-trigger {
+/* The current page is the ink selected pill. The .menu-trigger qualifier keeps
+ * it ink while focused or open, where the shared trigger rules paint the fill. */
+.page-picker-trigger.menu-trigger {
   display: inline-flex;
   min-height: 2.5rem;
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
   padding: 0 0.75rem 0 0.875rem;
-  border-radius: 0.75rem;
+  border-radius: 999px;
   font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   transition: background-color 160ms ease, box-shadow 160ms ease;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  background: var(--control-selected);
+  color: var(--control-selected-ink);
 }
 
 .page-picker-caret {
   flex: none;
-  color: var(--select-focus);
+  color: currentColor;
   transition: transform 160ms ease;
 }
 
@@ -409,12 +411,12 @@ onBeforeUnmount(() => {
 }
 
 .page-picker-option.is-active .page-picker-option-body {
-  background: var(--md-sys-color-surface-container);
+  background: var(--control-surface);
 }
 
 .page-picker-option.is-current .page-picker-option-body {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  background: var(--control-selected);
+  color: var(--control-selected-ink);
   font-weight: 600;
 }
 
@@ -438,7 +440,7 @@ onBeforeUnmount(() => {
 
 @media (hover: hover) {
   .page-picker-trigger:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--md-sys-color-primary) 86%, var(--md-sys-color-on-primary));
+    background: var(--theme-ink-hover);
   }
 }
 </style>

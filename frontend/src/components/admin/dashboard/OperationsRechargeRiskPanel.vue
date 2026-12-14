@@ -2,7 +2,7 @@
   <section class="card flex h-[700px] min-w-0 flex-col overflow-hidden p-0" data-testid="recharge-risk-panel" :aria-busy="loading">
     <div class="ops-panel-head">
       <div class="flex min-w-0 items-center gap-3">
-        <span class="ops-panel-icon bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400"><Icon name="exclamationTriangle" size="sm" :stroke-width="2" /></span>
+        <span class="ops-panel-icon"><Icon name="exclamationTriangle" size="sm" :stroke-width="2" /></span>
         <div class="min-w-0">
           <h3 class="ops-panel-title truncate">{{ t('admin.operations.rechargeRisk.title') }}</h3>
           <p class="ops-panel-hint">{{ t('admin.operations.rechargeRisk.readOnlyHint') }}</p>
@@ -11,19 +11,19 @@
       <span class="ops-count shrink-0">{{ t('admin.operations.rechargeRisk.latest25') }}</span>
     </div>
     <div class="relative flex min-h-0 flex-1 flex-col" :aria-busy="loading">
-      <div v-if="loading" class="absolute inset-0 touch-none overscroll-contain z-10 flex items-center justify-center bg-white/75 dark:bg-dark-800/75" role="status"><LoadingSpinner size="md" /><span class="sr-only">{{ t('admin.operations.loading') }}</span></div>
+      <div v-if="loading" class="absolute inset-0 touch-none overscroll-contain z-10 flex items-center justify-center ops-veil" role="status"><LoadingSpinner size="md" /><span class="sr-only">{{ t('admin.operations.loading') }}</span></div>
       <div class="min-h-0 flex-1 overscroll-contain" :class="loading ? 'overflow-hidden' : 'overflow-y-auto'" :inert="loading" data-testid="recharge-risk-scroll">
 
-      <button v-for="event in events" :key="event.id" type="button" class="ops-row ops-row-hover flex w-full items-center justify-between gap-3 px-4 py-3 text-left focus-visible:bg-primary-50 focus-visible:outline-none dark:focus-visible:bg-primary-900/20" :data-risk-id="event.id" @click="selected = event">
-        <span class="flex min-w-0 items-center gap-2.5"><span class="h-2 w-2 shrink-0 rounded-full" :class="event.result === 'success' ? 'bg-amber-500' : 'bg-red-500'" aria-hidden="true" /><span class="min-w-0"><span class="block truncate text-xs font-semibold text-gray-800 dark:text-gray-100" :title="riskTitle(event.type)">{{ riskTitle(event.type) }}</span><span class="block truncate text-[11px] text-gray-500 dark:text-gray-400" :title="event.user_email">{{ event.user_email || '—' }}</span></span></span>
-        <span class="shrink-0 text-[11px] tabular-nums text-gray-400">{{ formatTime(event.last_at) }}</span>
+      <button v-for="event in events" :key="event.id" type="button" class="ops-row ops-row-hover flex w-full items-center justify-between gap-3 px-4 py-3 text-left" :data-risk-id="event.id" @click="selected = event">
+        <span class="flex min-w-0 items-center gap-2.5"><span class="risk-dot" :class="event.result === 'success' ? 'risk-dot-success' : 'risk-dot-failed'" :data-risk-result="event.result" aria-hidden="true" /><span class="min-w-0"><span class="block truncate text-xs font-semibold text-gray-800" :title="riskTitle(event.type)">{{ riskTitle(event.type) }}</span><span class="block truncate text-[11px] text-gray-500" :title="event.user_email">{{ event.user_email || '—' }}</span></span></span>
+        <span class="shrink-0 text-[11px] tabular-nums text-gray-500">{{ formatTime(event.last_at) }}</span>
       </button>
-      <div v-if="error" class="px-4 py-8 text-center text-xs text-gray-500 dark:text-gray-400">
+      <div v-if="error" class="px-4 py-8 text-center text-xs text-gray-500">
         <p>{{ t('admin.operations.rechargeRisk.loadFailed') }}</p>
-        <button type="button" class="mt-2 font-medium text-primary-600 hover:underline dark:text-primary-400" @click="$emit('retry')">{{ t('admin.operations.retry') }}</button>
+        <button type="button" class="ops-link mt-2" @click="$emit('retry')">{{ t('admin.operations.retry') }}</button>
       </div>
       <div v-else-if="!events.length && !loading" class="ops-empty text-xs">
-        <Icon name="shield" size="lg" class="text-emerald-400" />
+        <span class="ops-empty-icon"><Icon name="shield" size="md" /></span>
         <p>{{ t('admin.operations.rechargeRisk.empty') }}</p>
       </div>
       </div>
@@ -63,3 +63,15 @@ function formatTime(value: string): string {
   return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short', timeZone: props.timeZone }).format(date)
 }
 </script>
+
+<style scoped>
+.risk-dot {
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+}
+
+.risk-dot-success { background: var(--md-sys-color-primary); }
+.risk-dot-failed { background: #b02a20; }
+</style>

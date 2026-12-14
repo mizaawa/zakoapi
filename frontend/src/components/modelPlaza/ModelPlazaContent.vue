@@ -7,7 +7,10 @@
       </div>
       <span v-if="!isAuthenticated" class="hint"><Icon name="infoCircle" size="sm" />{{ t('modelPlaza.anonymousHint') }}</span>
     </header>
-    <div v-if="descriptionHtml" class="plaza-description" v-html="descriptionHtml"></div>
+    <div v-if="descriptionHtml" class="plaza-notice" role="note" data-testid="plaza-notice">
+      <span class="plaza-notice-icon" aria-hidden="true"><Icon name="megaphone" size="sm" /></span>
+      <div class="plaza-description" v-html="descriptionHtml"></div>
+    </div>
     <div v-if="loading" class="state" role="status">
       <span class="spinner" aria-hidden="true"></span>{{ t('modelPlaza.loading') }}
     </div>
@@ -171,7 +174,8 @@ watch(groupOptions, (groups) => {
 .intro p, .hint, .results, .state { color: var(--md-sys-color-on-surface-variant); }
 .intro p { margin-top: .65rem; font-size: .95rem; }
 .hint, button, .state { display: flex; gap: .5rem; align-items: center; }
-.hint { font-size: .82rem; }
+.hint { font-size: .82rem; padding: .375rem .75rem; border-radius: 999px; background: var(--theme-fill); }
+.hint svg { flex: none; color: #976800; }
 .results { padding: 1.15rem .1rem .75rem; font-size: .85rem; }
 button { font-weight: 600; color: var(--md-sys-color-on-primary-container); padding: .5rem .8rem; border-radius: .7rem; }
 button:hover, .state button { background: var(--md-sys-color-surface-container); }
@@ -181,38 +185,86 @@ button:hover, .state button { background: var(--md-sys-color-surface-container);
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes arrive { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: no-preference) { .intro h1 { animation: arrive .55s ease-out backwards; } .intro p { animation: arrive .55s .1s ease-out backwards; } }
-.plaza-description { overflow-x: auto; overflow-wrap: anywhere; border-left: 3px solid var(--md-sys-color-primary); margin: 0 0 1.35rem; padding: .7rem 1rem; background: #fff4c77a; border-radius: 0 .7rem .7rem 0; font-size: .9rem; line-height: 1.7; }
-.plaza-description :deep(h1),
-.plaza-description :deep(h2),
-.plaza-description :deep(h3) {
-  @apply mb-2 mt-3 font-semibold text-gray-900 first:mt-0 dark:text-white;
+/* Admin notice: a paper card with a megaphone badge, matching the home page panels. */
+.plaza-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: .875rem;
+  margin: 0 0 1.35rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1.25rem;
+  background: var(--md-sys-color-surface);
+  box-shadow: var(--theme-elevation-1);
 }
-
-.plaza-description :deep(p) {
-  @apply mb-2 text-gray-700 last:mb-0 dark:text-dark-200;
+.plaza-notice-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: var(--theme-fill);
+  color: #976800;
 }
-
+/* The top padding centres the first 1.7em line on the 2rem badge. */
+.plaza-description {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-wrap: anywhere;
+  padding-top: calc((2rem - 1.7em) / 2);
+  font-size: .9rem;
+  line-height: 1.7;
+  color: #4a412c;
+}
+.plaza-description > :deep(:first-child) { margin-top: 0; }
+.plaza-description > :deep(:last-child) { margin-bottom: 0; }
+.plaza-description :deep(:is(h1, h2, h3, h4)) {
+  margin: .875rem 0 .25rem;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: -.01em;
+  color: var(--md-sys-color-on-surface);
+}
+.plaza-description :deep(h1) { font-size: 1.0625rem; }
+.plaza-description :deep(h2) { font-size: 1rem; }
+.plaza-description :deep(:is(h3, h4)) { font-size: .9375rem; }
+.plaza-description :deep(p) { margin: 0 0 .5rem; }
+.plaza-description :deep(strong) { font-weight: 650; color: var(--md-sys-color-on-surface); }
 .plaza-description :deep(a) {
-  @apply text-primary-700 underline underline-offset-4 hover:text-primary-800 dark:text-primary-300;
+  font-weight: 600;
+  color: #7e5600;
+  text-decoration: underline;
+  text-decoration-color: rgb(233 184 36 / .7);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
 }
-
-.plaza-description :deep(ul) {
-  @apply mb-2 list-disc pl-5;
-}
-
-.plaza-description :deep(ol) {
-  @apply mb-2 list-decimal pl-5;
-}
-
-.plaza-description :deep(li) {
-  @apply mb-0.5 text-gray-700 dark:text-dark-200;
-}
-
+.plaza-description :deep(a:hover) { color: var(--md-sys-color-on-surface); text-decoration-color: var(--md-sys-color-primary); }
+.plaza-description :deep(ul) { margin: 0 0 .5rem; padding-left: 1.25rem; list-style: disc; }
+.plaza-description :deep(ol) { margin: 0 0 .5rem; padding-left: 1.25rem; list-style: decimal; }
+.plaza-description :deep(li) { padding-left: .125rem; }
+.plaza-description :deep(li + li) { margin-top: .25rem; }
+.plaza-description :deep(li::marker) { color: #976800; font-weight: 700; }
 .plaza-description :deep(code) {
-  @apply rounded bg-gray-100 px-1.5 py-0.5 font-mono text-xs dark:bg-dark-800;
+  padding: .1em .4em;
+  border-radius: .375rem;
+  background: var(--theme-fill);
+  color: #65460b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: .85em;
 }
-
-.plaza-description :deep(blockquote) {
-  @apply my-2 border-l-4 border-primary-300 pl-3 text-gray-600 dark:border-dark-600 dark:text-dark-300;
+.plaza-description :deep(pre) {
+  margin: .5rem 0;
+  padding: .75rem 1rem;
+  overflow-x: auto;
+  border-radius: .75rem;
+  background: var(--theme-fill);
+}
+.plaza-description :deep(pre code) { padding: 0; background: transparent; }
+.plaza-description :deep(blockquote) { margin: .5rem 0; padding-left: 1rem; color: var(--md-sys-color-on-surface-variant); }
+.plaza-description :deep(hr) { margin: .75rem 0; border: 0; border-top: 1px solid var(--theme-line); }
+.plaza-description :deep(img) { max-width: 100%; border-radius: .75rem; }
+@media (min-width: 640px) {
+  .plaza-notice { gap: 1rem; padding: 1.125rem 1.5rem; }
 }
 </style>

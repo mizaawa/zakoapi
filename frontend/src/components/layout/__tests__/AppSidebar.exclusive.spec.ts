@@ -12,7 +12,6 @@ const stores = vi.hoisted(() => ({
   app: {} as Record<string, unknown>,
   auth: {} as Record<string, unknown>,
   admin: {} as Record<string, unknown>,
-  onboarding: { isCurrentStep: () => false },
   payment: { allowed: true, access: null as PaymentAccess | null },
 }))
 
@@ -20,7 +19,6 @@ vi.mock('@/stores', () => ({
   useAppStore: () => stores.app,
   useAuthStore: () => stores.auth,
   useAdminSettingsStore: () => stores.admin,
-  useOnboardingStore: () => stores.onboarding,
 }))
 vi.mock('@/stores/app', () => ({ useAppStore: () => stores.app }))
 vi.mock('@/stores/paymentAccess', () => ({ usePaymentAccessStore: () => stores.payment }))
@@ -34,9 +32,9 @@ let setLocale: (locale: 'zh-CN' | 'en') => void
 
 async function renderSidebar(admin = false) {
   stores.app = reactive({
-    cachedPublicSettings: {}, sidebarCollapsed: false, mobileOpen: false, sidebarScrollTop: 0,
+    cachedPublicSettings: {}, mobileOpen: false, sidebarScrollTop: 0,
     siteName: 'Test', siteLogo: '', siteVersion: '', publicSettingsLoaded: true,
-    backendModeEnabled: false, toggleSidebar: vi.fn(), setMobileOpen: vi.fn(),
+    backendModeEnabled: false, setMobileOpen: vi.fn(),
   })
   stores.auth = reactive({
     isAdmin: admin, isSimpleMode: false,
@@ -142,18 +140,13 @@ describe('AppSidebar exclusive payment indicator', () => {
     expect(findMenuLink('充值/订阅')).toBeDefined()
   })
 
-  it.each([false, true])('hides the indicator while collapsed for administrator=%s', async admin => {
+  it.each([false, true])('keeps the indicator next to the label in the one sidebar width for administrator=%s', async admin => {
     await renderSidebar(admin)
-    expect(wrapper.find('.sidebar-exclusive-badge').exists()).toBe(true)
-
-    stores.app.sidebarCollapsed = true
-    await flushPromises()
-    expect(wrapper.find('.sidebar-exclusive-badge').exists()).toBe(false)
-    expect(purchaseLink().attributes('title')).toBe('充值/订阅')
-
-    stores.app.sidebarCollapsed = false
-    await flushPromises()
-    expect(purchaseLink().get('.sidebar-exclusive-badge').text()).toBe('专属')
+    const purchase = purchaseLink()
+    expect(purchase.get('.sidebar-link-label').text()).toBe('充值/订阅')
+    expect(purchase.get('.sidebar-exclusive-badge').text()).toBe('专属')
+    expect(purchase.attributes('href')).toBe('/purchase')
+    expect(purchase.attributes('title')).toBeUndefined()
   })
 
   it('removes the payment links and indicator when access is revoked', async () => {

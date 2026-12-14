@@ -48,7 +48,7 @@
           <time :datetime="editingKey.created_at">{{ formatDateOnly(editingKey.created_at) }}</time>
         </span>
         <button type="button" class="btn btn-secondary" @click="emit('close')">{{ t('common.cancel') }}</button>
-        <button form="key-form" type="submit" class="btn btn-primary" :disabled="submitting" data-tour="key-form-submit">
+        <button form="key-form" type="submit" class="btn btn-primary" :disabled="submitting">
           <Icon v-if="submitting" name="refresh" size="sm" class="animate-spin" aria-hidden="true" />
           <Icon v-else-if="editingKey" name="check" size="sm" :stroke-width="2" aria-hidden="true" />
           {{ submitting ? t('keys.saving') : editingKey ? t('keys.editor.save') : t('common.create') }}

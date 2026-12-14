@@ -1,244 +1,189 @@
 <template>
-  <aside
-    class="sidebar"
-    :class="[
-      sidebarCollapsed ? 'w-[84px]' : 'w-64',
-      { '-translate-x-full lg:translate-x-0': !mobileOpen }
-    ]"
-  >
-    <!-- Logo/Brand -->
-    <div class="sidebar-header" :class="{ 'sidebar-header-collapsed': sidebarCollapsed }">
-      <!-- Custom Logo or Default Logo -->
-      <router-link
-        :to="homePath"
-        class="sidebar-logo flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl transition-opacity hover:opacity-80"
-        @click="handleMenuItemClick(homePath)"
-      >
-        <img v-if="settingsLoaded" :src="siteLogo || '/logo.svg'" alt="Logo" class="h-full w-full object-contain" />
-      </router-link>
-      <div class="sidebar-brand" :class="{ 'sidebar-brand-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">
+  <aside class="sidebar" :class="{ 'sidebar-open': mobileOpen }">
+    <div class="sidebar-panel">
+      <!-- Brand: its own tinted block, so it never merges with the list scrolling below it. -->
+      <div class="sidebar-brand" data-testid="sidebar-brand">
         <router-link
           :to="homePath"
-          class="sidebar-brand-title text-lg font-bold transition-colors"
-          @click="handleMenuItemClick(homePath)"
+          class="sidebar-logo"
+          tabindex="-1"
+          aria-hidden="true"
+          @click="handleMenuItemClick"
         >
-          {{ siteName }}
+          <img v-if="settingsLoaded" :src="siteLogo || '/logo.svg'" alt="" class="sidebar-logo-image" />
         </router-link>
-        <!-- Version Badge -->
-        <VersionBadge :version="siteVersion" />
+        <div class="sidebar-brand-text">
+          <router-link :to="homePath" class="sidebar-brand-title" @click="handleMenuItemClick">
+            {{ siteName }}
+          </router-link>
+          <VersionBadge :version="siteVersion" />
+        </div>
       </div>
-    </div>
 
-    <!-- Navigation -->
-    <nav ref="sidebarNavRef" class="sidebar-nav scrollbar-hide">
-      <!-- Admin View: Admin menu first, then personal menu -->
-      <template v-if="isAdmin">
-        <button
-          type="button"
-          class="sidebar-link admin-panel-toggle mb-2 w-full"
-          :class="{
-            'sidebar-link-active': route.path.startsWith('/admin/'),
-            'sidebar-link-collapsed': sidebarCollapsed
-          }"
-          :title="sidebarCollapsed ? t('nav.adminPanel') : undefined"
-          :aria-expanded="adminPanelExpanded"
-          @click="toggleAdminPanel"
-        >
-          <component :is="DashboardIcon" class="h-5 w-5 flex-shrink-0" />
-          <span
-            class="sidebar-label sidebar-label-flex"
-            :class="{ 'sidebar-label-collapsed': sidebarCollapsed }"
-            :aria-hidden="sidebarCollapsed ? 'true' : 'false'"
-          >
-            <span class="min-w-0 truncate">{{ t('nav.adminPanel') }}</span>
-            <ChevronDownIcon
-              class="h-4 w-4 flex-shrink-0 transition-transform duration-200"
-              :class="adminPanelExpanded ? 'rotate-180' : ''"
-            />
-          </span>
-        </button>
-
-        <!-- Admin Section -->
-        <div v-show="adminPanelExpanded && !sidebarCollapsed" class="sidebar-section admin-panel-section">
-          <template v-for="item in adminNavItems" :key="item.path">
-            <!-- Collapsible group (has children) -->
-            <template v-if="item.children?.length">
-              <button
-                type="button"
-                class="sidebar-link mb-1 w-full"
-                :class="{
-                  'sidebar-link-active': isGroupActive(item) && !isGroupExpanded(item),
-                  'sidebar-link-collapsed': sidebarCollapsed
-                }"
-                :title="sidebarCollapsed ? item.label : undefined"
-                @click="handleGroupClick(item)"
-              >
-                <component :is="item.icon" class="h-5 w-5 flex-shrink-0" />
-                <span
-                  class="sidebar-label sidebar-label-flex"
-                  :class="{ 'sidebar-label-collapsed': sidebarCollapsed }"
-                  :aria-hidden="sidebarCollapsed ? 'true' : 'false'"
-                >
-                  <span class="min-w-0 truncate">{{ item.label }}</span>
-                  <ChevronDownIcon
-                    class="h-4 w-4 flex-shrink-0 transition-transform duration-200"
-                    :class="isGroupExpanded(item) ? 'rotate-180' : ''"
-                  />
-                </span>
-              </button>
-              <!-- Children -->
-              <div v-if="!sidebarCollapsed && isGroupExpanded(item)" class="sidebar-submenu mb-1 ml-4 pl-2">
-                <router-link
-                  v-for="child in item.children"
-                  :key="child.path"
-                  :to="child.path"
-                  class="sidebar-link mb-0.5 py-1.5 text-sm"
-                  :class="{ 'sidebar-link-active': route.path === child.path }"
-                  @click="handleMenuItemClick(child.path)"
-                  @mouseenter="warmNavItem(child)"
-                  @focus="warmNavItem(child)"
-                  @touchstart.passive="warmNavItem(child)"
-                >
-                  <component :is="child.icon" class="h-4 w-4 flex-shrink-0" />
-                  <span>{{ child.label }}</span>
-                </router-link>
-              </div>
-            </template>
-            <!-- Normal item (no children) -->
-            <component
-              :is="item.openInNewWindow ? 'a' : 'router-link'"
-              v-else
-              :to="item.openInNewWindow ? undefined : item.path"
-              :href="item.openInNewWindow ? router.resolve(item.path).href : undefined"
-              :target="item.openInNewWindow ? '_blank' : undefined"
-              :rel="item.openInNewWindow ? 'noopener noreferrer' : undefined"
-              class="sidebar-link mb-1"
-              :class="{ 'sidebar-link-active': isActive(item.path), 'sidebar-link-collapsed': sidebarCollapsed }"
-              :title="sidebarCollapsed ? item.label : undefined"
-              :id="
-                item.path === '/admin/accounts'
-                  ? 'sidebar-channel-manage'
-                  : item.path === '/admin/groups'
-                    ? 'sidebar-group-manage'
-                    : item.path === '/admin/redeem'
-                      ? 'sidebar-wallet'
-                      : undefined
-              "
-              @click="handleMenuItemClick(item.path)"
-              @mouseenter="warmNavItem(item)"
-              @focus="warmNavItem(item)"
-              @touchstart.passive="warmNavItem(item)"
-            >
-              <component :is="item.icon" class="h-5 w-5 flex-shrink-0" />
-              <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ item.label }}</span>
-            </component>
-          </template>
-        </div>
-
-        <!-- In simple mode, admins still need their authorized payment links. -->
-        <div v-if="!authStore.isSimpleMode || simplePaymentNavItems.length > 0" class="sidebar-section personal-panel-section">
-          <div class="sidebar-section-title" :class="{ 'sidebar-section-title-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">
-            <span class="sidebar-section-title-text" :class="{ 'sidebar-section-title-text-collapsed': sidebarCollapsed }">
-              {{ t('nav.myAccount') }}
-            </span>
-          </div>
-
-          <component
-            :is="item.openInNewWindow ? 'a' : 'router-link'"
-            v-for="item in authStore.isSimpleMode ? simplePaymentNavItems : personalNavItems"
-            :key="item.path"
-            :to="item.openInNewWindow ? undefined : item.path"
-            :href="item.openInNewWindow ? router.resolve(item.path).href : undefined"
-            :target="item.openInNewWindow ? '_blank' : undefined"
-            :rel="item.openInNewWindow ? 'noopener noreferrer' : undefined"
-            class="sidebar-link mb-1"
-            :class="{ 'sidebar-link-active': isActive(item.path), 'sidebar-link-collapsed': sidebarCollapsed }"
-            :title="sidebarCollapsed ? item.label : undefined"
-            :data-tour="item.path === '/keys' ? 'sidebar-my-keys' : undefined"
-            @click="handleMenuItemClick(item.path)"
-            @mouseenter="warmNavItem(item)"
-            @focus="warmNavItem(item)"
-            @touchstart.passive="warmNavItem(item)"
-          >
-            <component :is="item.icon" class="h-5 w-5 flex-shrink-0" />
-            <span class="sidebar-label sidebar-label-with-badge" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">
-              <span class="min-w-0 truncate">{{ item.label }}</span>
-              <span v-if="item.badge && !sidebarCollapsed" class="sidebar-exclusive-badge">{{ item.badge }}</span>
-            </span>
-          </component>
-        </div>
-      </template>
-
-      <!-- Regular User View -->
-      <template v-else-if="!appStore.backendModeEnabled">
-        <div class="sidebar-section personal-panel-section">
-          <div class="sidebar-section-title" :class="{ 'sidebar-section-title-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">
-            <span class="sidebar-section-title-text" :class="{ 'sidebar-section-title-text-collapsed': sidebarCollapsed }">
-              {{ t('nav.myAccount') }}
-            </span>
-          </div>
-          <component
-            :is="item.openInNewWindow ? 'a' : 'router-link'"
-            v-for="item in userNavItems"
-            :key="item.path"
-            :to="item.openInNewWindow ? undefined : item.path"
-            :href="item.openInNewWindow ? router.resolve(item.path).href : undefined"
-            :target="item.openInNewWindow ? '_blank' : undefined"
-            :rel="item.openInNewWindow ? 'noopener noreferrer' : undefined"
-            class="sidebar-link mb-1"
-            :class="{ 'sidebar-link-active': isActive(item.path), 'sidebar-link-collapsed': sidebarCollapsed }"
-            :title="sidebarCollapsed ? item.label : undefined"
-            :data-tour="item.path === '/keys' ? 'sidebar-my-keys' : undefined"
-            @click="handleMenuItemClick(item.path)"
-            @mouseenter="warmNavItem(item)"
-            @focus="warmNavItem(item)"
-            @touchstart.passive="warmNavItem(item)"
-          >
-            <component :is="item.icon" class="h-5 w-5 flex-shrink-0" />
-            <span class="sidebar-label sidebar-label-with-badge" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">
-              <span class="min-w-0 truncate">{{ item.label }}</span>
-              <span v-if="item.badge && !sidebarCollapsed" class="sidebar-exclusive-badge">{{ item.badge }}</span>
-            </span>
-          </component>
-        </div>
-      </template>
-    </nav>
-
-    <!-- Bottom Section -->
-    <div
-      class="sidebar-footer"
-      :class="{ 'sidebar-footer-collapsed': sidebarCollapsed }"
-    >
-      <!-- Collapse Button -->
-      <button
-        @click="toggleSidebar"
-        class="sidebar-link w-full"
-        :class="{ 'sidebar-link-collapsed': sidebarCollapsed }"
-        :title="sidebarCollapsed ? t('nav.expand') : t('nav.collapse')"
-        :aria-label="sidebarCollapsed ? t('nav.expand') : t('nav.collapse')"
+      <nav
+        ref="sidebarNavRef"
+        class="sidebar-nav scrollbar-hide"
+        :class="{ 'has-fade-top': scrollFade.top, 'has-fade-bottom': scrollFade.bottom }"
+        @scroll.passive="updateScrollFade"
       >
-        <ChevronDoubleLeftIcon v-if="!sidebarCollapsed" class="h-5 w-5 flex-shrink-0" />
-        <ChevronDoubleRightIcon v-else class="h-5 w-5 flex-shrink-0" />
-        <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ t('nav.collapse') }}</span>
-      </button>
+        <!-- The track and the ink block get their state classes and geometry from script, never from bindings. -->
+        <div ref="navTrackRef" class="sidebar-track">
+          <!-- Ink that slides from the previous active row to the new one, then hands back to the row. -->
+          <span
+            ref="indicatorRef"
+            class="sidebar-indicator"
+            aria-hidden="true"
+            @transitionend="onIndicatorTransitionEnd"
+          ></span>
+
+          <!-- Administrators only: the section is not rendered at all for other users. -->
+          <div v-if="isAdmin" class="sidebar-section admin-panel">
+            <button
+              type="button"
+              class="sidebar-section-toggle admin-panel-toggle"
+              :class="{ 'has-active': !adminPanelExpanded && adminSectionHasActive }"
+              :aria-expanded="adminPanelExpanded"
+              aria-controls="sidebar-admin-rows"
+              @click="toggleAdminPanel"
+            >
+              <span id="sidebar-admin-label" class="sidebar-section-name">{{ t('nav.adminPanel') }}</span>
+              <span class="sidebar-section-marker" aria-hidden="true"></span>
+              <ChevronDownIcon class="sidebar-chevron" :class="{ 'is-open': adminPanelExpanded }" aria-hidden="true" />
+            </button>
+            <div
+              id="sidebar-admin-rows"
+              class="sidebar-collapsible admin-panel-section"
+              :class="{ 'is-open': adminPanelExpanded }"
+              :inert="!adminPanelExpanded || undefined"
+            >
+              <div class="sidebar-collapsible-inner">
+                <div class="sidebar-rows" role="group" aria-labelledby="sidebar-admin-label">
+                  <template v-for="item in adminNavItems" :key="item.path">
+                    <!-- Expandable group -->
+                    <div v-if="item.children?.length" class="sidebar-group">
+                      <button
+                        type="button"
+                        class="sidebar-link sidebar-group-toggle"
+                        :class="{ 'is-current': isGroupActive(item) }"
+                        :aria-expanded="isGroupExpanded(item)"
+                        :aria-controls="groupId(item)"
+                        @click="handleGroupClick(item)"
+                      >
+                        <component :is="item.icon" class="sidebar-link-icon" />
+                        <span class="sidebar-link-label">{{ item.label }}</span>
+                        <ChevronDownIcon
+                          class="sidebar-chevron"
+                          :class="{ 'is-open': isGroupExpanded(item) }"
+                          aria-hidden="true"
+                        />
+                      </button>
+                      <div
+                        :id="groupId(item)"
+                        class="sidebar-collapsible"
+                        :class="{ 'is-open': isGroupExpanded(item) }"
+                        :inert="!isGroupExpanded(item) || undefined"
+                      >
+                        <div class="sidebar-collapsible-inner">
+                          <div class="sidebar-children">
+                            <router-link
+                              v-for="child in item.children"
+                              :key="child.path"
+                              :to="child.path"
+                              class="sidebar-link sidebar-link-child"
+                              :class="{ 'sidebar-link-active': route.path === child.path }"
+                              :data-nav-path="child.path"
+                              @click="handleMenuItemClick"
+                              @mouseenter="warmNavItem(child)"
+                              @focus="warmNavItem(child)"
+                              @touchstart.passive="warmNavItem(child)"
+                            >
+                              <component :is="child.icon" class="sidebar-link-icon" />
+                              <span class="sidebar-link-label">{{ child.label }}</span>
+                            </router-link>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <!-- Plain item -->
+                    <component
+                      :is="item.openInNewWindow ? 'a' : 'router-link'"
+                      v-else
+                      v-bind="navLinkAttrs(item)"
+                      class="sidebar-link"
+                      :class="{ 'sidebar-link-active': isActive(item.path) }"
+                      :data-nav-path="item.path"
+                      @click="handleMenuItemClick"
+                      @mouseenter="warmNavItem(item)"
+                      @focus="warmNavItem(item)"
+                      @touchstart.passive="warmNavItem(item)"
+                    >
+                      <component :is="item.icon" class="sidebar-link-icon" />
+                      <span class="sidebar-link-label">{{ item.label }}</span>
+                    </component>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Personal menu. Administrators in simple mode still get their authorized payment links. -->
+          <div v-if="showPersonalSection" class="sidebar-section personal-panel-section">
+            <div id="sidebar-personal-label" class="sidebar-section-label">{{ t('nav.myAccount') }}</div>
+            <div class="sidebar-rows" role="group" aria-labelledby="sidebar-personal-label">
+              <component
+                :is="item.openInNewWindow ? 'a' : 'router-link'"
+                v-for="item in personalRows"
+                :key="item.path"
+                v-bind="navLinkAttrs(item)"
+                class="sidebar-link"
+                :class="{ 'sidebar-link-active': isActive(item.path) }"
+                :data-nav-path="item.path"
+                @click="handleMenuItemClick"
+                @mouseenter="warmNavItem(item)"
+                @focus="warmNavItem(item)"
+                @touchstart.passive="warmNavItem(item)"
+              >
+                <component :is="item.icon" class="sidebar-link-icon" />
+                <span class="sidebar-link-label">{{ item.label }}</span>
+                <span v-if="item.badge" class="sidebar-exclusive-badge">{{ item.badge }}</span>
+              </component>
+            </div>
+          </div>
+        </div>
+      </nav>
     </div>
   </aside>
 
-  <!-- Mobile Overlay -->
-  <transition name="fade">
+  <!-- Mobile scrim -->
+  <Transition name="sidebar-scrim">
     <div
       v-if="mobileOpen"
       class="mobile-sidebar-backdrop fixed inset-0 z-40 lg:hidden"
       @click="closeMobile"
     ></div>
-  </transition>
+  </Transition>
 </template>
 
+<script lang="ts">
+/** Geometry of a nav row, relative to the scrolling track. */
+interface RowRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+// Every console page renders its own AppLayout, so the sidebar re-mounts on each
+// navigation. The outgoing instance records which row was active and where; the
+// incoming one slides the ink from that row to the new active row.
+let lastActiveRow: { path: string; rect: RowRect; at: number } | null = null
+</script>
+
 <script setup lang="ts">
-import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useAdminSettingsStore, useAppStore, useAuthStore, useOnboardingStore } from '@/stores'
+import { useAdminSettingsStore, useAppStore, useAuthStore } from '@/stores'
 import { usePaymentAccessStore } from '@/stores/paymentAccess'
 import VersionBadge from '@/components/common/VersionBadge.vue'
 import Icon from '@/components/icons/Icon.vue'
@@ -290,14 +235,14 @@ const route = useRoute()
 const router = useRouter()
 const appStore = useAppStore()
 const authStore = useAuthStore()
-const onboardingStore = useOnboardingStore()
 const adminSettingsStore = useAdminSettingsStore()
 const { canUseBatchImage, refreshBatchImageAccess } = useBatchImageAccess()
 
-const sidebarCollapsed = computed(() => appStore.sidebarCollapsed)
 const mobileOpen = computed(() => appStore.mobileOpen)
 const isAdmin = computed(() => authStore.isAdmin)
 const sidebarNavRef = ref<HTMLElement | null>(null)
+const navTrackRef = ref<HTMLElement | null>(null)
+const indicatorRef = ref<HTMLElement | null>(null)
 const adminPanelStorageKey = 'sub2api-admin-panel-expanded'
 const adminPanelExpanded = ref(localStorage.getItem(adminPanelStorageKey) === 'true')
 
@@ -305,6 +250,9 @@ const homePath = computed(() => (isAdmin.value ? '/admin/dashboard' : '/dashboar
 
 // Track which parent nav groups are expanded
 const expandedGroups = ref<Set<string>>(new Set())
+
+// Soft fade masks at whichever scroll edge still has hidden rows.
+const scrollFade = reactive({ top: false, bottom: false })
 
 // Site settings from appStore (cached, no flicker)
 const siteName = computed(() => appStore.siteName)
@@ -672,21 +620,6 @@ const CogIcon = {
     )
 }
 
-const ChevronDoubleLeftIcon = {
-  render: () =>
-    h(
-      'svg',
-      { fill: 'none', viewBox: '0 0 24 24', stroke: 'currentColor', 'stroke-width': '1.5' },
-      [
-        h('path', {
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round',
-          d: 'm18.75 4.5-7.5 7.5 7.5 7.5m-6-15L5.25 12l7.5 7.5'
-        })
-      ]
-    )
-}
-
 const OrderIcon = {
   render: () =>
     h(
@@ -712,21 +645,6 @@ const OrderListIcon = {
           'stroke-linecap': 'round',
           'stroke-linejoin': 'round',
           d: 'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z'
-        })
-      ]
-    )
-}
-
-const ChevronDoubleRightIcon = {
-  render: () =>
-    h(
-      'svg',
-      { fill: 'none', viewBox: '0 0 24 24', stroke: 'currentColor', 'stroke-width': '1.5' },
-      [
-        h('path', {
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round',
-          d: 'm5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7.5'
         })
       ]
     )
@@ -969,9 +887,18 @@ const adminNavItems = computed((): NavItem[] => {
   return visible
 })
 
-function toggleSidebar() {
-  appStore.toggleSidebar()
-}
+const showPersonalSection = computed(() => isAdmin.value
+  ? !authStore.isSimpleMode || simplePaymentNavItems.value.length > 0
+  : !appStore.backendModeEnabled)
+
+// Regular users get the full self menu with its dashboard; administrators get the
+// personal menu (payment links only in simple mode) under their admin section.
+const personalRows = computed((): NavItem[] => {
+  if (!isAdmin.value) return userNavItems.value
+  return authStore.isSimpleMode ? simplePaymentNavItems.value : personalNavItems.value
+})
+
+const adminSectionHasActive = computed(() => route.path.startsWith('/admin/'))
 
 function toggleAdminPanel() {
   adminPanelExpanded.value = !adminPanelExpanded.value
@@ -1000,24 +927,21 @@ const navPathsToWarm = computed(() => {
 
 let cancelIdleWarm: (() => void) | null = null
 
-function handleMenuItemClick(itemPath: string) {
+// On phones the drawer closes shortly after a tap, so the press feedback is seen first.
+function handleMenuItemClick() {
   if (mobileOpen.value) {
     setTimeout(() => {
       appStore.setMobileOpen(false)
     }, 150)
   }
+}
 
-  // Map paths to tour selectors
-  const pathToSelector: Record<string, string> = {
-    '/admin/groups': '#sidebar-group-manage',
-    '/admin/accounts': '#sidebar-channel-manage',
-    '/keys': '[data-tour="sidebar-my-keys"]'
-  }
-
-  const selector = pathToSelector[itemPath]
-  if (selector && onboardingStore.isCurrentStep(selector)) {
-    onboardingStore.nextStep(500)
-  }
+// Only the attributes each element needs. Passing `href: undefined` to a RouterLink
+// would replace the href it renders, leaving a link that Tab and middle-click skip.
+function navLinkAttrs(item: NavItem): Record<string, string> {
+  return item.openInNewWindow
+    ? { href: router.resolve(item.path).href, target: '_blank', rel: 'noopener noreferrer' }
+    : { to: item.path }
 }
 
 function isActive(path: string): boolean {
@@ -1033,6 +957,10 @@ function isGroupExpanded(item: NavItem): boolean {
   return expandedGroups.value.has(item.path) || isGroupActive(item)
 }
 
+function groupId(item: NavItem): string {
+  return `sidebar-group${item.path.replace(/[^a-z0-9]+/gi, '-')}`
+}
+
 function toggleGroup(item: NavItem) {
   if (expandedGroups.value.has(item.path)) {
     expandedGroups.value.delete(item.path)
@@ -1042,19 +970,16 @@ function toggleGroup(item: NavItem) {
 }
 
 /**
- * Click handler for collapsible parent items.
- * - When sidebar is collapsed: do nothing (children are not visible).
- * - When `expandOnly` is true: only toggle expand state.
- * - Otherwise (default, e.g. /admin/orders): navigate to the parent path
- *   (router-link semantics) and ensure the group is expanded.
+ * Click handler for expandable parent items.
+ * - When `expandOnly` is true: only toggle the expand state.
+ * - Otherwise: navigate to the parent path (router-link semantics) and make sure
+ *   the group is expanded.
  */
 function handleGroupClick(item: NavItem) {
-  if (sidebarCollapsed.value) return
   if (item.expandOnly) {
     toggleGroup(item)
     return
   }
-  // Push to path and ensure expanded
   if (route.path !== item.path) {
     router.push(item.path)
   }
@@ -1062,6 +987,170 @@ function handleGroupClick(item: NavItem) {
     expandedGroups.value.add(item.path)
   }
 }
+
+// ==================== Sliding ink indicator ====================
+//
+// The active row paints its own ink, so it is right before any script runs and
+// moves with its row when a panel or group opens, the window resizes or the list
+// scrolls. When the active row changes, one absolutely positioned block takes over:
+// it starts on the previous row, slides to the new one (transform and height) and
+// hands back to the row's ink when it lands. If the new page has no visible row,
+// the block fades out where the old row was.
+
+const INK_SLIDE_MS = 280
+// Positions older than this are stale (the page was reached some other way).
+const INK_HANDOFF_WINDOW_MS = 4000
+// With reduced motion the block starts at most this far from its target.
+const REDUCED_MOTION_MAX_TRAVEL_PX = 48
+
+let inkRect: RowRect | null = null
+let inkFinishTimer: ReturnType<typeof setTimeout> | null = null
+let layoutSettleTimer: ReturnType<typeof setTimeout> | null = null
+let resizeFrame = 0
+let resizeObserver: ResizeObserver | null = null
+
+const prefersReducedMotion = () =>
+  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function activeRowElement(): HTMLElement | null {
+  return navTrackRef.value?.querySelector<HTMLElement>('.sidebar-link-active') ?? null
+}
+
+function rowForPath(path: string): HTMLElement | null {
+  const rows = navTrackRef.value?.querySelectorAll<HTMLElement>('[data-nav-path]') ?? []
+  return Array.from(rows).find((row) => row.dataset.navPath === path) ?? null
+}
+
+function measureRow(row: HTMLElement): RowRect | null {
+  const track = navTrackRef.value
+  if (!track) return null
+  // A row inside a closed panel or group has no visible ink to follow.
+  if (row.closest('.sidebar-collapsible:not(.is-open)')) return null
+  const rowBox = row.getBoundingClientRect()
+  if (rowBox.height === 0) return null
+  const trackBox = track.getBoundingClientRect()
+  return { x: rowBox.left - trackBox.left, y: rowBox.top - trackBox.top, width: rowBox.width, height: rowBox.height }
+}
+
+function measureActiveRow(): RowRect | null {
+  const row = activeRowElement()
+  return row ? measureRow(row) : null
+}
+
+function placeInk(rect: RowRect) {
+  const ink = indicatorRef.value
+  if (!ink) return
+  ink.style.width = `${rect.width}px`
+  ink.style.height = `${rect.height}px`
+  ink.style.transform = `translate3d(${rect.x}px, ${rect.y}px, 0)`
+}
+
+// Rows stop painting their own ink. Call before the DOM or styles change, so the
+// row that loses the active state drops its ink at once instead of fading it out.
+function beginSlide() {
+  navTrackRef.value?.classList.add('is-sliding')
+}
+
+// Back to rest: the active row shows its own ink and the block is hidden.
+function settleInk() {
+  if (inkFinishTimer) {
+    clearTimeout(inkFinishTimer)
+    inkFinishTimer = null
+  }
+  navTrackRef.value?.classList.remove('is-sliding', 'is-arriving')
+  indicatorRef.value?.classList.remove('is-visible', 'is-moving', 'is-fading')
+}
+
+function onIndicatorTransitionEnd(event: TransitionEvent) {
+  const ink = indicatorRef.value
+  if (!ink || event.target !== ink) return
+  // A slide ends with its transform; a fade-out ends with its opacity.
+  if (event.propertyName === 'transform' || (event.propertyName === 'opacity' && ink.classList.contains('is-fading'))) {
+    settleInk()
+  }
+}
+
+function finishInkLater(ms: number) {
+  if (inkFinishTimer) clearTimeout(inkFinishTimer)
+  // transitionend does not arrive when the tab is hidden mid-slide.
+  inkFinishTimer = setTimeout(settleInk, ms + 80)
+}
+
+/**
+ * Move the ink block from one row to another (or fade it out when `to` is null).
+ * `leavingRow` is a freshly mounted copy of the previous active row at the same
+ * place: it starts in the active colours and fades back as the ink leaves it.
+ */
+function slideInk(from: RowRect | null, to: RowRect | null, leavingRow: HTMLElement | null = null) {
+  const ink = indicatorRef.value
+  const track = navTrackRef.value
+  inkRect = to
+  if (!ink || !track || !from || (to && Math.abs(from.y - to.y) < 1 && Math.abs(from.height - to.height) < 1)) {
+    settleInk()
+    return
+  }
+
+  // Reduced motion keeps the motion but shortens the trip: the old row's ink
+  // fades where it is while the block fades in one short step from its target.
+  const reduced = Boolean(to) && prefersReducedMotion()
+  let start = from
+  if (to && reduced) {
+    const offset = Math.max(-REDUCED_MOTION_MAX_TRAVEL_PX, Math.min(REDUCED_MOTION_MAX_TRAVEL_PX, from.y - to.y))
+    start = { ...to, y: to.y + offset }
+  }
+
+  // Park the block with no transition, then let it go.
+  track.classList.add('is-sliding')
+  track.classList.remove('is-arriving')
+  ink.classList.remove('is-moving', 'is-fading', 'is-visible')
+  leavingRow?.classList.add('sidebar-link-leaving')
+  placeInk(start)
+  if (!reduced) ink.classList.add('is-visible')
+  void ink.offsetWidth
+  leavingRow?.classList.remove('sidebar-link-leaving')
+  if (to) {
+    // The new row's text brightens while the block travels to it.
+    track.classList.add('is-arriving')
+    ink.classList.add('is-moving', 'is-visible')
+    placeInk(to)
+    finishInkLater(INK_SLIDE_MS)
+  } else {
+    ink.classList.add('is-fading')
+    ink.classList.remove('is-visible')
+    finishInkLater(200)
+  }
+}
+
+// Keep the recorded position current without animating.
+function syncInkRect() {
+  inkRect = measureActiveRow()
+}
+
+function updateScrollFade() {
+  const nav = sidebarNavRef.value
+  if (!nav) return
+  scrollFade.top = nav.scrollTop > 2
+  scrollFade.bottom = nav.scrollTop + nav.clientHeight < nav.scrollHeight - 2
+}
+
+// Navigation that keeps this sidebar mounted. The watcher runs before the DOM
+// updates, so the old row is measured where it is now.
+watch(() => route.path, () => {
+  const from = measureActiveRow() ?? inkRect
+  if (from) beginSlide()
+  void nextTick(() => slideInk(from, measureActiveRow()))
+})
+
+// Opening or closing a panel or group moves rows; the row's own ink follows them,
+// so only the recorded position and the scroll fades need refreshing afterwards.
+watch([adminPanelExpanded, () => [...expandedGroups.value].join('|')], () => {
+  settleInk()
+  if (layoutSettleTimer) clearTimeout(layoutSettleTimer)
+  layoutSettleTimer = setTimeout(() => {
+    syncInkRect()
+    updateScrollFade()
+  }, 260)
+})
 
 // Fetch admin settings (for feature-gated nav items like Ops).
 watch(
@@ -1081,242 +1170,646 @@ onMounted(() => {
   if (isAdmin.value) {
     adminSettingsStore.fetch()
   }
+  // Continue the slide from the row the previous page's sidebar had active.
+  const previous = lastActiveRow && Date.now() - lastActiveRow.at < INK_HANDOFF_WINDOW_MS ? lastActiveRow : null
+  lastActiveRow = null
+  // Before anything reads layout, so the new row never paints its ink early.
+  if (previous) beginSlide()
   // Restore sidebar scroll position after route change re-mounts the component
-  if (appStore.sidebarScrollTop > 0 && sidebarNavRef.value) {
-    void nextTick(() => {
-      if (sidebarNavRef.value) {
-        sidebarNavRef.value.scrollTop = appStore.sidebarScrollTop
-      }
+  void nextTick(() => {
+    if (sidebarNavRef.value && appStore.sidebarScrollTop > 0) {
+      sidebarNavRef.value.scrollTop = appStore.sidebarScrollTop
+    }
+    updateScrollFade()
+    if (!previous) {
+      syncInkRect()
+      return
+    }
+    // Start where the ink was last seen. If the old row sits at that same spot in
+    // this list, it also fades from the active colours back to its own.
+    const previousRow = rowForPath(previous.path)
+    const previousRect = previousRow ? measureRow(previousRow) : null
+    const samePlace = previousRect !== null && Math.abs(previousRect.y - previous.rect.y) < 1
+    slideInk(previous.rect, measureActiveRow(), samePlace ? previousRow : null)
+  })
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => {
+      cancelAnimationFrame(resizeFrame)
+      resizeFrame = requestAnimationFrame(() => {
+        syncInkRect()
+        updateScrollFade()
+      })
     })
+    if (sidebarNavRef.value) resizeObserver.observe(sidebarNavRef.value)
+    if (navTrackRef.value) resizeObserver.observe(navTrackRef.value)
   }
 })
 
 onBeforeUnmount(() => {
   cancelIdleWarm?.()
+  cancelAnimationFrame(resizeFrame)
+  if (inkFinishTimer) clearTimeout(inkFinishTimer)
+  if (layoutSettleTimer) clearTimeout(layoutSettleTimer)
+  resizeObserver?.disconnect()
   if (sidebarNavRef.value) {
     appStore.sidebarScrollTop = sidebarNavRef.value.scrollTop
   }
+  // The route has already changed, but this DOM still shows the row that was
+  // active before, which is where the next sidebar's ink starts.
+  const row = activeRowElement()
+  const rect = row ? measureRow(row) : null
+  const path = row?.dataset.navPath
+  lastActiveRow = rect && path ? { path, rect, at: Date.now() } : null
 })
 </script>
 
 <style scoped>
-.sidebar-header {
-  min-height: 3.75rem;
-  height: auto;
-  position: absolute;
+/* ==================== Frame ====================
+ * One floating paper panel, inset .75rem from the viewport. 15.25rem wide so it
+ * ends exactly where the content column (lg:ml-64) begins and the header's own
+ * .75rem margin is the gap between them. */
+.sidebar {
+  --sidebar-ink: #3f3420;
+  --sidebar-paper: var(--md-sys-color-surface);
+  --sidebar-label: #5b5238;
+  --sidebar-icon: #8a7442;
+  --sidebar-muted: #6b6045;
+  --sidebar-gold: #e9b824;
+  --sidebar-gold-ink: #7e5600;
+  --sidebar-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: fixed;
+  z-index: 50;
+  top: max(0.75rem, env(safe-area-inset-top, 0px));
+  bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+  width: 15.25rem;
+  max-width: calc(100vw - 1.5rem);
+  /* Phones: parked off-screen and hidden, so its links cannot take focus. */
+  transform: translate3d(calc(-100% - 1.5rem), 0, 0);
+  visibility: hidden;
+  transition:
+    transform 280ms var(--sidebar-ease),
+    visibility 0s linear 280ms;
+}
+
+.sidebar.sidebar-open {
+  transform: none;
+  visibility: visible;
+  transition:
+    transform 280ms var(--sidebar-ease),
+    visibility 0s;
+}
+
+.sidebar-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  height: 100%;
+  padding: 0.75rem;
+  border-radius: 1.5rem;
+  background: var(--sidebar-paper);
+  /* Over the scrim the drawer floats higher than the docked desktop panel. */
+  box-shadow: var(--theme-elevation-3);
+}
+
+@media (min-width: 1024px) {
+  .sidebar,
+  .sidebar.sidebar-open {
+    transform: none;
+    visibility: visible;
+    transition: none;
+  }
+
+  .sidebar-panel {
+    box-shadow: var(--theme-elevation-1);
+  }
+}
+
+/* ==================== Brand ==================== */
+.sidebar-brand {
+  position: relative;
+  /* The version popover opens over the list below. */
   z-index: 2;
-  top: 0.75rem;
-  right: 0.75rem;
-  left: 0.75rem;
-  margin: 0;
-  padding: 0.625rem;
-  border: 1px solid transparent;
-  border-radius: 1.25rem;
-  background: var(--md-sys-color-background);
-}
-
-.sidebar-footer {
-  position: absolute;
-  z-index: 2;
-  right: 0.75rem;
-  bottom: 0.75rem;
-  left: 0.75rem;
-  padding: 0.375rem;
-  border: 1px solid transparent;
-  border-radius: 1.25rem;
-  background: var(--md-sys-color-background);
-}
-
-.sidebar-footer-collapsed {
-  right: 0.5rem;
-  left: 0.5rem;
-}
-
-.admin-panel-toggle:not(.sidebar-link-active):not(:hover) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 1.125rem;
   background: var(--theme-fill);
 }
 
-/* Menu groups read as paper cards lifted by a soft shadow, like home panels. */
-.admin-panel-section,
-.personal-panel-section {
-  padding: 0.55rem;
-  border: 1px solid transparent;
-  border-radius: 1.25rem;
-  background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-elevation-1);
-}
-
-.sidebar-submenu { border: 0; }
-.mobile-sidebar-backdrop {
-  background: var(--theme-scrim);
-  backdrop-filter: blur(2px);
-}
-
 .sidebar-logo {
-  flex: 0 0 2.25rem;
-  min-width: 2.25rem;
-  border: 1px solid transparent;
-  background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-elevation-1);
-}
-
-.sidebar-header-collapsed {
+  display: flex;
+  flex: none;
+  align-items: center;
   justify-content: center;
-  gap: 0;
-  right: 0.5rem;
-  left: 0.5rem;
-  padding-right: 0.625rem;
-  padding-left: 0.625rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.3125rem;
+  border-radius: 0.875rem;
+  background: var(--sidebar-paper);
+  box-shadow: 0 1px 2px rgb(86 52 6 / 0.06), 0 6px 14px -8px rgb(86 52 6 / 0.3);
+  transition: transform 200ms var(--sidebar-ease);
 }
 
-.sidebar-brand {
-  min-width: 0;
+.sidebar-logo:hover {
+  transform: translateY(-1px);
+}
+
+.sidebar-logo-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 0.5rem;
+  object-fit: contain;
+}
+
+.sidebar-brand-text {
+  display: flex;
   flex: 1 1 auto;
-  white-space: nowrap;
-  transition:
-    max-width 0.22s ease,
-    opacity 0.14s ease,
-    transform 0.14s ease;
-  max-width: 12rem;
-}
-
-.sidebar-brand-collapsed {
-  max-width: 0;
-  overflow: hidden;
-  opacity: 0;
-  transform: translateX(-4px);
-  pointer-events: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
 }
 
 .sidebar-brand-title {
   display: block;
+  max-width: 100%;
   overflow: hidden;
+  border-radius: 0.375rem;
+  color: var(--sidebar-ink);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.375rem;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--md-sys-color-on-surface);
+  transition: color 160ms ease;
 }
 
 .sidebar-brand-title:hover {
-  color: color-mix(in srgb, var(--md-sys-color-primary) 82%, var(--md-sys-color-on-surface));
+  color: var(--sidebar-gold-ink);
 }
 
-.sidebar-header :deep(.version-pill) {
-  border-color: transparent;
-  background: var(--theme-fill);
-  color: #7e5600;
+/* Up-to-date and static version pills sit on paper inside the tinted block. The
+ * amber update-available state keeps its own colours. */
+.sidebar-brand :deep(.version-pill.bg-gray-100),
+.sidebar-brand :deep(span.version-pill) {
+  background: var(--sidebar-paper);
+  color: var(--sidebar-gold-ink);
 }
 
-.sidebar-header :deep(.version-pill:hover) {
+.sidebar-brand :deep(span.version-pill) {
+  padding: 0.25rem 0.625rem;
+  font-weight: 500;
+}
+
+.sidebar-brand :deep(.version-pill.bg-gray-100:hover) {
   background: var(--theme-fill-hover);
 }
 
-.sidebar-header :deep(.version-popover) {
-  border-color: transparent;
+.sidebar-brand :deep(.version-popover) {
   box-shadow: var(--theme-elevation-3);
 }
 
-.sidebar-link-collapsed {
-  gap: 0;
-  width: 100%;
-  justify-content: center;
-  padding-left: 0;
-  padding-right: 0;
+/* ==================== Scrolling list ==================== */
+@property --sidebar-fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
 }
 
-.sidebar-section-title {
+@property --sidebar-fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* Hidden rows above or below fade into the paper instead of ending at a line. */
+.sidebar-nav {
+  --sidebar-fade-top: 0px;
+  --sidebar-fade-bottom: 0px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--sidebar-fade-top), #000 calc(100% - var(--sidebar-fade-bottom)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--sidebar-fade-top), #000 calc(100% - var(--sidebar-fade-bottom)), transparent 100%);
+  transition:
+    --sidebar-fade-top 200ms ease,
+    --sidebar-fade-bottom 200ms ease;
+}
+
+.sidebar-nav.has-fade-top {
+  --sidebar-fade-top: 1.5rem;
+}
+
+.sidebar-nav.has-fade-bottom {
+  --sidebar-fade-bottom: 1.75rem;
+}
+
+.sidebar-track {
   position: relative;
   display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+  padding-bottom: 0.25rem;
+}
+
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Section headings: small muted labels, no cards or lines. Like rows they sit
+ * above the sliding ink block. */
+.sidebar-section-label,
+.sidebar-section-toggle {
+  position: relative;
+  z-index: 1;
+  display: flex;
   align-items: center;
-  min-height: 1.25rem;
-  overflow: hidden;
-  white-space: nowrap;
+  gap: 0.5rem;
+  min-height: 1.875rem;
+  padding: 0 0.75rem;
+  border-radius: 0.75rem;
+  color: var(--sidebar-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1rem;
 }
 
-.sidebar-section-title-text {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.sidebar-section-toggle {
+  width: 100%;
+  background-color: transparent;
+  text-align: left;
   transition:
-    opacity 0.16s ease,
-    transform 0.16s ease;
+    background-color 160ms ease,
+    color 160ms ease;
 }
 
-.sidebar-section-title::after {
-  content: '';
-  position: absolute;
-  left: 0.75rem;
-  right: 0.75rem;
-  top: 50%;
-  height: 1px;
-  background: rgb(215 193 106 / 0.55);
-  opacity: 0;
-  transform: translateY(-50%);
-  transition: opacity 0.18s ease;
+.sidebar-section-toggle:hover {
+  background-color: var(--theme-fill);
+  color: var(--sidebar-ink);
 }
 
-.sidebar-section-title-text-collapsed {
-  opacity: 0;
-  transform: translateX(-4px);
-}
-
-.sidebar-section-title-collapsed::after {
-  opacity: 1;
-  transition-delay: 0.08s;
-}
-
-.sidebar-label {
-  display: block;
+.sidebar-section-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* While the admin rows are folded away, a gold dot says the open page is in there. */
+.sidebar-section-marker {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: #a87a00;
+  opacity: 0;
+  transform: scale(0.4);
   transition:
-    max-width 0.2s ease,
-    opacity 0.12s ease,
-    transform 0.12s ease;
-  max-width: 12rem;
+    opacity 200ms ease,
+    transform 240ms var(--sidebar-ease);
 }
 
-.sidebar-label-flex {
+.sidebar-section-toggle.has-active .sidebar-section-marker {
+  opacity: 1;
+  transform: none;
+}
+
+.sidebar-rows {
   display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.sidebar-section-label + .sidebar-rows,
+.admin-panel-section .sidebar-rows {
+  padding-top: 0.25rem;
+}
+
+/* ==================== Rows ==================== */
+.sidebar-link {
+  position: relative;
+  /* Above the sliding ink block. */
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border-radius: 0.875rem;
+  background-color: transparent;
+  color: var(--sidebar-label);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-align: left;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.sidebar-link-icon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--sidebar-icon);
+  transition: color 160ms ease;
+}
+
+.sidebar-link-label {
   flex: 1 1 auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.sidebar-label-with-badge {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
+.sidebar-link:hover {
+  background-color: var(--theme-fill);
+  color: var(--sidebar-ink);
+}
+
+.sidebar-link:hover .sidebar-link-icon {
+  color: var(--sidebar-gold-ink);
+}
+
+.sidebar-link:active {
+  background-color: var(--theme-fill-hover);
+}
+
+/* A group whose child is open names itself in ink. */
+.sidebar-link.is-current {
+  color: var(--sidebar-ink);
+  font-weight: 600;
+}
+
+.sidebar-link.is-current .sidebar-link-icon {
+  color: var(--sidebar-gold-ink);
+}
+
+/* The active row is ink. Only its text colour animates, so when the sliding
+ * block lands and hands over, the row's own background takes its place in the
+ * same frame. */
+.sidebar-link-active,
+.sidebar-link-active:hover,
+.sidebar-link-active:active {
+  background-color: var(--sidebar-ink);
+  color: var(--sidebar-paper);
+  font-weight: 600;
+  transition: color 160ms ease;
+}
+
+.sidebar-link-active .sidebar-link-icon,
+.sidebar-link-active:hover .sidebar-link-icon {
+  color: var(--sidebar-gold);
+}
+
+/* While the block travels, rows paint no ink of their own and backgrounds do not
+ * fade, so the moving block is the only ink on screen. The destination row's
+ * text turns light as the block arrives; the row it left (marked "leaving" for
+ * one frame on a fresh mount) fades back to its resting colours. */
+.sidebar-track.is-sliding .sidebar-link {
+  transition: color 160ms ease;
+}
+
+.sidebar-track.is-sliding .sidebar-link-active {
+  background-color: transparent;
+  color: var(--sidebar-label);
+}
+
+.sidebar-track.is-sliding .sidebar-link-active .sidebar-link-icon {
+  color: var(--sidebar-icon);
+}
+
+.sidebar-track.is-sliding.is-arriving .sidebar-link-active {
+  color: var(--sidebar-paper);
+  transition: color 240ms ease 40ms;
+}
+
+.sidebar-track.is-sliding.is-arriving .sidebar-link-active .sidebar-link-icon {
+  color: var(--sidebar-gold);
+  transition: color 240ms ease 40ms;
+}
+
+.sidebar-track.is-sliding .sidebar-link.sidebar-link-leaving,
+.sidebar-track.is-sliding .sidebar-link.sidebar-link-leaving .sidebar-link-icon {
+  transition: none;
+}
+
+.sidebar-track.is-sliding .sidebar-link.sidebar-link-leaving {
+  background-color: var(--sidebar-ink);
+  color: var(--sidebar-paper);
+}
+
+.sidebar-track.is-sliding .sidebar-link.sidebar-link-leaving .sidebar-link-icon {
+  color: var(--sidebar-gold);
+}
+
+.sidebar-link:focus-visible,
+.sidebar-section-toggle:focus-visible {
+  outline: 2px solid var(--control-focus);
+  outline-offset: -2px;
+}
+
+.sidebar-link-active:focus-visible {
+  outline-color: var(--sidebar-gold);
+}
+
+.sidebar-brand-title:focus-visible {
+  outline-offset: 2px;
 }
 
 .sidebar-exclusive-badge {
-  flex-shrink: 0;
-  padding: 0.0625rem 0.375rem;
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 20%, transparent);
+  flex: none;
+  margin-left: auto;
+  padding: 0 0.4375rem;
   border-radius: 9999px;
-  background: color-mix(in srgb, var(--md-sys-color-primary) 12%, var(--md-sys-color-surface));
-  color: var(--md-sys-color-on-surface);
+  background: color-mix(in srgb, var(--sidebar-gold) 22%, var(--sidebar-paper));
+  color: #6e4c00;
   font-size: 0.625rem;
   font-weight: 600;
-  line-height: 1rem;
+  line-height: 1.125rem;
 }
 
-.sidebar-label-collapsed {
-  max-width: 0;
+.sidebar-track:is(:not(.is-sliding), .is-arriving) .sidebar-link-active .sidebar-exclusive-badge {
+  background: color-mix(in srgb, var(--sidebar-gold) 24%, var(--sidebar-ink));
+  color: #ffe7a3;
+}
+
+/* ==================== Sliding ink ==================== */
+.sidebar-indicator {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  border-radius: 0.875rem;
+  background: var(--sidebar-ink);
   opacity: 0;
-  transform: translateX(-4px);
   pointer-events: none;
 }
 
-/* Custom SVG icon in sidebar: constrain size without overriding uploaded SVG colors */
+.sidebar-indicator.is-visible {
+  opacity: 1;
+}
 
-</style>
+.sidebar-indicator.is-moving {
+  transition:
+    transform 280ms var(--sidebar-ease),
+    width 280ms var(--sidebar-ease),
+    height 280ms var(--sidebar-ease);
+}
 
-<style>
-.dark .sidebar-section-title::after {
-  background: rgb(55 65 81);
+/* The active page is not in the list (or is folded away): the ink fades out where it was. */
+.sidebar-indicator.is-fading {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+/* ==================== Expanding groups ==================== */
+.sidebar-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-chevron {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-left: auto;
+  color: var(--sidebar-icon);
+  transition: transform 240ms var(--sidebar-ease);
+}
+
+.sidebar-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.sidebar-collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 240ms var(--sidebar-ease),
+    opacity 160ms ease,
+    visibility 0s linear 240ms;
+}
+
+.sidebar-collapsible.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 240ms var(--sidebar-ease),
+    opacity 200ms ease 40ms,
+    visibility 0s;
+}
+
+.sidebar-collapsible-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sidebar-children {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.125rem 0 0.25rem 1.25rem;
+}
+
+.sidebar-link-child {
+  gap: 0.625rem;
+  height: 2.25rem;
+  font-size: 0.8125rem;
+}
+
+.sidebar-link-child .sidebar-link-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* ==================== Phone scrim ==================== */
+.mobile-sidebar-backdrop {
+  background: var(--theme-scrim);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.sidebar-scrim-enter-active,
+.sidebar-scrim-leave-active {
+  transition: opacity 240ms ease;
+}
+
+.sidebar-scrim-enter-from,
+.sidebar-scrim-leave-to {
+  opacity: 0;
+}
+
+/* ==================== Reduced motion ====================
+ * The owner keeps this setting on and still wants feedback, so fades stay and
+ * travel gets shorter: the drawer drifts 1rem instead of crossing the screen,
+ * the ink starts at most a row away (see slideInkTo) and folds run faster. */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-indicator.is-moving {
+    transition:
+      transform 200ms ease-out,
+      width 200ms ease-out,
+      height 200ms ease-out,
+      opacity 160ms ease;
+  }
+
+  /* The row that loses the ink fades it out instead of dropping it. */
+  .sidebar-track.is-sliding .sidebar-link {
+    transition:
+      background-color 160ms ease,
+      color 160ms ease;
+  }
+
+  .sidebar-collapsible,
+  .sidebar-collapsible.is-open {
+    transition-duration: 160ms, 160ms, 0s;
+  }
+
+  .sidebar-collapsible:not(.is-open) {
+    transition-delay: 0s, 0s, 160ms;
+  }
+
+  .sidebar-chevron,
+  .sidebar-section-marker {
+    transition-duration: 160ms;
+  }
+
+  .sidebar-logo:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (max-width: 1023.98px) {
+  .sidebar {
+    opacity: 0;
+    transform: translate3d(-1rem, 0, 0);
+    transition:
+      opacity 200ms ease,
+      transform 200ms ease-out,
+      visibility 0s linear 200ms;
+  }
+
+  .sidebar.sidebar-open {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 200ms ease,
+      transform 200ms ease-out,
+      visibility 0s;
+  }
 }
 </style>

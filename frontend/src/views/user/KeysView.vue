@@ -26,10 +26,13 @@
 
           <div class="keys-toolbar-actions">
             <button
+              type="button"
               @click="loadApiKeys"
               :disabled="loading"
-              class="btn btn-secondary keys-toolbar-button"
+              class="btn btn-secondary keys-toolbar-button keys-toolbar-icon"
               :title="t('common.refresh')"
+              :aria-label="t('common.refresh')"
+              data-test="keys-refresh"
             >
               <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
             </button>
@@ -37,7 +40,7 @@
               <button
                 type="button"
                 @click="showFieldMenu = !showFieldMenu"
-                class="btn menu-trigger keys-toolbar-button"
+                class="btn btn-secondary menu-trigger keys-toolbar-button"
                 :title="t('keys.cardFields')"
                 aria-haspopup="true"
                 :aria-expanded="showFieldMenu"
@@ -73,7 +76,7 @@
                 </button>
               </div>
             </div>
-            <button @click="showCreateModal = true" class="btn btn-primary keys-toolbar-button" data-tour="keys-create-btn">
+            <button type="button" @click="showCreateModal = true" class="btn btn-primary keys-toolbar-button" data-test="keys-create">
               <Icon name="plus" size="md" />
               {{ t('keys.createKey') }}
             </button>
@@ -109,7 +112,7 @@
               </Select>
               <button
                 type="button"
-                class="control-quiet keys-sort-order"
+                class="btn btn-secondary keys-toolbar-button keys-toolbar-icon keys-sort-order"
                 :title="sortOrderLabel"
                 :aria-label="`${t('keys.sortDirection')}: ${sortOrderLabel}`"
                 data-test="keys-sort-order"
@@ -266,7 +269,7 @@
             <div class="min-w-0">
               <label class="input-label" for="key-form-name">{{ t('keys.nameLabel') }}</label>
               <input id="key-form-name" v-model="formData.name" type="text" required class="input"
-                :placeholder="t('keys.namePlaceholder')" data-tour="key-form-name" />
+                :placeholder="t('keys.namePlaceholder')" />
             </div>
             <fieldset v-if="showEditModal" class="min-w-0">
               <legend class="input-label">{{ t('keys.statusLabel') }}</legend>
@@ -279,7 +282,7 @@
             </fieldset>
             <div class="min-w-0 sm:col-span-full">
               <label class="input-label" for="key-form-group">{{ showEditModal ? t('keys.editor.primaryGroup') : t('keys.groupLabel') }}</label>
-              <KeyGroupField id="key-form-group" data-tour="key-form-group" :disabled="submitting"
+              <KeyGroupField id="key-form-group" :disabled="submitting"
                 :group="editPrimaryGroup" :user-rate="editPrimaryGroup && userGroupRates[editPrimaryGroup.id]"
                 :blocked="editPrimaryGroup && (editPrimaryGroup.is_blocked_for_user || isBlockedGroupId(editPrimaryGroup.id))"
                 :open="groupPickerTarget?.kind === 'form'" @click="openFormGroupPicker" />
@@ -492,7 +495,6 @@
 import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
-import { useOnboardingStore } from '@/stores/onboarding'
 import { useClipboard } from '@/composables/useClipboard'
 import { getPersistedPageSize } from '@/composables/usePersistedPageSize'
 
@@ -552,7 +554,6 @@ const SKELETON_CARD_COUNT = 6
 const COPIED_FEEDBACK_MS = 800
 
 const appStore = useAppStore()
-const onboardingStore = useOnboardingStore()
 const { copyToClipboard: clipboardCopy } = useClipboard()
 
 // ---------- Card fields ----------
@@ -1347,10 +1348,6 @@ const handleSubmit = async () => {
         rateLimitData
       )
       appStore.showSuccess(t('keys.keyCreatedSuccess'))
-      // Only advance tour if active, on submit step, and creation succeeded
-      if (onboardingStore.isCurrentStep('[data-tour="key-form-submit"]')) {
-        onboardingStore.nextStep(500)
-      }
     }
     closeModals()
     loadApiKeys()
@@ -1359,7 +1356,6 @@ const handleSubmit = async () => {
       ? t('keys.groupBlockedToast')
       : error.response?.data?.detail || error.message || t('keys.failedToSave')
     appStore.showError(errorMsg)
-    // Don't advance tour on error
   } finally {
     submitting.value = false
   }
@@ -1639,17 +1635,8 @@ onUnmounted(() => {
   color: var(--md-sys-color-on-surface-variant);
 }
 
-/* Same footprint and surface as the select it sits beside. */
 .keys-sort-order {
-  display: inline-flex;
-  width: 2.75rem;
   flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.75rem;
-  transition: background-color 160ms ease;
-  background: var(--md-sys-color-surface-container);
-  color: var(--md-sys-color-on-surface);
 }
 
 .keys-toolbar-actions {
@@ -1659,10 +1646,44 @@ onUnmounted(() => {
   gap: 0.5rem;
 }
 
+/* Every toolbar control is one pill height on the shared control fill
+   (.btn-secondary, .input and .select-trigger all paint --control-surface);
+   only "create key" is the ink primary. */
+.keys-toolbar-button,
+.keys-toolbar :deep(.input),
+.keys-toolbar :deep(.select-trigger),
+.keys-count {
+  height: var(--keys-control-height, 2.5rem);
+  min-height: var(--keys-control-height, 2.5rem);
+  border-radius: 999px;
+}
+
 .keys-toolbar-button {
-  padding: 0.5625rem 0.875rem;
-  border-radius: 0.875rem;
+  padding: 0 1rem;
   white-space: nowrap;
+}
+
+.keys-toolbar-icon {
+  width: var(--keys-control-height, 2.5rem);
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.keys-toolbar :deep(.input),
+.keys-toolbar :deep(.select-trigger) {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.keys-toolbar :deep(.select-trigger) {
+  padding-inline: 1rem 0.875rem;
+}
+
+/* Touch screens get the larger target on every control, so the row stays even. */
+@media (max-width: 639px), (pointer: coarse) {
+  .keys-toolbar {
+    --keys-control-height: 2.75rem;
+  }
 }
 
 .keys-toolbar-meta {
@@ -1678,12 +1699,14 @@ onUnmounted(() => {
 }
 
 .keys-count {
+  display: inline-flex;
   flex-shrink: 0;
-  padding: 0.1875rem 0.625rem;
+  align-items: center;
+  padding: 0 1rem;
   white-space: nowrap;
-  border-radius: 999px;
-  background: #faf6e8;
-  font-size: 0.75rem;
+  background: var(--control-surface);
+  font-size: 0.8125rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--md-sys-color-on-surface-variant);
 }
@@ -1857,11 +1880,7 @@ onUnmounted(() => {
   }
 }
 
-.keys-sort-order:hover {
-  background: var(--md-sys-color-surface-container-high);
-}
-
 .keys-field-option:hover {
-  background: color-mix(in srgb, var(--md-sys-color-primary) 14%, var(--md-sys-color-surface));
+  background: var(--control-surface);
 }
 </style>

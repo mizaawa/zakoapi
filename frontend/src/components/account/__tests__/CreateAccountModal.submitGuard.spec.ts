@@ -87,7 +87,7 @@ const deferred = <T>() => {
 }
 
 async function fillApiKeyAccount(wrapper: ReturnType<typeof mountModal>) {
-  await wrapper.get('[data-tour="account-form-name"]').setValue('guarded account')
+  await wrapper.get('[data-testid="account-form-name"]').setValue('guarded account')
   await wrapper.get('input[type="password"]').setValue('fixture-key')
 }
 

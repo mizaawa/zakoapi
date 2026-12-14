@@ -56,9 +56,9 @@ function group(overrides: Partial<ModelPlazaGroup> = {}): ModelPlazaGroup {
   }
 }
 
-function mountContent(groups: ModelPlazaGroup[]) {
+function mountContent(groups: ModelPlazaGroup[], description = '') {
   return mount(ModelPlazaContent, {
-    props: { response: { description: '', groups }, loading: false },
+    props: { response: { description, groups }, loading: false },
     global: {
       plugins: [createPinia()],
       stubs: {
@@ -202,6 +202,22 @@ describe('ModelPlazaContent', () => {
     const wrapper = mountContent([group(), group({ id: 43, platform: 'custom' })])
     expect(wrapper.get('[data-filter=custom]').text()).toBe('Custom')
     expect(wrapper.get('[data-filter=composite]').text()).toBe('modelPlaza.filters.combined')
+  })
+
+  it('shows the admin notice as a card with a megaphone badge and sanitised markdown', () => {
+    const wrapper = mountContent([group()], '## Heads up\n\nRead the [docs](https://example.com) and use `gpt-x`.<script>alert(1)</script><img src=x onerror="alert(1)">')
+    const notice = wrapper.get('[data-testid="plaza-notice"]')
+    expect(notice.attributes('role')).toBe('note')
+    expect(notice.get('.plaza-notice-icon').attributes('aria-hidden')).toBe('true')
+    expect(notice.get('.plaza-notice-icon icon-stub').attributes('name')).toBe('megaphone')
+    const body = notice.get('.plaza-description')
+    expect(body.get('h2').text()).toBe('Heads up')
+    expect(body.get('a').attributes('href')).toBe('https://example.com')
+    expect(body.get('code').text()).toBe('gpt-x')
+    expect(body.find('script').exists()).toBe(false)
+    expect(body.get('img').attributes('onerror')).toBeUndefined()
+
+    expect(mountContent([group()], '   ').find('[data-testid="plaza-notice"]').exists()).toBe(false)
   })
 
   it('shows a retry action on error and omits the rate filter for media groups', async () => {

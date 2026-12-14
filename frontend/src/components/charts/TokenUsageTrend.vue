@@ -65,9 +65,9 @@ const chartColors = computed(() => ({
   grid: isDarkMode.value ? '#374151' : '#e5e7eb',
   input: '#4f7cac',
   output: '#5c9865',
-  cacheCreation: '#e9b824',
+  cacheCreation: '#b88a0c',
   cacheRead: '#5aa2b5',
-  cacheHitRate: '#8a76b4'
+  cacheHitRate: '#6f5c9c'
 }))
 
 const LINE_STYLE = { borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 12 }

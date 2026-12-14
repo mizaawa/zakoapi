@@ -2,7 +2,7 @@
   <section class="card flex min-w-0 flex-col p-0" data-testid="operations-trend">
     <div class="ops-panel-head">
       <div class="flex min-w-0 items-center gap-3">
-        <span class="ops-panel-icon bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-400"><Icon name="trendingUp" size="sm" :stroke-width="2" /></span>
+        <span class="ops-panel-icon"><Icon name="trendingUp" size="sm" :stroke-width="2" /></span>
         <div class="min-w-0">
           <h2 class="ops-panel-title">{{ t('admin.operations.trend') }}</h2>
           <p class="ops-panel-hint tabular-nums">{{ range.start }} — {{ range.end }} · USD</p>
@@ -23,7 +23,7 @@
         :data-series="series.key" :aria-pressed="!profitOnly || index === 2"
         @click="profitOnly = index === 2">
         <span class="h-1 w-5 rounded-full" :style="{ backgroundColor: series.color }"></span>
-        <span class="text-gray-600 dark:text-gray-300">{{ t(series.label) }}</span>
+        <span class="text-gray-600">{{ t(series.label) }}</span>
       </button>
     </div>
     <div class="relative h-64 sm:h-80 xl:h-auto xl:min-h-0 xl:flex-1">

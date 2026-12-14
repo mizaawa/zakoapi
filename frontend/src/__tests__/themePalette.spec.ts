@@ -62,10 +62,12 @@ describe('light-only Monet palette', () => {
     expect(root).toContain('--select-surface: var(--md-sys-color-surface)')
     // Borderless style: inputs are a tinted field with no outline, while
     // menus float on paper with a soft drop.
-    expect(getVariable(root, '--control-surface')).not.toBe(getVariable(root, '--md-sys-color-surface'))
+    const fill = getVariable(root, '--theme-fill')
+    expect(fill).not.toBe(getVariable(root, '--md-sys-color-surface'))
     expect(root).toContain('--control-line: transparent')
     expect(root).toMatch(/--theme-elevation-3: 0 2px 6px [^;]+, 0 24px 48px/)
-    expect(contrastRatio(getVariable(root, '--md-sys-color-placeholder'), getVariable(root, '--control-surface'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(getVariable(root, '--md-sys-color-placeholder'), fill)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(getVariable(root, '--md-sys-color-placeholder'), getVariable(root, '--theme-fill-hover'))).toBeGreaterThanOrEqual(4.5)
     for (const surface of ['surface', 'surface-container', 'surface-container-high', 'primary']) {
       const fill = getVariable(root, `--md-sys-color-${surface}`)
       expect(contrastRatio(getVariable(root, '--md-sys-color-on-surface'), fill)).toBeGreaterThanOrEqual(4.5)
@@ -89,11 +91,54 @@ describe('light-only Monet palette', () => {
     expect(keyCard).not.toMatch(/control-selected|btn-danger-soft/)
   })
 
-  it('uses readable dark text on the brighter primary yellow', () => {
+  it('keeps dark text readable on the gold accent (avatars, markers, badges)', () => {
     const primary = getVariable(root, '--md-sys-color-primary')
     const onPrimary = getVariable(root, '--md-sys-color-on-primary')
 
     expect(contrastRatio(onPrimary, primary)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('gives every resting control one shared fill and hover', () => {
+    expect(root).toContain('--control-surface: var(--theme-fill)')
+    expect(root).toContain('--control-hover: var(--theme-fill-hover)')
+    expect(getBlock('.btn-secondary')).toContain('background-color: var(--control-surface)')
+    expect(getBlock('.btn-secondary:hover:not(:disabled)')).toContain('background-color: var(--control-hover)')
+    expect(getBlock('.input, .control-field')).toContain('background-color: var(--control-surface)')
+    expect(styleSource).toMatch(/\.select-trigger, \.menu-trigger,\s+select, select\.input \{[^}]*background-color: var\(--control-surface\);/)
+    expect(styleSource).toContain(':where(.menu-trigger):not(.input, .select-trigger, .btn) { background-color: transparent; }')
+    expect(getBlock('.btn-ghost:hover:where(:not(:disabled))')).toContain('background-color: var(--control-surface)')
+  })
+
+  it('makes primary actions and selected states ink, never a gold fill', () => {
+    const ink = getVariable(root, '--md-sys-color-on-surface')
+    const paper = getVariable(root, '--md-sys-color-surface')
+    const inkHover = getVariable(root, '--theme-ink-hover')
+
+    const primary = getBlock('.btn-primary')
+    expect(primary).toContain('background-color: var(--md-sys-color-on-surface)')
+    expect(primary).toContain('color: var(--md-sys-color-surface)')
+    expect(primary).not.toMatch(/primary-400|--md-sys-color-primary|inset/)
+    const hover = getBlock('.btn-primary:hover:not(:disabled)')
+    expect(hover).toContain('background-color: var(--theme-ink-hover)')
+    expect(hover).toContain('transform: translateY(-1px)')
+    expect(contrastRatio(paper, ink)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(paper, inkHover)).toBeGreaterThanOrEqual(4.5)
+
+    // Disabled primaries still read as disabled through the shared .btn opacity.
+    expect(getBlock('.btn')).toContain('disabled:opacity-50')
+
+    expect(root).toContain('--control-selected: var(--md-sys-color-on-surface)')
+    expect(root).toContain('--control-selected-ink: var(--md-sys-color-surface)')
+    expect(styleSource).toMatch(/:is\(\.control-selected, \.switch-on, [^)]+\)\[class\][^{]*\{\s*background-color: var\(--control-selected\);/)
+  })
+
+  it('keeps button motion under reduced motion, only shorter', () => {
+    const start = styleSource.indexOf('Reduced motion keeps the colour fades')
+    expect(start).toBeGreaterThan(-1)
+    const block = styleSource.slice(start, styleSource.indexOf('.card-glass', start))
+    expect(block).toContain('transition-duration: 150ms')
+    expect(block).toContain('translateY(-0.5px)')
+    expect(block).not.toContain('transform: none')
   })
 
   it('keeps stale dark mode state on the same light palette', () => {

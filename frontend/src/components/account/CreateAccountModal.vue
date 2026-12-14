@@ -21,7 +21,7 @@
           class="input"
           autocomplete="off"
           :placeholder="t('admin.accounts.enterAccountName')"
-          data-tour="account-form-name"
+          data-testid="account-form-name"
         />
       </div>
       <div>
@@ -38,7 +38,7 @@
       <!-- Platform Selection - Segmented Control Style -->
       <div>
         <label class="input-label">{{ t('admin.accounts.platform') }}</label>
-        <div class="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1 sm:grid-cols-3 lg:grid-cols-6 dark:bg-dark-700" data-tour="account-form-platform">
+        <div class="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1 sm:grid-cols-3 lg:grid-cols-6 dark:bg-dark-700">
           <button
             type="button"
             @click="form.platform = 'anthropic'"
@@ -1017,7 +1017,6 @@
               min="1"
               class="input"
               autocomplete="off"
-              data-tour="account-form-priority"
             />
             <p class="input-hint">{{ t('admin.accounts.priorityHint') }}</p>
           </div>
@@ -1396,7 +1395,6 @@
           :groups="groups"
           :platform="form.platform"
           :mixed-scheduling="mixedScheduling"
-          data-tour="account-form-groups"
         />
       </div>
 
@@ -1412,7 +1410,6 @@
           :aria-busy="submitting"
           class="btn btn-primary"
           data-testid="account-create-submit"
-          data-tour="account-form-submit"
         >
           <Icon v-if="submitting" name="refresh" size="sm" class="animate-spin" />
           {{ submitting ? t('admin.accounts.creating') : t('common.create') }}

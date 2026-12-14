@@ -104,7 +104,7 @@ const strikeStandardCost = computed(() => props.strikeStandardCost)
 const TOKEN_COLORS = {
   input: '#4f7cac',
   output: '#5c9865',
-  cacheWrite: '#e9b824',
+  cacheWrite: '#b88a0c',
   cacheRead: '#5aa2b5',
 } as const
 
@@ -189,10 +189,8 @@ function formatTokens(value: number): string {
   border-radius: 0.75rem;
 }
 
-.is-requests .usage-summary-icon { background: #faf6e8; color: #5b5238; }
-.is-duration .usage-summary-icon { background: #ede9fe; color: #6d28d9; }
-.is-cost .usage-summary-icon { background: #e4f0df; color: #386344; }
-.is-tokens .usage-summary-icon { background: #f8f1db; color: #7e5600; }
+/* Summary tiles share one quiet fill with a gold-ink glyph. */
+.usage-summary-icon { background: var(--theme-fill); color: #976800; }
 
 .usage-summary-body {
   container-type: inline-size;

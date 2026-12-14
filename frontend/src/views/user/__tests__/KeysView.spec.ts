@@ -16,8 +16,6 @@ const {
   showError,
   showSuccess,
   copyToClipboard,
-  isCurrentStep,
-  nextStep,
   deleteKey,
   updateKey,
   toggleStatus,
@@ -31,8 +29,6 @@ const {
   showError: vi.fn(),
   showSuccess: vi.fn(),
   copyToClipboard: vi.fn(),
-  isCurrentStep: vi.fn(),
-  nextStep: vi.fn(),
   deleteKey: vi.fn(),
   updateKey: vi.fn(),
   toggleStatus: vi.fn(),
@@ -94,13 +90,6 @@ vi.mock('@/stores/app', () => ({
   useAppStore: () => ({
     showError,
     showSuccess,
-  }),
-}))
-
-vi.mock('@/stores/onboarding', () => ({
-  useOnboardingStore: () => ({
-    isCurrentStep,
-    nextStep,
   }),
 }))
 
@@ -277,7 +266,7 @@ const optionIds = (picker: ReturnType<VueWrapper['get']>) =>
   picker.findAll('[role="option"]').map(row => row.attributes('data-test'))
 
 const pickFormGroup = async (wrapper: VueWrapper, groupId: number) => {
-  await wrapper.get('[data-tour="key-form-group"]').trigger('click')
+  await wrapper.get('#key-form-group').trigger('click')
   await wrapper.get(`[data-test="key-group-option-${groupId}"]`).trigger('click')
   await nextTick()
 }
@@ -295,8 +284,6 @@ describe('user KeysView', () => {
     showError.mockReset()
     showSuccess.mockReset()
     copyToClipboard.mockReset()
-    isCurrentStep.mockReset()
-    nextStep.mockReset()
     deleteKey.mockReset()
     updateKey.mockReset()
     toggleStatus.mockReset()
@@ -307,7 +294,6 @@ describe('user KeysView', () => {
     getDashboardApiKeysUsage.mockResolvedValue({ stats: { 1: usageFor(1) } })
     getAvailableGroups.mockResolvedValue([])
     getUserGroupRates.mockResolvedValue({})
-    isCurrentStep.mockReturnValue(false)
     deleteKey.mockResolvedValue({ message: 'deleted' })
     updateKey.mockResolvedValue(createApiKey())
     toggleStatus.mockResolvedValue({ ...createApiKey(), status: 'inactive' })
@@ -799,7 +785,7 @@ describe('user KeysView', () => {
     const wrapper = await mountView()
     await getButtonByText(wrapper, 'Create API Key').trigger('click')
 
-    const field = wrapper.get('[data-tour="key-form-group"]')
+    const field = wrapper.get('#key-form-group')
     expect(field.text()).toContain('keys.selectGroup')
     await field.trigger('click')
     const picker = wrapper.get('[data-test="key-group-picker"]')

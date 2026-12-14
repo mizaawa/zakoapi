@@ -128,7 +128,7 @@ describe('CreateAccountModal provider import', () => {
   it('offers the provider import beside API Key without any account type buttons', async () => {
     const wrapper = mountModal()
     await flushPromises()
-    const chooser = wrapper.get('[data-tour="account-form-type"]')
+    const chooser = wrapper.get('[data-testid="account-type-switch"]')
     expect(chooser.findAll('button')).toHaveLength(0)
     expect(chooser.findAll('input[type="radio"]')).toHaveLength(2)
     expect(wrapper.get('[data-testid="account-type-api-key"]').text()).toContain('API Key')
@@ -155,7 +155,7 @@ describe('CreateAccountModal provider import', () => {
     expect(mocks.showError).toHaveBeenCalledWith('admin.accounts.pleaseEnterAccountName')
 
     await chooseFirstKey(wrapper)
-    expect((wrapper.get('[data-tour="account-form-name"]').element as HTMLInputElement).value).toBe('杂鱼AI · 破甲')
+    expect((wrapper.get('[data-testid="account-form-name"]').element as HTMLInputElement).value).toBe('杂鱼AI · 破甲')
     await submit(wrapper)
 
     expect(mocks.createAccount).toHaveBeenCalledTimes(1)
@@ -173,7 +173,7 @@ describe('CreateAccountModal provider import', () => {
     mocks.createAccount.mockResolvedValue({ id: 43, platform: 'grok', type: 'apikey' })
     const wrapper = mountModal()
     await selectPlatform(wrapper, 'Grok')
-    await wrapper.get('[data-tour="account-form-name"]').setValue('My relay')
+    await wrapper.get('[data-testid="account-form-name"]').setValue('My relay')
     await useProviderImport(wrapper)
 
     await submit(wrapper)
@@ -181,7 +181,7 @@ describe('CreateAccountModal provider import', () => {
     expect(mocks.showError).toHaveBeenCalledWith('admin.providerImport.selectKeyRequired')
 
     await chooseFirstKey(wrapper)
-    expect((wrapper.get('[data-tour="account-form-name"]').element as HTMLInputElement).value).toBe('My relay')
+    expect((wrapper.get('[data-testid="account-form-name"]').element as HTMLInputElement).value).toBe('My relay')
     expect(wrapper.get('[data-testid="provider-import-endpoint"]').text()).toContain('https://www.zayuapi.com/v1')
     await submit(wrapper)
 
@@ -215,7 +215,7 @@ describe('CreateAccountModal provider import', () => {
     const key = mocks.createAccount.mock.calls[0][1]
     expect(key).toMatch(/^account-create-[a-f0-9]{32}$/)
     expect(mocks.createAccount.mock.calls[1][1]).toBe(key)
-    await wrapper.get('[data-tour="account-form-name"]').setValue('Another import')
+    await wrapper.get('[data-testid="account-form-name"]').setValue('Another import')
     await submit(wrapper)
     expect(mocks.createAccount.mock.calls[2][1]).not.toBe(key)
   })

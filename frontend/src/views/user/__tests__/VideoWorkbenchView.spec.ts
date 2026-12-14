@@ -10,7 +10,7 @@ vi.mock('@/api/keys', () => ({ keysAPI: { list: mocks.keys } }))
 vi.mock('@/api/videoWorkbench', async () => ({ ...await vi.importActual<typeof import('@/api/videoWorkbench')>('@/api/videoWorkbench'), listVideoTasks: mocks.list, listVideoModels: mocks.models, submitVideoTask: mocks.submit, downloadVideoTask: mocks.download, deleteVideoTask: mocks.delete }))
 vi.mock('@/api/batchImage', () => ({ saveBlob: mocks.save }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { email: 'owner@example.test' } }) }))
-vi.mock('@/stores/app', () => ({ useAppStore: () => ({ showError: mocks.error, showSuccess: mocks.success, sidebarCollapsed: false }) }))
+vi.mock('@/stores/app', () => ({ useAppStore: () => ({ showError: mocks.error, showSuccess: mocks.success }) }))
 vi.mock('@/composables/useClipboard', () => ({ useClipboard: () => ({ copyToClipboard: vi.fn() }) }))
 vi.mock('vue-i18n', async () => ({ ...await vi.importActual<typeof import('vue-i18n')>('vue-i18n'), useI18n: () => ({ locale: ref('en'), t: (key: string, params?: Record<string, unknown>) => params?.minutes !== undefined ? `${key}:${params.minutes}` : key }) }))
 

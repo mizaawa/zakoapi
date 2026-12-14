@@ -424,7 +424,7 @@ async function verifySavedEmail(email: string) {
 }
 
 .peer:checked + .notify-switch-track {
-  background: #e9b824;
+  background: var(--control-selected);
 }
 
 .peer:checked + .notify-switch-track::after {

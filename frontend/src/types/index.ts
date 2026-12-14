@@ -554,7 +554,6 @@ export interface ToastOptions {
 }
 
 export interface AppState {
-  sidebarCollapsed: boolean
   loading: boolean
   toasts: Toast[]
 }

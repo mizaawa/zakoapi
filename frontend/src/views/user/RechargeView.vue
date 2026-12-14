@@ -509,8 +509,8 @@ a.recharge-row-link:focus-visible {
   gap: 0.45rem;
   padding: 0.5rem 0.95rem;
   border-radius: 999px;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  background: var(--md-sys-color-on-surface);
+  color: var(--md-sys-color-surface);
   font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
@@ -526,7 +526,7 @@ a.recharge-row-link:focus-visible {
 }
 
 a.recharge-row-link:hover .recharge-channel-action {
-  background: #f0c43d;
+  background: var(--theme-ink-hover);
   transform: translateX(2px);
 }
 

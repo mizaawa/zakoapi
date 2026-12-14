@@ -53,13 +53,6 @@ vi.mock('@/stores/app', () => ({
   useAppStore: () => ({ showSuccess, showError, showWarning: vi.fn(), showInfo: vi.fn() })
 }))
 
-vi.mock('@/stores/onboarding', () => ({
-  useOnboardingStore: () => ({
-    isCurrentStep: vi.fn(() => false),
-    nextStep: vi.fn()
-  })
-}))
-
 vi.mock('vue-i18n', async () => {
   const actual = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
   return {
@@ -211,7 +204,7 @@ describe('GroupsView pending actions', () => {
     const wrapper = mountView()
     await flushPromises()
 
-    await wrapper.get('[data-tour="groups-create-btn"]').trigger('click')
+    await wrapper.get('[data-testid="groups-create-btn"]').trigger('click')
     const form = wrapper.get('form#create-group-form')
     await form.get('input[type="text"]').setValue('New group')
     await form.trigger('submit.prevent')
@@ -221,7 +214,7 @@ describe('GroupsView pending actions', () => {
     const dialog = wrapper.get('[data-dialog="admin.groups.createGroup"]')
     const cancel = dialog.findAll('button').find((button) => button.text() === 'common.cancel')
     expect(cancel?.attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-tour="group-form-submit"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="create-group-submit"]').attributes('disabled')).toBeDefined()
 
     wrapper.findAllComponents(BaseDialogStub)
       .find((dialogStub) => dialogStub.props('title') === 'admin.groups.createGroup')!

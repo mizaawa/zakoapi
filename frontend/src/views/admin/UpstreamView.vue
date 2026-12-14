@@ -91,7 +91,7 @@
           <footer class="mt-4 flex flex-wrap items-center justify-between gap-2 px-5 pb-4 pt-3 text-xs text-gray-500 provider-footer">
             <span class="inline-flex items-center gap-1"><Icon name="clock" size="xs" />{{ t('admin.upstream.updated') }} {{ formattedTime(provider.updated_at) }}</span>
             <div class="flex items-center gap-2">
-              <a :href="safeHref(provider.base_url)" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-gray-600 hover:bg-primary-50 hover:text-primary-700">{{ t('admin.upstream.visitSite') }}<Icon name="externalLink" size="xs" /></a>
+              <a :href="safeHref(provider.base_url)" target="_blank" rel="noopener noreferrer" class="provider-visit inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium text-gray-600">{{ t('admin.upstream.visitSite') }}<Icon name="externalLink" size="xs" /></a>
               <button type="button" class="btn btn-secondary btn-sm" :disabled="refreshingId === provider.id" @click="refresh(provider)"><Icon name="refresh" size="xs" :class="{ 'animate-spin': refreshingId === provider.id }" />{{ t('admin.upstream.refresh') }}</button>
             </div>
           </footer>
@@ -309,19 +309,29 @@ onUnmounted(() => {
 <style scoped>
 .upstream-metric { display: flex; align-items: flex-start; gap: 0.875rem; min-width: 0; padding: 1rem 1.125rem; }
 .upstream-metric-icon { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 1rem; }
-.tone-honey { background: #f8f1db; color: #7e5600; }
-.tone-garden { background: #e4f0df; color: #386344; }
-.tone-sky { background: #e0f0fb; color: #1f5f8b; }
-.tone-rose { background: #fbe6e1; color: #9a3b2b; }
+/* KPI tiles share one quiet fill with a gold-ink glyph, like the operations panel. */
+.tone-honey, .tone-garden, .tone-sky, .tone-rose { background: var(--theme-fill); color: #976800; }
 .upstream-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem; }
+/* Search, status filter, refresh and add share one pill height. The fields and
+ * refresh use the shared control fill; "add provider" is the ink primary. */
+.upstream-toolbar { --upstream-control-height: 2.5rem; }
+.upstream-toolbar .btn,
+.upstream-toolbar .input,
+.upstream-toolbar :deep(.select-trigger) { height: var(--upstream-control-height); min-height: var(--upstream-control-height); border-radius: 999px; }
+.upstream-toolbar .input,
+.upstream-toolbar :deep(.select-trigger) { padding-top: 0; padding-bottom: 0; }
+.upstream-toolbar .btn { padding-inline: 1rem; }
+@media (max-width: 639px), (pointer: coarse) { .upstream-toolbar { --upstream-control-height: 2.75rem; } }
 .upstream-empty-icon { display: flex; align-items: center; justify-content: center; width: 4.5rem; height: 4.5rem; margin-bottom: 1rem; border-radius: 1.5rem; background: #f8f1db; color: #976800; }
 .provider-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
-.provider-card:hover { border-color: var(--theme-line-strong); }
+.provider-card:hover { box-shadow: var(--theme-elevation-2); }
 .provider-card-offline { background: #fffaf8; }
 .provider-avatar { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 1rem; background: #e9b824; color: #3f3420; font-size: 0.875rem; font-weight: 800; }
 .provider-avatar-newapi { background: #5c9865; color: #fff; }
 .provider-icon-button { display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 0.75rem; color: var(--md-sys-color-on-surface-variant); transition: background-color 150ms ease, color 150ms ease; }
-.provider-icon-button:hover:not(:disabled) { background: var(--md-sys-color-surface-container); color: #7e5600; }
+.provider-icon-button:hover:not(:disabled) { background: var(--control-surface); color: #7e5600; }
+.provider-visit { transition: background-color 150ms ease, color 150ms ease; }
+.provider-visit:hover { background: var(--control-surface); color: #7e5600; }
 .provider-icon-danger:hover:not(:disabled) { background: #fef2f2; color: #b91c1c; }
 .provider-icon-button:disabled { cursor: not-allowed; opacity: 0.5; }
 .provider-status { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.1875rem 0.625rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }

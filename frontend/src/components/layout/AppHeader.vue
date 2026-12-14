@@ -62,7 +62,8 @@
         <!-- Balance Display -->
         <div
           v-if="user"
-          class="header-balance group relative hidden items-center gap-2 rounded-full px-3 py-1.5 sm:flex"
+          class="header-pill header-balance group relative hidden items-center gap-2 sm:flex"
+          data-testid="header-balance"
         >
           <svg
             class="h-4 w-4 text-primary-600 dark:text-primary-400"
@@ -118,12 +119,14 @@
         <!-- User Dropdown -->
         <div v-if="user" class="header-plain-menu relative" ref="dropdownRef">
           <button
+            type="button"
             @click="toggleDropdown"
-            class="menu-trigger header-user-trigger flex items-center gap-2 rounded-full p-1 transition-colors"
+            class="menu-trigger header-pill header-user-trigger"
             :aria-expanded="dropdownOpen"
             :aria-label="t('common.userMenu')"
+            data-testid="header-user-trigger"
           >
-            <div class="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-primary-500 text-sm font-semibold text-[#3f3420]">
+            <div class="header-avatar" data-testid="header-avatar">
               <img
                 v-if="avatarSrc"
                 data-testid="header-avatar-image"
@@ -135,15 +138,15 @@
               >
               <span v-else data-testid="header-avatar-initials">{{ userInitials }}</span>
             </div>
-            <div class="hidden text-left md:block">
-              <div class="text-sm font-medium text-gray-900 dark:text-white">
+            <div class="header-user-text hidden text-left md:block">
+              <div class="header-user-name">
                 {{ displayName }}
               </div>
-              <div class="text-xs capitalize text-gray-500 dark:text-dark-400">
+              <div class="header-user-role">
                 {{ user.role }}
               </div>
             </div>
-            <Icon name="chevronDown" size="sm" class="hidden text-gray-400 md:block" />
+            <Icon name="chevronDown" size="sm" class="header-user-caret hidden md:block" />
           </button>
 
           <!-- Dropdown Menu -->
@@ -230,17 +233,6 @@
                 </div>
               </div>
 
-              <div v-if="showOnboardingButton" class="border-t border-gray-100 py-1 dark:border-dark-700">
-                <button @click="handleReplayGuide" class="dropdown-item w-full">
-                  <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                    <path
-                      d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 14a1 1 0 110 2 1 1 0 010-2zm1.07-7.75c0-.6-.49-1.25-1.32-1.25-.7 0-1.22.4-1.43 1.02a1 1 0 11-1.9-.62A3.41 3.41 0 0111.8 5c2.02 0 3.25 1.4 3.25 2.9 0 2-1.83 2.55-2.43 3.12-.43.4-.47.75-.47 1.23a1 1 0 01-2 0c0-1 .16-1.82 1.1-2.7.69-.64 1.82-1.05 1.82-2.06z"
-                    />
-                  </svg>
-                  {{ $t('onboarding.restartTour') }}
-                </button>
-              </div>
-
               <div class="border-t border-gray-100 py-1 dark:border-dark-700">
                 <button
                   @click="handleLogout"
@@ -274,7 +266,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useAppStore, useAuthStore, useOnboardingStore } from '@/stores'
+import { useAppStore, useAuthStore } from '@/stores'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import SubscriptionProgressMini from '@/components/common/SubscriptionProgressMini.vue'
 import AnnouncementBell from '@/components/common/AnnouncementBell.vue'
@@ -287,7 +279,6 @@ const route = useRoute()
 const { t } = useI18n()
 const appStore = useAppStore()
 const authStore = useAuthStore()
-const onboardingStore = useOnboardingStore()
 
 const user = computed(() => authStore.user)
 const dropdownOpen = ref(false)
@@ -302,11 +293,6 @@ const balanceAvailableText = computed(() => t('common.availableBalance') === 'co
 const balanceFrozenText = computed(() => t('common.frozenBalance') === 'common.frozenBalance' ? '冻结金额' : t('common.frozenBalance'))
 const balanceTotalText = computed(() => t('common.totalBalance') === 'common.totalBalance' ? '总余额' : t('common.totalBalance'))
 const balanceFrozenLabel = computed(() => `${balanceFrozenText.value} ${formatHeaderMoney(frozenBalance.value)}`)
-
-// 只在标准模式的管理员下显示新手引导按钮
-const showOnboardingButton = computed(() => {
-  return !authStore.isSimpleMode && user.value?.role === 'admin'
-})
 
 const userInitials = computed(() => {
   if (!user.value) return ''
@@ -366,11 +352,6 @@ async function handleLogout() {
   await router.push('/login')
 }
 
-function handleReplayGuide() {
-  closeDropdown()
-  onboardingStore.replay()
-}
-
 function formatHeaderMoney(value: number) {
   if (!Number.isFinite(value)) return '$0.00'
   return `$${value.toFixed(2)}`
@@ -408,20 +389,88 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(18px) saturate(1.1);
 }
 
-/* Balance, language and account share one quiet paper-fill pill so the bar
- * reads as a single calm row. */
-.header-balance {
-  background: var(--theme-fill);
+/* Balance, language and account are one row of pills: same 2.5rem height,
+ * same control fill, same hover. */
+/* No display here: the balance pill relies on its hidden sm:flex utilities. */
+.header-pill {
+  height: 2.5rem;
+  align-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: var(--control-surface);
+  color: var(--md-sys-color-on-surface);
 }
 
+.header-balance {
+  padding: 0 0.875rem;
+}
+
+/* The avatar sits in a 0.25rem inset on the top, bottom and left, so it is
+ * centred in the pill's rounded end. */
 .header-plain-menu > .menu-trigger.header-user-trigger {
-  padding-right: 0.875rem;
-  background: var(--theme-fill);
+  display: inline-flex;
+  gap: 0.5rem;
+  padding: 0.25rem;
+  background: var(--control-surface);
+  transition: background-color 160ms ease;
 }
 
 .header-plain-menu > .menu-trigger.header-user-trigger:hover,
 .header-plain-menu > .menu-trigger.header-user-trigger[aria-expanded='true'] {
-  background: var(--theme-fill-hover);
+  background: var(--control-hover);
+}
+
+.header-avatar {
+  display: flex;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-surface);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.header-user-text {
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.header-user-name {
+  max-width: 9rem;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.header-user-role {
+  font-size: 0.6875rem;
+  text-transform: capitalize;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.header-user-caret {
+  margin-right: 0.5rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* The language pill matches the balance and account pills. */
+.header-plain-menu > :deep(.locale-trigger) {
+  height: 2.5rem;
+  padding: 0 0.875rem 0 0.75rem;
+  background-color: var(--control-surface);
+}
+
+.header-plain-menu > :deep(.locale-trigger:hover:not(:disabled)),
+.header-plain-menu > :deep(.locale-trigger[aria-expanded='true']) {
+  background-color: var(--control-hover);
 }
 
 .user-menu-backdrop {
@@ -475,9 +524,9 @@ onBeforeUnmount(() => {
   background: transparent;
 }
 
-/* The language and account pills set their own fill; only plain triggers
- * are reset here. */
-.header-plain-menu > :deep(.menu-trigger:not(.locale-trigger)) {
+/* The language and account pills set their own fill; only other plain
+ * triggers are reset here. */
+.header-plain-menu > :deep(.menu-trigger:not(.locale-trigger, .header-user-trigger)) {
   border: 0;
   background: transparent;
 }

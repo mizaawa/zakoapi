@@ -226,7 +226,7 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     await flushPromises()
     const input = wrapper.get('[data-testid="account-concurrency-input"]')
     expect((input.element as HTMLInputElement).value).toBe('')
-    await wrapper.get('[data-tour="account-form-name"]').setValue('unlimited fixture')
+    await wrapper.get('[data-testid="account-form-name"]').setValue('unlimited fixture')
     await wrapper.get('input[type="password"]').setValue('fixture-key')
     await wrapper.get('form#create-account-form').trigger('submit.prevent')
     await flushPromises()
@@ -237,7 +237,7 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
   it('sends the entered concurrency as a limit', async () => {
     const wrapper = mountModal()
     await flushPromises()
-    await wrapper.get('[data-tour="account-form-name"]').setValue('limited fixture')
+    await wrapper.get('[data-testid="account-form-name"]').setValue('limited fixture')
     await wrapper.get('input[type="password"]').setValue('fixture-key')
     await wrapper.get('[data-testid="account-concurrency-input"]').setValue('8')
     await wrapper.get('form#create-account-form').trigger('submit.prevent')
@@ -256,11 +256,11 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     await wrapper.get('[data-testid="account-platform-custom"]').trigger('click')
     await flushPromises()
 
-    const typeChooser = wrapper.get('[data-tour="account-form-type"]')
+    const typeChooser = wrapper.get('[data-testid="account-type-switch"]')
     expect(typeChooser.findAll('button')).toHaveLength(0)
     expect(wrapper.get('[data-testid="account-type-api-key"]').text()).toContain('API Key')
 
-    await wrapper.get('[data-tour="account-form-name"]').setValue('Custom video upstream')
+    await wrapper.get('[data-testid="account-form-name"]').setValue('Custom video upstream')
     await wrapper.get('input[type="password"]').setValue('sk-custom')
     await wrapper.get('form#create-account-form').trigger('submit.prevent')
     await flushPromises()
@@ -295,12 +295,12 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     const wrapper = mountModal()
     await selectButtonByText(wrapper, label)
     await flushPromises()
-    await wrapper.get('[data-tour="account-form-name"]').setValue(platform + ' fixture')
+    await wrapper.get('[data-testid="account-form-name"]').setValue(platform + ' fixture')
     if (platform === 'custom') {
       await wrapper.get('input[placeholder="https://api.example.com/v1"]').setValue('https://relay.example/v1')
     }
     expect(wrapper.get('[data-testid="account-type-api-key"]').text()).toContain('API Key')
-    expect(wrapper.get('[data-tour="account-form-type"]').findAll('button')).toHaveLength(0)
+    expect(wrapper.get('[data-testid="account-type-switch"]').findAll('button')).toHaveLength(0)
     await wrapper.get('form#create-account-form').trigger('submit.prevent')
     await flushPromises()
     expect(createAccountMock).not.toHaveBeenCalled()
@@ -319,7 +319,7 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
   it('clears API Key credentials when changing platforms', async () => {
     const wrapper = mountModal()
     await selectButtonByText(wrapper, 'OpenAI')
-    await wrapper.get('[data-tour="account-form-name"]').setValue('fixture')
+    await wrapper.get('[data-testid="account-form-name"]').setValue('fixture')
     await wrapper.get('input[type="password"]').setValue('fixture-key')
     await selectButtonByText(wrapper, 'Grok')
     expect((wrapper.get('input[type="password"]').element as HTMLInputElement).value).toBe('')
@@ -331,7 +331,7 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
 
   it('requires a nonblank account name', async () => {
     const wrapper = mountModal()
-    await wrapper.get('[data-tour="account-form-name"]').setValue('  ')
+    await wrapper.get('[data-testid="account-form-name"]').setValue('  ')
     await wrapper.get('input[type="password"]').setValue('fixture-key')
     await wrapper.get('form#create-account-form').trigger('submit.prevent')
     await flushPromises()
@@ -341,7 +341,7 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
 
   it('preserves proxy, groups, model whitelist and quota settings', async () => {
     const wrapper = mountModal()
-    await wrapper.get('[data-tour="account-form-name"]').setValue('fixture')
+    await wrapper.get('[data-testid="account-form-name"]').setValue('fixture')
     await wrapper.get('input[type="password"]').setValue('fixture-key')
     wrapper.getComponent(ProxySelector).vm.$emit('update:modelValue', 7)
     wrapper.getComponent(GroupSelector).vm.$emit('update:modelValue', [11, 12])
@@ -370,7 +370,7 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     expect(wrapper.text()).not.toContain('admin.accounts.gemini.tier.label')
     expect(wrapper.find('option[value="aistudio_free"]').exists()).toBe(false)
 
-    await wrapper.get('[data-tour="account-form-name"]').setValue('gemini relay')
+    await wrapper.get('[data-testid="account-form-name"]').setValue('gemini relay')
     await wrapper.get('input[type="password"]').setValue('relay-key')
     await wrapper.get('form#create-account-form').trigger('submit.prevent')
     await flushPromises()
@@ -396,7 +396,7 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     const wrapper = mountModal()
     await selectButtonByText(wrapper, label)
     await flushPromises()
-    await wrapper.get('[data-tour="account-form-name"]').setValue('fixture')
+    await wrapper.get('[data-testid="account-form-name"]').setValue('fixture')
     await wrapper.get('input[type="password"]').setValue('fixture-key')
     if (label === 'Custom') {
       await wrapper.get('input[placeholder="https://api.example.com/v1"]').setValue('https://relay.example/v1')

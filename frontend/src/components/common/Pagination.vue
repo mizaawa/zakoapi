@@ -1,7 +1,8 @@
 <template>
   <div
-    class="pagination-shell flex items-center justify-between border-t px-4 py-3 sm:px-6"
+    class="pagination-shell flex items-center justify-between px-4 py-3 sm:px-6"
     :class="{ 'gap-3': isPicker }"
+    data-testid="pagination-shell"
   >
     <!-- Picker pagination: previous, a dropdown that lists every page, next — on phones and desktops alike. -->
     <nav
@@ -14,7 +15,7 @@
         type="button"
         @click="goToPage(page - 1)"
         :disabled="page <= 1"
-        class="control-quiet pagination-button pagination-step"
+        class="pagination-button pagination-step"
         data-testid="pagination-previous"
       >
         <Icon name="chevronLeft" size="sm" class="pagination-step-icon" />
@@ -30,7 +31,7 @@
         type="button"
         @click="goToPage(page + 1)"
         :disabled="page >= totalPages"
-        class="control-quiet pagination-button pagination-step"
+        class="pagination-button pagination-step"
         data-testid="pagination-next"
       >
         <span>{{ t('pagination.next') }}</span>
@@ -41,9 +42,10 @@
     <div v-else class="flex flex-1 items-center justify-between sm:hidden">
       <!-- Mobile pagination -->
       <button
+        type="button"
         @click="goToPage(page - 1)"
         :disabled="page === 1"
-        class="control-quiet pagination-button relative inline-flex items-center rounded-lg border px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+        class="pagination-button relative inline-flex items-center px-4 text-sm font-medium"
       >
         {{ t('pagination.previous') }}
       </button>
@@ -51,9 +53,10 @@
         {{ t('pagination.pageOf', { page, total: totalPagesDisplay }) }}
       </span>
       <button
+        type="button"
         @click="goToPage(page + 1)"
         :disabled="page === totalPages"
-        class="control-quiet pagination-button relative ml-3 inline-flex items-center rounded-lg border px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+        class="pagination-button relative ml-3 inline-flex items-center px-4 text-sm font-medium"
       >
         {{ t('pagination.next') }}
       </button>
@@ -86,7 +89,7 @@
           </div>
         </div>
 
-        <div v-if="showJump" class="flex items-center space-x-2">
+        <div v-if="showJump" class="pagination-jump flex items-center space-x-2">
           <span class="pagination-copy text-sm">{{ t('pagination.jumpTo') }}</span>
           <input
             v-model="jumpPage"
@@ -95,9 +98,10 @@
             :max="totalPages"
             class="input w-20 text-sm"
             :placeholder="t('pagination.jumpPlaceholder')"
+            :aria-label="t('pagination.jumpTo')"
             @keyup.enter="submitJump"
           />
-          <button type="button" class="btn btn-ghost btn-sm" @click="submitJump">
+          <button type="button" class="btn btn-secondary btn-sm" @click="submitJump">
             {{ t('pagination.jumpAction') }}
           </button>
         </div>
@@ -106,14 +110,15 @@
       <!-- Desktop pagination buttons -->
       <nav
         v-if="!isPicker"
-        class="relative z-0 inline-flex flex-wrap gap-1 rounded-xl"
+        class="relative z-0 inline-flex flex-wrap items-center gap-1"
         aria-label="Pagination"
       >
         <!-- Previous button -->
         <button
+          type="button"
           @click="goToPage(page - 1)"
           :disabled="page === 1"
-          class="control-quiet pagination-button relative inline-flex items-center rounded-lg border px-2 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+          class="pagination-button pagination-square relative inline-flex items-center justify-center text-sm font-medium"
           :aria-label="t('pagination.previous')"
         >
           <Icon name="chevronLeft" size="md" />
@@ -123,14 +128,16 @@
         <button
           v-for="(pageNum, index) in visiblePages"
           :key="`${pageNum}-${index}`"
+          type="button"
           @click="typeof pageNum === 'number' && goToPage(pageNum)"
           :disabled="typeof pageNum !== 'number'"
           :class="[
-            'pagination-page relative inline-flex items-center rounded-lg border px-4 py-2 text-sm font-medium',
+            'pagination-page pagination-square relative inline-flex items-center justify-center text-sm font-medium',
             pageNum === page
               ? 'control-selected pagination-page-active z-10'
-              : 'control-quiet pagination-page-idle',
-            typeof pageNum !== 'number' && 'cursor-default'
+              : typeof pageNum === 'number'
+                ? 'pagination-page-idle'
+                : 'pagination-page-gap',
           ]"
           :aria-label="
             typeof pageNum === 'number' ? t('pagination.goToPage', { page: pageNum }) : undefined
@@ -142,9 +149,10 @@
 
         <!-- Next button -->
         <button
+          type="button"
           @click="goToPage(page + 1)"
           :disabled="page === totalPages"
-          class="control-quiet pagination-button relative inline-flex items-center rounded-lg border px-2 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+          class="pagination-button pagination-square relative inline-flex items-center justify-center text-sm font-medium"
           :aria-label="t('pagination.next')"
         >
           <Icon name="chevronRight" size="md" />
@@ -287,10 +295,13 @@ const submitJump = () => {
 </script>
 
 <style scoped>
+/* A standalone paper bar with the soft panel shadow, never a strip glued to
+ * the bottom of a list. */
 .pagination-shell {
-  border-color: transparent;
-  border-radius: 0 0 1.25rem 1.25rem;
-  background: var(--md-sys-color-surface-container);
+  border: 0;
+  border-radius: 1.25rem;
+  background: var(--md-sys-color-surface);
+  box-shadow: var(--theme-elevation-1);
   color: var(--md-sys-color-on-surface);
 }
 
@@ -298,13 +309,61 @@ const submitJump = () => {
   color: var(--md-sys-color-on-surface-variant);
 }
 
-.pagination-button, .pagination-page {
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+/* Previous, next and idle page numbers rest on the shared control fill; the
+ * current page is the ink selected pill (.control-selected). */
+.pagination-button,
+.pagination-page {
+  height: 2.25rem;
+  border: 0;
+  border-radius: 999px;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.pagination-square {
+  min-width: 2.25rem;
+  padding: 0 0.625rem;
+}
+
+.pagination-button,
+.pagination-page-idle {
+  background: var(--control-surface);
+  color: var(--md-sys-color-on-surface);
+}
+
+.pagination-button:hover:not(:disabled),
+.pagination-page-idle:hover {
+  background: var(--control-hover);
+}
+
+.pagination-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.pagination-page-active {
+  font-weight: 600;
+}
+
+.pagination-page-gap {
+  min-width: 1.5rem;
+  padding: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: default;
 }
 
 .page-size-select :deep(.select-trigger) {
-  @apply px-3 py-1.5 text-sm;
-  background: var(--md-sys-color-surface);
+  height: 2.25rem;
+  padding: 0 0.625rem 0 0.875rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+
+.pagination-jump :deep(.input) {
+  height: 2.25rem;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-radius: 999px;
 }
 
 /* Phones: previous and next hug the edges with the page picker centred between them. */
@@ -326,21 +385,15 @@ const submitJump = () => {
 
 .pagination-step {
   display: inline-flex;
-  min-height: 2.5rem;
+  height: 2.5rem;
   max-width: 100%;
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
-  padding: 0 0.75rem;
-  border-radius: 0.75rem;
+  padding: 0 0.875rem;
   font-size: 0.875rem;
   font-weight: 500;
   white-space: nowrap;
-}
-
-.pagination-step:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
 }
 
 /* Phones keep plain words so five-digit page numbers still fit; arrows join them once the bar has room. */
@@ -358,6 +411,18 @@ const submitJump = () => {
   }
 }
 
+/* Touch targets grow on phones; the picker steps keep the page picker's height. */
+@media (max-width: 639px), (pointer: coarse) {
+  .pagination-button:not(.pagination-step),
+  .pagination-page {
+    height: 2.75rem;
+  }
+
+  .pagination-square {
+    min-width: 2.75rem;
+  }
+}
+
 @media (min-width: 640px) {
   .pagination-picker {
     display: flex;
@@ -368,25 +433,5 @@ const submitJump = () => {
   .pagination-step-icon {
     display: block;
   }
-}
-
-.pagination-button,
-.pagination-page-idle {
-  border-color: transparent;
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.pagination-button:hover:not(:disabled),
-.pagination-page-idle:hover {
-  border-color: transparent;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-}
-
-.pagination-page-active {
-  border-color: transparent;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
 }
 </style>

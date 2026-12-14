@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import Pagination from '../Pagination.vue'
@@ -58,6 +61,41 @@ describe('Pagination with a pending total', () => {
     expect(wrapper.text()).toContain('1 / 1')
     expect(wrapper.text()).not.toContain('+')
     expect(wrapper.get('button[aria-label="pagination.next"]').attributes('disabled')).toBeDefined()
+    wrapper.unmount()
+  })
+})
+
+describe('Pagination surface', () => {
+  const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../Pagination.vue'), 'utf8')
+  const rule = (selector: string) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const match = source.match(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]+)\\}`))
+    if (!match) throw new Error(`Missing rule: ${selector}`)
+    return match[1]
+  }
+
+  it('is a standalone paper panel rounded on every corner, with no border', () => {
+    const shell = rule('.pagination-shell')
+    expect(shell).toContain('border-radius: 1.25rem;')
+    expect(shell).toContain('background: var(--md-sys-color-surface);')
+    expect(shell).toContain('box-shadow: var(--theme-elevation-1);')
+    expect(shell).toContain('border: 0;')
+    expect(source).not.toMatch(/pagination-shell[^"]*border-t/)
+  })
+
+  it('marks the current page with the ink selected state and rests the rest on the control fill', () => {
+    const wrapper = mount(Pagination, {
+      props: { total: 60, page: 2, pageSize: 20 },
+      global: { stubs: { Icon: true, Select: true } },
+    })
+    const current = wrapper.get('button[aria-current="page"]')
+    expect(current.text()).toBe('2')
+    expect(current.classes()).toContain('control-selected')
+    const idle = wrapper.get('button[aria-label="pagination.goToPage"]:not([aria-current])')
+    expect(idle.classes()).toContain('pagination-page-idle')
+    expect(idle.classes()).not.toContain('control-quiet')
+    expect(source).toMatch(/\.pagination-button,\s+\.pagination-page-idle \{[^}]*background: var\(--control-surface\);/)
+    expect(source).not.toContain('--md-sys-color-primary')
     wrapper.unmount()
   })
 })

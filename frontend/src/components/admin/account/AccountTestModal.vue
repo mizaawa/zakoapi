@@ -200,7 +200,7 @@
       <div class="flex justify-end gap-3">
         <button
           @click="handleClose"
-          class="control-quiet rounded-lg px-4 py-2 text-sm font-medium transition-colors bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-dark-600 dark:text-gray-300 dark:hover:bg-dark-500"
+          class="btn btn-secondary"
         >
           {{ t('common.close') }}
         </button>
@@ -208,14 +208,8 @@
           @click="startTest"
           :disabled="status === 'connecting' || !selectedModelId"
           :class="[
-            'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all',
-            status === 'connecting' || !selectedModelId
-              ? 'cursor-not-allowed bg-primary-400 text-primary-950'
-              : status === 'success'
-                ? 'bg-green-500 text-white hover:bg-green-600'
-                : status === 'error'
-                  ? 'bg-orange-500 text-white hover:bg-orange-600'
-                  : 'bg-primary-500 text-primary-950 hover:bg-primary-400'
+            'btn',
+            status === 'success' ? 'btn-success' : status === 'error' ? 'btn-warning' : 'btn-primary'
           ]"
         >
           <Icon

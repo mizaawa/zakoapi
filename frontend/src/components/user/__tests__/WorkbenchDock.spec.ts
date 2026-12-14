@@ -4,7 +4,6 @@ import { nextTick } from 'vue'
 import WorkbenchDock from '../WorkbenchDock.vue'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
-vi.mock('@/stores/app', () => ({ useAppStore: () => ({ sidebarCollapsed: false }) }))
 
 function render(kind: 'image' | 'video', mobile: boolean) {
   const media = Object.assign(new EventTarget(), { matches: mobile })

@@ -2,10 +2,7 @@
   <nav
     class="workbench-tabs"
     :class="{ 'is-compact': compact, 'is-collapsed': folded }"
-    :style="{
-      '--dock-entries': tabs.length + links.length,
-      '--sidebar-width': appStore.sidebarCollapsed ? '84px' : '256px'
-    }"
+    :style="{ '--dock-entries': tabs.length + links.length }"
     :aria-label="t(`${namespace}.title`)"
   >
     <div
@@ -69,7 +66,6 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
-import { useAppStore } from '@/stores/app'
 
 type Tab = 'workbench' | 'tasks'
 const tab = defineModel<Tab>({ required: true })
@@ -80,7 +76,6 @@ const props = defineProps<{
   documentationUrl: string
 }>()
 const { t } = useI18n()
-const appStore = useAppStore()
 const namespace = computed(() => `${props.kind}Workbench`)
 const prefix = computed(() => props.kind === 'video' ? 'video-' : '')
 const tabs = [{ id: 'workbench', icon: 'sparkles' }, { id: 'tasks', icon: 'clipboard' }] as const
@@ -184,8 +179,9 @@ async function onTabKeydown(event: KeyboardEvent, current: Tab) {
 }
 @media (min-width: 1024px) {
   .workbench-tabs {
-    left: calc(var(--sidebar-width) + 16px);
-    max-width: calc(100% - var(--sidebar-width) - 32px);
+    /* Clear of the fixed 16rem sidebar column. */
+    left: calc(16rem + 16px);
+    max-width: calc(100% - 16rem - 32px);
   }
 }
 
@@ -244,7 +240,7 @@ async function onTabKeydown(event: KeyboardEvent, current: Tab) {
 .dock-toggle span { max-height: 14px; overflow: hidden; transition: max-height var(--motion), opacity 160ms; }
 .is-collapsed { width: var(--closed-width); right: var(--gutter); }
 .is-collapsed .dock-items { opacity: 0; }
-.is-collapsed .dock-toggle { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.is-collapsed .dock-toggle { background: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); }
 .is-collapsed .dock-toggle svg { transform: rotate(180deg); }
 .is-collapsed .dock-toggle span { max-height: 0; opacity: 0; }
 /* The app's 8px custom viewport scrollbar gives touch WebKit a second,

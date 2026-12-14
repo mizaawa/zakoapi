@@ -9,7 +9,6 @@ const stores = vi.hoisted(() => ({
   app: {} as Record<string, unknown>,
   auth: {} as Record<string, unknown>,
   admin: {} as Record<string, unknown>,
-  onboarding: { isCurrentStep: () => false },
   payment: { allowed: false, access: null as { exclusive_enabled: boolean } | null },
 }))
 
@@ -17,7 +16,6 @@ vi.mock('@/stores', () => ({
   useAppStore: () => stores.app,
   useAuthStore: () => stores.auth,
   useAdminSettingsStore: () => stores.admin,
-  useOnboardingStore: () => stores.onboarding,
 }))
 vi.mock('@/stores/app', () => ({ useAppStore: () => stores.app }))
 vi.mock('@/stores/paymentAccess', () => ({ usePaymentAccessStore: () => stores.payment }))
@@ -37,9 +35,9 @@ let router: Router
 async function renderSidebar(enabled?: boolean, admin = false, simple = false) {
   stores.app = reactive({
     cachedPublicSettings: { custom_menu_items: [userMenu], custom_menu_force_new_tab: enabled },
-    sidebarCollapsed: false, mobileOpen: false, sidebarScrollTop: 0,
+    mobileOpen: false, sidebarScrollTop: 0,
     siteName: 'Test', siteLogo: '', siteVersion: '', publicSettingsLoaded: true,
-    backendModeEnabled: false, toggleSidebar: vi.fn(), setMobileOpen: vi.fn(),
+    backendModeEnabled: false, setMobileOpen: vi.fn(),
   })
   stores.auth = reactive({ isAdmin: admin, isSimpleMode: simple, user: { id: 42 }, token: 'test-token' })
   stores.admin = reactive({ customMenuItems: [adminMenu], fetch: vi.fn(), opsMonitoringEnabled: true })

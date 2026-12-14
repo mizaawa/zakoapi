@@ -1083,7 +1083,7 @@ fieldset {
   min-width: 0;
   text-align: center;
   border: 1px solid transparent;
-  background: var(--md-sys-color-surface);
+  background: var(--theme-fill);
   border-radius: 1rem;
   color: var(--md-sys-color-on-surface);
   padding: 3px;
@@ -1105,11 +1105,12 @@ fieldset {
   justify-content: center;
   align-items: center;
   gap: 10px;
-  border-radius: 1rem;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  border-radius: 999px;
+  background: var(--md-sys-color-on-surface);
+  color: var(--md-sys-color-surface);
   font-size: 14px;
   font-weight: 600;
+  transition: background-color 160ms ease;
 }
 .create-task > svg:last-child {
   margin-left: auto;
@@ -1125,7 +1126,7 @@ fieldset {
   cursor: not-allowed;
 }
 .create-task:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--md-sys-color-primary) 88%, var(--md-sys-color-on-primary));
+  background: var(--theme-ink-hover);
 }
 .inline-state {
   display: flex;

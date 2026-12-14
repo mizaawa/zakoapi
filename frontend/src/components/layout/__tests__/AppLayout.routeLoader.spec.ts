@@ -7,18 +7,6 @@ const isLoading = ref(false)
 vi.mock('@/composables/useNavigationLoading', () => ({
   useNavigationLoadingState: () => ({ isLoading }),
 }))
-vi.mock('@/stores', () => ({
-  useAppStore: () => ({ sidebarCollapsed: false }),
-}))
-vi.mock('@/stores/auth', () => ({
-  useAuthStore: () => ({ user: { role: 'user' } }),
-}))
-vi.mock('@/stores/onboarding', () => ({
-  useOnboardingStore: () => ({ setReplayCallback: vi.fn() }),
-}))
-vi.mock('@/composables/useOnboardingTour', () => ({
-  useOnboardingTour: () => ({ replayTour: vi.fn() }),
-}))
 vi.mock('vue-i18n', async () => ({
   ...await vi.importActual<typeof import('vue-i18n')>('vue-i18n'),
   useI18n: () => ({ t: (key: string) => key }),
@@ -36,6 +24,12 @@ function mountLayout() {
 describe('AppLayout route loading', () => {
   beforeEach(() => {
     isLoading.value = false
+  })
+
+  it('keeps the content beside the one fixed sidebar width', () => {
+    const column = mountLayout().get('.app-shell > div:not(.app-topbar-guard)')
+    expect(column.classes()).toContain('lg:ml-64')
+    expect(column.classes().some((name) => name.includes('84px'))).toBe(false)
   })
 
   it('blurs the current page without a centered spinner while the next page loads', async () => {

@@ -7756,10 +7756,10 @@
                       type="button"
                       @click="togglePaymentType(pt.value)"
                       :class="[
-                        'rounded-lg border px-3 py-1.5 text-sm font-medium transition-all',
+                        'rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
                         isPaymentTypeEnabled(pt.value)
-                          ? 'border-primary-500 bg-primary-500 text-primary-950'
-                          : 'border-gray-300 bg-white text-gray-600 hover:border-gray-400 hover:bg-gray-50 dark:border-dark-600 dark:bg-dark-800 dark:text-gray-300 dark:hover:border-dark-500',
+                          ? 'control-selected'
+                          : 'bg-[var(--theme-fill)] text-gray-600 hover:bg-[var(--theme-fill-hover)] hover:text-gray-900',
                       ]"
                     >
                       {{ pt.label }}
@@ -8304,7 +8304,7 @@
                         class="sr-only peer"
                       />
                       <div
-                        class="w-9 h-5 rounded-full ring-1 ring-inset ring-[var(--control-focus)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-transform bg-gray-200 dark:bg-gray-600 peer-checked:after:border-white after:bg-white after:border-gray-300 dark:after:border-gray-500 peer-checked:bg-primary-600"
+                        class="w-9 h-5 rounded-full ring-1 ring-inset ring-[var(--control-focus)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-transform bg-gray-200 dark:bg-gray-600 peer-checked:after:border-white after:bg-white after:border-gray-300 dark:after:border-gray-500 peer-checked:bg-[var(--control-selected)]"
                       ></div>
                     </label>
                     <input
@@ -12740,7 +12740,8 @@ watch(
 
 .settings-tab:focus-visible {
   border-radius: 0.625rem;
-  box-shadow: inset 0 0 0 2px rgb(233 184 36 / 0.55);
+  outline: 2px solid var(--control-focus);
+  outline-offset: -2px;
 }
 
 .settings-tabs-arrow {

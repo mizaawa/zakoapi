@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { createI18n } from 'vue-i18n'
@@ -13,7 +16,6 @@ const stores = vi.hoisted(() => ({
 vi.mock('@/stores', () => ({
   useAppStore: () => stores.app,
   useAuthStore: () => stores.auth,
-  useOnboardingStore: () => ({ replay: vi.fn() }),
 }))
 vi.mock('@/stores/adminSettings', () => ({
   useAdminSettingsStore: () => ({ customMenuItems: [] }),
@@ -24,9 +26,9 @@ const NEXT_AVATAR = 'data:image/png;base64,iVBORw=='
 
 let wrapper: VueWrapper | undefined
 
-async function renderHeader(user: Record<string, unknown>) {
+async function renderHeader(user: Record<string, unknown>, auth: Record<string, unknown> = {}) {
   stores.app = reactive({ contactInfo: '', docUrl: '', cachedPublicSettings: null, toggleMobileSidebar: vi.fn() })
-  stores.auth = reactive({ user, isAdmin: false, isSimpleMode: false, logout: vi.fn() })
+  stores.auth = reactive({ user, isAdmin: false, isSimpleMode: false, logout: vi.fn(), ...auth })
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
@@ -90,5 +92,53 @@ describe('AppHeader avatar', () => {
     await flushPromises()
 
     expect(header.get('[data-testid="header-avatar-image"]').attributes('src')).toBe(NEXT_AVATAR)
+  })
+})
+
+describe('AppHeader account menu', () => {
+  it('no longer offers to replay the onboarding tour, even for admins in standard mode', async () => {
+    const header = await renderHeader(baseUser({ role: 'admin' }), { isAdmin: true, isSimpleMode: false })
+
+    await header.get('[data-testid="header-user-trigger"]').trigger('click')
+
+    const menu = header.get('.dropdown')
+    expect(menu.text()).toContain('nav.profile')
+    expect(menu.text()).toContain('nav.logout')
+    expect(menu.text()).not.toContain('onboarding.restartTour')
+    // Only the logout group keeps a divider below the links; no empty group is left behind.
+    expect(menu.findAll(':scope > .border-t')).toHaveLength(1)
+  })
+})
+
+describe('AppHeader pill layout', () => {
+  const headerSource = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../AppHeader.vue'), 'utf8')
+  const rule = (selector: string) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const match = headerSource.match(new RegExp(`${escaped}\\s*\\{([^}]+)\\}`))
+    if (!match) throw new Error(`Missing rule: ${selector}`)
+    return match[1]
+  }
+
+  it('centres the avatar with an equal inset on the top, bottom and left of the account pill', () => {
+    expect(rule('.header-pill')).toContain('height: 2.5rem')
+    expect(rule('.header-plain-menu > .menu-trigger.header-user-trigger')).toContain('padding: 0.25rem;')
+    const avatar = rule('.header-avatar')
+    expect(avatar).toContain('width: 2rem')
+    expect(avatar).toContain('height: 2rem')
+    // (2.5rem pill - 2rem avatar) / 2 = 0.25rem, the same as the left padding.
+  })
+
+  it('gives balance, language and account pills the same height and control fill', () => {
+    expect(rule('.header-pill')).toContain('background: var(--control-surface)')
+    expect(rule('.header-plain-menu > :deep(.locale-trigger)')).toContain('height: 2.5rem')
+    expect(rule('.header-plain-menu > :deep(.locale-trigger)')).toContain('background-color: var(--control-surface)')
+    expect(headerSource).not.toContain('useOnboardingStore')
+  })
+
+  it('renders the account trigger and balance as header pills', async () => {
+    const header = await renderHeader(baseUser())
+    expect(header.get('[data-testid="header-user-trigger"]').classes()).toContain('header-pill')
+    expect(header.get('[data-testid="header-balance"]').classes()).toContain('header-pill')
+    expect(header.get('[data-testid="header-avatar"]').classes()).toContain('header-avatar')
   })
 })

@@ -894,7 +894,7 @@ onUnmounted(() => {
 }
 
 .lb-switch[aria-checked='true'] .lb-switch-track {
-  background: #e9b824;
+  background: var(--control-selected);
 }
 
 .lb-switch[aria-checked='true'] .lb-switch-thumb {

@@ -3,7 +3,7 @@
     <div class="space-y-6">
       <div v-if="error" role="alert" class="flex items-center justify-between gap-3 rounded-2xl bg-red-50 p-4 text-sm text-red-700">
         {{ t('admin.operations.failedToLoad') }}
-        <button type="button" class="font-medium underline" @click="loadData">{{ t('admin.operations.retry') }}</button>
+        <button type="button" class="font-semibold underline underline-offset-2" @click="loadData">{{ t('admin.operations.retry') }}</button>
       </div>
       <div v-if="loading && !data" class="flex justify-center py-20"><LoadingSpinner /></div>
       <template v-if="data">
@@ -24,11 +24,11 @@
           <div v-for="block in metricBlocks" :key="block.key" class="space-y-2.5">
             <p class="ops-block-label">{{ t(block.label) }}</p>
             <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-              <article v-for="metric in block.metrics" :key="metric.key" class="ops-metric card min-w-0" :class="{ 'ops-metric-today': block.key === 'today' }" :data-metric="metric.key">
+              <article v-for="metric in block.metrics" :key="metric.key" class="ops-metric card min-w-0" :data-metric="metric.key">
                 <div class="ops-metric-main">
                   <div class="flex items-start justify-between gap-2">
                     <p class="min-w-0 pt-1 text-xs font-medium leading-4 text-gray-500 dark:text-gray-400">{{ t(metric.label) }}</p>
-                    <span class="ops-metric-icon" :class="metric.color"><Icon :name="metric.icon" size="sm" :stroke-width="2" /></span>
+                    <span class="ops-metric-icon"><Icon :name="metric.icon" size="sm" :stroke-width="2" /></span>
                   </div>
                   <div v-if="metric.key === 'today_revenue'" class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                     <p v-for="revenue in revenues" :key="revenue.currency" class="ops-metric-value" :title="revenue.currency">{{ formatMoney(revenue.amount, revenue.currency) }}</p>
@@ -65,7 +65,7 @@
         <section class="space-y-6" :aria-busy="loading">
           <div class="card flex flex-wrap items-center justify-between gap-4 p-4 sm:px-5">
             <div class="flex min-w-0 items-center gap-3">
-              <span class="ops-panel-icon bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400"><Icon name="chartBar" size="sm" :stroke-width="2" /></span>
+              <span class="ops-panel-icon"><Icon name="chartBar" size="sm" :stroke-width="2" /></span>
               <div class="min-w-0">
                 <h2 class="ops-panel-title">{{ t('admin.operations.consumptionPanel') }}</h2>
                 <p class="ops-panel-hint tabular-nums">{{ consumptionRange.start }} — {{ consumptionRange.end }} · USD</p>
@@ -81,7 +81,7 @@
             <div class="card flex min-w-0 flex-col overflow-hidden p-0">
               <div class="ops-panel-head">
                 <div class="flex min-w-0 items-center gap-3">
-                  <span class="ops-panel-icon bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-400"><Icon name="grid" size="sm" :stroke-width="2" /></span>
+                  <span class="ops-panel-icon"><Icon name="grid" size="sm" :stroke-width="2" /></span>
                   <div class="min-w-0">
                     <h3 class="ops-panel-title">{{ t('admin.operations.siteGroupSpend') }}<span class="ops-count">{{ groups.length }}</span></h3>
                     <p class="ops-panel-hint">{{ t('admin.operations.siteGroupHint') }}</p>
@@ -93,53 +93,53 @@
               </div>
               <button type="button" data-group="all" class="operations-grid ops-row w-full px-4 py-3 text-left sm:px-5"
                 :class="selectedGroup === null ? 'ops-row-active' : 'ops-row-hover'" :aria-pressed="selectedGroup === null" @click="selectedGroup = null">
-                <span class="flex min-w-0 items-center gap-2.5 text-sm font-bold text-gray-900 dark:text-white"><span class="ops-tile bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-400"><Icon name="grid" size="sm" /></span><span>{{ t('admin.operations.allGroups') }}</span><LoadingSpinner v-if="loading && selectedGroup === null" size="sm" data-testid="all-groups-selection-loading" /></span>
+                <span class="flex min-w-0 items-center gap-2.5 text-sm font-bold text-gray-900 dark:text-white"><span class="ops-tile"><Icon name="grid" size="sm" /></span><span>{{ t('admin.operations.allGroups') }}</span><LoadingSpinner v-if="loading && selectedGroup === null" size="sm" data-testid="all-groups-selection-loading" /></span>
                 <span class="money-cell font-semibold" :class="profitClass(profitOf(totals))">{{ formatMoney(profitOf(totals)) }}</span>
                 <span class="money-cell text-gray-700 dark:text-gray-300">{{ formatMoney(totals.user_cost) }}</span>
                 <span class="money-cell text-gray-700 dark:text-gray-300">{{ formatMoney(totals.upstream_cost) }}</span>
               </button>
               <div class="relative flex min-h-0 flex-1 flex-col" :aria-busy="loading">
-              <div v-if="loading" class="absolute inset-0 touch-none overscroll-contain z-10 flex min-h-40 items-center justify-center bg-white/75 dark:bg-dark-800/75" data-testid="groups-loading" role="status">
+              <div v-if="loading" class="absolute inset-0 touch-none overscroll-contain z-10 flex min-h-40 items-center justify-center ops-veil" data-testid="groups-loading" role="status">
                   <LoadingSpinner size="md" /><span class="sr-only">{{ t('admin.operations.loading') }}</span>
                 </div>
               <div class="min-h-40 max-h-[360px] flex-1  overscroll-contain" :class="loading ? 'overflow-hidden' : 'overflow-y-auto'" :inert="loading" data-testid="groups-scroll-region">
 
                 <button v-for="group in groups" :key="group.group_id" type="button" class="operations-grid ops-row w-full px-4 py-3 text-left sm:px-5"
                   :data-group="group.group_id" :aria-pressed="selectedGroup === group.group_id" :title="group.group_id === DELETED_GROUPS_ID ? t('admin.operations.deletedGroupsHint') : undefined" :class="[selectedGroup === group.group_id ? 'ops-row-active' : 'ops-row-hover', loading && selectedGroup === group.group_id ? 'relative z-20' : '']" @click="selectedGroup = group.group_id">
-                  <span class="flex min-w-0 items-center gap-2.5"><span class="ops-tile" :data-platform="group.platform"><Icon v-if="group.group_id === DELETED_GROUPS_ID" name="trash" size="sm" class="text-gray-400" /><PlatformIcon v-else :platform="group.platform" size="md" :class="platformTextClass(group.platform)" /></span><span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1"><span class="break-words text-sm font-semibold" :class="group.group_id === DELETED_GROUPS_ID ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-white'">{{ groupName(group) }}</span><span v-if="group.group_id !== DELETED_GROUPS_ID" class="inline-flex shrink-0 rounded-full bg-primary-50 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary-700 dark:bg-dark-700 dark:text-gray-400">{{ group.rate_multiplier }}×</span><LoadingSpinner v-if="loading && selectedGroup === group.group_id" size="sm" data-testid="group-selection-loading" /></span></span>
+                  <span class="flex min-w-0 items-center gap-2.5"><span class="ops-tile" :data-platform="group.platform"><Icon v-if="group.group_id === DELETED_GROUPS_ID" name="trash" size="sm" class="ops-ink-muted" /><PlatformIcon v-else :platform="group.platform" size="md" /></span><span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1"><span class="break-words text-sm font-semibold" :class="group.group_id === DELETED_GROUPS_ID ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-white'">{{ groupName(group) }}</span><span v-if="group.group_id !== DELETED_GROUPS_ID" class="ops-chip ops-chip-gold" data-testid="group-rate">{{ group.rate_multiplier }}×</span><LoadingSpinner v-if="loading && selectedGroup === group.group_id" size="sm" data-testid="group-selection-loading" /></span></span>
                   <span class="money-cell font-semibold" :class="profitClass(profitOf(group))">{{ formatMoney(profitOf(group)) }}</span>
                   <span class="money-cell text-gray-700 dark:text-gray-300">{{ formatMoney(group.user_cost) }}</span>
                   <span class="money-cell text-gray-700 dark:text-gray-300">{{ formatMoney(group.upstream_cost) }}</span>
                 </button>
-                <div v-if="!groups.length" class="ops-empty"><Icon name="grid" size="lg" class="text-primary-300" /><p>{{ t('admin.operations.noGroups') }}</p></div>
+                <div v-if="!groups.length" class="ops-empty"><span class="ops-empty-icon"><Icon name="grid" size="md" /></span><p>{{ t('admin.operations.noGroups') }}</p></div>
               </div>
             </div>
             </div>
             <div class="card flex min-w-0 flex-col overflow-hidden p-0">
               <div class="ops-panel-head flex-nowrap">
                 <div class="flex min-w-0 items-center gap-3">
-                  <span class="ops-panel-icon bg-violet-100 text-violet-600 dark:bg-violet-900/30 dark:text-violet-400"><Icon name="cube" size="sm" :stroke-width="2" /></span>
+                  <span class="ops-panel-icon"><Icon name="cube" size="sm" :stroke-width="2" /></span>
                   <div class="min-w-0">
                     <h3 class="ops-panel-title">{{ t('admin.operations.siteModelSpend') }}<span class="ops-count">{{ models.length }}</span></h3>
                     <p class="ops-panel-hint">{{ t('admin.operations.siteModelHint') }}</p>
                   </div>
                 </div>
-                <button type="button" class="flex max-w-[45%] shrink-0 items-center gap-1 rounded-full bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700 dark:bg-primary-900/20 dark:text-primary-400" :class="selectedGroup === null ? 'cursor-default' : 'hover:bg-primary-100 dark:hover:bg-primary-900/40'" :disabled="selectedGroup === null" :title="selectedGroup === null ? selectedGroupName : t('admin.operations.clearGroupFilter')" @click="selectedGroup = null"><LoadingSpinner v-if="loading" size="sm" data-testid="model-filter-loading" /><span class="truncate">{{ selectedGroupName }}</span><Icon v-if="selectedGroup !== null && !loading" name="x" size="xs" /></button>
+                <button type="button" class="ops-pill-button max-w-[45%] shrink-0" :disabled="selectedGroup === null" :title="selectedGroup === null ? selectedGroupName : t('admin.operations.clearGroupFilter')" @click="selectedGroup = null"><LoadingSpinner v-if="loading" size="sm" data-testid="model-filter-loading" /><span class="truncate">{{ selectedGroupName }}</span><Icon v-if="selectedGroup !== null && !loading" name="x" size="xs" /></button>
               </div>
               <div class="operations-grid ops-table-head px-4 py-2.5 sm:px-5">
                 <span>Model ID</span><span class="text-right">{{ t('admin.operations.profit') }}</span><span class="text-right">{{ t('admin.operations.userCost') }}</span><span class="text-right">{{ t('admin.operations.upstreamCost') }}</span>
               </div>
               <div class="relative flex min-h-0 flex-1 flex-col" :aria-busy="loading">
-              <div v-if="loading" class="absolute inset-0 touch-none overscroll-contain z-10 flex min-h-40 items-center justify-center bg-white/75 dark:bg-dark-800/75" data-testid="models-loading" role="status"><LoadingSpinner size="md" /><span class="sr-only">{{ t('admin.operations.loading') }}</span></div>
+              <div v-if="loading" class="absolute inset-0 touch-none overscroll-contain z-10 flex min-h-40 items-center justify-center ops-veil" data-testid="models-loading" role="status"><LoadingSpinner size="md" /><span class="sr-only">{{ t('admin.operations.loading') }}</span></div>
               <div class="min-h-40 max-h-[412px] flex-1  overscroll-contain" :class="loading ? 'overflow-hidden' : 'overflow-y-auto'" :inert="loading" data-testid="models-scroll-region">
 
                 <div v-for="model in models" :key="model.model" :data-model="model.model" class="operations-grid ops-row ops-row-hover px-4 py-3 sm:px-5">
-                  <span class="flex min-w-0 items-center gap-2.5"><span v-for="platform in modelPlatforms(model)" :key="platform" class="ops-tile" :class="platformTextClass(platform)" :title="platform"><PlatformIcon :platform="platform" size="sm" /></span><span class="min-w-0 break-words text-sm font-medium leading-5 text-gray-800 dark:text-gray-200">{{ model.model }}</span></span>
+                  <span class="flex min-w-0 items-center gap-2.5"><span v-for="platform in modelPlatforms(model)" :key="platform" class="ops-tile" :data-platform="platform" :title="platform"><PlatformIcon :platform="platform" size="sm" /></span><span class="min-w-0 break-words text-sm font-medium leading-5 text-gray-800 dark:text-gray-200">{{ model.model }}</span></span>
                   <span class="money-cell font-semibold" :class="profitClass(profitOf(model))">{{ formatMoney(profitOf(model)) }}</span>
                   <span class="money-cell text-gray-700 dark:text-gray-300">{{ formatMoney(model.user_cost) }}</span>
                   <span class="money-cell text-gray-700 dark:text-gray-300">{{ formatMoney(model.upstream_cost) }}</span>
                 </div>
-                <div v-if="!models.length" class="ops-empty"><Icon name="cube" size="lg" class="text-primary-300" /><p>{{ t('admin.operations.noModels') }}</p></div>
+                <div v-if="!models.length" class="ops-empty"><span class="ops-empty-icon"><Icon name="cube" size="md" /></span><p>{{ t('admin.operations.noModels') }}</p></div>
               </div>
             </div>
             </div>
@@ -150,13 +150,13 @@
             <div class="card flex min-w-0 flex-col overflow-hidden p-0" data-testid="user-detail" :aria-busy="userLoading">
               <div class="ops-panel-head flex-nowrap">
                 <div class="flex min-w-0 items-center gap-3">
-                  <span class="ops-panel-icon bg-cyan-100 text-cyan-600 dark:bg-cyan-900/30 dark:text-cyan-400"><Icon name="userCircle" size="sm" :stroke-width="2" /></span>
+                  <span class="ops-panel-icon"><Icon name="userCircle" size="sm" :stroke-width="2" /></span>
                   <div class="min-w-0">
                     <h3 class="ops-panel-title">{{ t('admin.operations.userDetails') }}</h3>
                     <p class="ops-panel-hint truncate" :title="selectedDetail?.email">{{ selectedDetail?.email || t('admin.operations.userDetailsHint') }}</p>
                   </div>
                 </div>
-                <button v-if="manuallySelectedUser" type="button" class="shrink-0 rounded-full bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700 hover:bg-primary-100 dark:bg-dark-700 dark:text-gray-300 dark:hover:bg-dark-600" @click="selectTopUser">{{ t('admin.operations.backToTopUser') }}</button>
+                <button v-if="manuallySelectedUser" type="button" class="ops-pill-button shrink-0" @click="selectTopUser">{{ t('admin.operations.backToTopUser') }}</button>
               </div>
               <div class="px-4 py-3 sm:px-5">
                 <div role="tablist" :aria-label="t('admin.operations.userDetails')" class="segment-group">
@@ -177,20 +177,20 @@
                 </div>
                 <div v-if="activeBreakdownTab === 'groups'" class="max-h-[340px] overflow-y-auto overscroll-contain" data-testid="user-detail-groups">
                   <div v-for="group in userDetailGroups" :key="group.group_id" class="operations-grid ops-row ops-row-hover px-4 py-3 sm:px-5" :data-user-group="group.group_id">
-                    <span class="flex min-w-0 items-center gap-2.5"><span class="ops-tile" :class="platformTextClass(group.platform)"><PlatformIcon :platform="group.platform" size="sm" /></span><span class="min-w-0 truncate text-sm font-medium text-gray-900 dark:text-white" :title="groupName(group)">{{ groupName(group) }}</span></span>
+                    <span class="flex min-w-0 items-center gap-2.5"><span class="ops-tile" :data-platform="group.platform"><PlatformIcon :platform="group.platform" size="sm" /></span><span class="min-w-0 truncate text-sm font-medium text-gray-900 dark:text-white" :title="groupName(group)">{{ groupName(group) }}</span></span>
                     <span class="money-cell font-semibold" :class="profitClass(profitOf(group))">{{ formatMoney(profitOf(group)) }}</span><span class="money-cell">{{ formatMoney(group.user_cost) }}</span><span class="money-cell">{{ formatMoney(group.upstream_cost) }}</span>
                   </div>
                   <div v-if="!userDetailGroups.length" class="ops-empty"><p>{{ t('admin.operations.noGroups') }}</p></div>
                 </div>
                 <div v-else class="max-h-[340px] overflow-y-auto overscroll-contain" data-testid="user-detail-models">
                   <div v-for="model in userDetailModels" :key="model.model" class="operations-grid ops-row ops-row-hover px-4 py-3 sm:px-5" :data-user-model="model.model">
-                    <span class="flex min-w-0 items-center gap-2.5"><span v-for="platform in modelPlatforms(model)" :key="platform" class="ops-tile" :class="platformTextClass(platform)" :title="platform"><PlatformIcon :platform="platform" size="sm" /></span><span class="min-w-0 break-words text-sm font-medium text-gray-900 dark:text-white">{{ model.model }}</span></span>
+                    <span class="flex min-w-0 items-center gap-2.5"><span v-for="platform in modelPlatforms(model)" :key="platform" class="ops-tile" :data-platform="platform" :title="platform"><PlatformIcon :platform="platform" size="sm" /></span><span class="min-w-0 break-words text-sm font-medium text-gray-900 dark:text-white">{{ model.model }}</span></span>
                     <span class="money-cell font-semibold" :class="profitClass(profitOf(model))">{{ formatMoney(profitOf(model)) }}</span><span class="money-cell">{{ formatMoney(model.user_cost) }}</span><span class="money-cell">{{ formatMoney(model.upstream_cost) }}</span>
                   </div>
                   <div v-if="!userDetailModels.length" class="ops-empty"><p>{{ t('admin.operations.noModels') }}</p></div>
                 </div>
               </template>
-              <div v-else class="ops-empty"><Icon name="userCircle" size="lg" class="text-primary-300" /><p>{{ t('admin.operations.userDetailsHint') }}</p></div>
+              <div v-else class="ops-empty"><span class="ops-empty-icon"><Icon name="userCircle" size="md" /></span><p>{{ t('admin.operations.userDetailsHint') }}</p></div>
             </div>
           </div>
         </section>
@@ -229,7 +229,6 @@ import OperationsRechargeOrdersPanel from '@/components/admin/dashboard/Operatio
 import OperationsRechargeRankingPanel from '@/components/admin/dashboard/OperationsRechargeRankingPanel.vue'
 import OperationsRechargeRiskPanel from '@/components/admin/dashboard/OperationsRechargeRiskPanel.vue'
 import type { RechargeChannel, RechargeOrder, RechargeRiskEvent, RechargeStatus, RechargeSummary } from './operationsRechargeTypes'
-import { platformTextClass } from '@/utils/platformColors'
 import { compareProfit, dateRange, formatMoney, profitOf, supportedTimeZone, zonedDate } from './operationsUtils'
 
 const { t } = useI18n()
@@ -292,14 +291,14 @@ let disposed = false
 const periods = [{ days: 1, label: 'admin.operations.today' }, { days: 7, label: 'admin.operations.last7Days' }, { days: 30, label: 'admin.operations.last30Days' }]
 const breakdownTabs = [{ key: 'groups', label: 'admin.operations.groups' }, { key: 'models', label: 'admin.operations.models' }] as const
 const metrics = [
-  { key: 'today_user_consumption', label: 'admin.operations.todayUserConsumption', subLabel: 'admin.operations.yesterdayUserConsumption', compare: true, icon: 'users', color: 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400' },
-  { key: 'today_user_recharge', label: 'admin.operations.todayUserRecharge', subLabel: 'admin.operations.yesterdayUserRecharge', compare: true, icon: 'creditCard', color: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' },
-  { key: 'today_monitor_consumption', label: 'admin.operations.todayMonitorConsumption', subLabel: 'admin.operations.yesterdayMonitorConsumption', compare: true, icon: 'server', color: 'bg-violet-100 text-violet-600 dark:bg-violet-900/30 dark:text-violet-400' },
-  { key: 'today_revenue', label: 'admin.operations.todayRevenue', subLabel: 'admin.operations.yesterdayRevenue', compare: true, icon: 'trendingUp', color: 'bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400' },
-  { key: 'total_user_consumption', label: 'admin.operations.totalUserConsumption', subLabel: 'admin.operations.yesterdayIncrease', compare: false, icon: 'chart', color: 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400' },
-  { key: 'total_user_balance', label: 'admin.operations.totalUserBalance', subLabel: 'admin.operations.yesterdayIncrease', compare: false, icon: 'creditCard', color: 'bg-cyan-100 text-cyan-600 dark:bg-cyan-900/30 dark:text-cyan-400' },
-  { key: 'total_monitor_consumption', label: 'admin.operations.totalMonitorConsumption', subLabel: 'admin.operations.yesterdayIncrease', compare: false, icon: 'server', color: 'bg-violet-100 text-violet-600 dark:bg-violet-900/30 dark:text-violet-400' },
-  { key: 'admin_balance', label: 'admin.operations.adminBalance', subLabel: 'admin.operations.yesterdayConsumption', compare: false, icon: 'shield', color: 'bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400' }
+  { key: 'today_user_consumption', label: 'admin.operations.todayUserConsumption', subLabel: 'admin.operations.yesterdayUserConsumption', compare: true, icon: 'users' },
+  { key: 'today_user_recharge', label: 'admin.operations.todayUserRecharge', subLabel: 'admin.operations.yesterdayUserRecharge', compare: true, icon: 'creditCard' },
+  { key: 'today_monitor_consumption', label: 'admin.operations.todayMonitorConsumption', subLabel: 'admin.operations.yesterdayMonitorConsumption', compare: true, icon: 'server' },
+  { key: 'today_revenue', label: 'admin.operations.todayRevenue', subLabel: 'admin.operations.yesterdayRevenue', compare: true, icon: 'trendingUp' },
+  { key: 'total_user_consumption', label: 'admin.operations.totalUserConsumption', subLabel: 'admin.operations.yesterdayIncrease', compare: false, icon: 'chart' },
+  { key: 'total_user_balance', label: 'admin.operations.totalUserBalance', subLabel: 'admin.operations.yesterdayIncrease', compare: false, icon: 'creditCard' },
+  { key: 'total_monitor_consumption', label: 'admin.operations.totalMonitorConsumption', subLabel: 'admin.operations.yesterdayIncrease', compare: false, icon: 'server' },
+  { key: 'admin_balance', label: 'admin.operations.adminBalance', subLabel: 'admin.operations.yesterdayConsumption', compare: false, icon: 'shield' }
 ] as const
 type Metric = (typeof metrics)[number]
 const metricBlocks = [
@@ -339,7 +338,7 @@ function todayValue(metric: Metric): number {
 const formatOptionalMoney = (value: number | null) => value === null ? '—' : formatMoney(value)
 const formatChange = (value: number, currency = 'USD') => `${value > 0 ? '+' : ''}${formatMoney(value, currency)}`
 // Rises are red and falls green, as on Chinese market boards.
-const changeClass = (value: number) => value > 0 ? 'bg-rose-50 text-rose-500 dark:bg-rose-900/20 dark:text-rose-400' : value < 0 ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400' : 'bg-gray-100 text-gray-500 dark:bg-dark-700 dark:text-gray-400'
+const changeClass = (value: number) => value > 0 ? 'ops-ink-red' : value < 0 ? 'ops-ink-green' : 'ops-ink-muted'
 const consumptionRange = computed(() => dateRange(selectedDays.value, new Date(), siteTimeZone.value))
 const users = computed(() => userSpendData.value?.users ?? [])
 const selectedDetail = computed(() => userSpendData.value?.detail?.user_id === selectedUserId.value ? userSpendData.value.detail : null)
@@ -375,7 +374,8 @@ const selectedGroupName = computed(() => {
   const group = groups.value.find(item => item.group_id === selectedGroup.value)
   return group ? groupName(group) : t('admin.operations.allGroups')
 })
-const profitClass = (profit: number) => profit < 0 ? 'text-red-600 dark:text-red-400' : profit > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-500 dark:text-gray-400'
+// Profit and loss read through ink alone: muted green for gains, red for losses.
+const profitClass = (profit: number) => profit < 0 ? 'ops-ink-red' : profit > 0 ? 'ops-ink-green' : 'ops-ink-muted'
 function modelPlatform(model: OperationsModelProfitStat): GroupPlatform {
   if (model.platforms?.length) return model.platforms[0]
   const selectedPlatform = groups.value.find(group => group.group_id === selectedGroup.value)?.platform
@@ -667,13 +667,6 @@ onUnmounted(() => {
   overflow: hidden;
 }
 
-.ops-metric:hover { border-color: var(--theme-line-strong); }
-
-/* Today's cards sit on a warmer surface than the running totals. */
-.ops-metric-today {
-  background: var(--md-sys-color-background);
-}
-
 .ops-metric-icon {
   display: flex;
   flex-shrink: 0;
@@ -682,6 +675,8 @@ onUnmounted(() => {
   width: 1.875rem;
   height: 1.875rem;
   border-radius: 0.75rem;
+  background: var(--theme-fill);
+  color: #976800;
 }
 
 .ops-metric-value {
@@ -703,17 +698,18 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
-  padding-top: 0.625rem;
+  padding-top: 0.25rem;
   font-size: 0.75rem;
-  color: #716744;
-  box-shadow: inset 0 1px 0 var(--theme-line);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
+/* Day-over-day change: a fill pill whose ink carries the direction. */
 .ops-change {
   display: inline-flex;
   align-items: center;
   padding: 0.0625rem 0.5rem;
   border-radius: 999px;
+  background: var(--theme-fill);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -727,7 +723,8 @@ onUnmounted(() => {
   width: 2rem;
   height: 2rem;
   border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container) 70%, transparent);
+  background: var(--theme-fill);
+  color: #976800;
 }
 
 .operations-grid { display: grid; grid-template-columns: minmax(0, 1.9fr) repeat(3, minmax(0, 1fr)); gap: 0.5rem; align-items: center; }

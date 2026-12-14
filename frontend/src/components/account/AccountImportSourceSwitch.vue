@@ -1,5 +1,5 @@
 <template>
-  <div data-tour="account-form-type">
+  <div data-testid="account-type-switch">
     <p :id="labelId" class="input-label">{{ t('admin.accounts.accountType') }}</p>
     <div class="account-source-switch" role="radiogroup" :aria-labelledby="labelId">
       <label
