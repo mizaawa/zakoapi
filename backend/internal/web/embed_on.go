@@ -185,23 +185,23 @@ func (s *FrontendServer) serveIndexHTML(c *gin.Context) {
 	settings, err := s.settings.GetPublicSettingsForInjection(ctx)
 	if err != nil {
 		// A failed settings read must never bypass a configured UI restriction.
-		serveUIUnavailable(c)
+		serveUIUnavailable(c, uiAccessPolicy{})
 		return
 	}
 
 	settingsJSON, err := json.Marshal(settings)
 	if err != nil {
-		serveUIUnavailable(c)
+		serveUIUnavailable(c, uiAccessPolicy{})
 		return
 	}
 	uiSettings, err := parseUIAccessPolicy(settingsJSON)
 	if err != nil {
-		serveUIUnavailable(c)
+		serveUIUnavailable(c, uiAccessPolicy{})
 		return
 	}
 	rendered := s.injectSettings(settingsJSON)
 	if !s.cache.SetIfGeneration(rendered, settingsJSON, generation) {
-		serveUIUnavailable(c)
+		serveUIUnavailable(c, uiSettings)
 		return
 	}
 	if !s.allowUIAccess(c, uiSettings) {

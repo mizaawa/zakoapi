@@ -157,9 +157,42 @@ describe('HomeView compact mode', () => {
     expect(view.get('pre').text()).toContain('process.env.API_KEY')
     await view.get('[aria-label="home.start.copyCode"]').trigger('click')
     expect(copy).toHaveBeenLastCalledWith(view.get('pre').text())
-    await view.get('.ecosystem button').trigger('click')
-    expect(view.get('.ecosystem').classes()).toContain('paused')
+    expect(view.find('.ecosystem button').exists()).toBe(false)
     expect(view.findAllComponents(RouterLinkStub).some(l => l.props('to') === '/model-plaza')).toBe(false)
+  })
+
+  it('scrolls every model brand in two identical lists so the loop has no seam', () => {
+    const view = mountHome()
+    const lists = view.findAll('.ecosystem .track ul')
+    expect(lists).toHaveLength(2)
+    const names = (list: (typeof lists)[number]) => list.findAll('li').map(item => item.text())
+    expect(names(lists[0])).toEqual(['OpenAI', 'Claude', 'Gemini', 'Grok', 'DeepSeek', 'Kimi', 'MiniMax', 'Muse', 'GLM'])
+    expect(names(lists[1])).toEqual(names(lists[0]))
+    expect(lists[0].attributes('aria-hidden')).toBe('false')
+    expect(lists[1].attributes('aria-hidden')).toBe('true')
+    expect(lists[0].findAll('li svg path').length).toBeGreaterThanOrEqual(9)
+    expect(view.find('.ecosystem button').exists()).toBe(false)
+  })
+
+  it('types the site name one character at a time while keeping it readable as a whole', () => {
+    const view = mountHome({ site_name: 'Zako API 杂鱼' })
+    const title = view.get('[data-testid="hero-title"]')
+    expect(title.get('.sr-only').text()).toBe('Zako API 杂鱼')
+    expect(title.get('.title-ink').attributes('aria-hidden')).toBe('true')
+    const glyphs = title.findAll('.title-char').map(glyph => glyph.text())
+    expect(glyphs).toEqual(['Z', 'a', 'k', 'o', 'A', 'P', 'I', '杂', '鱼'])
+    expect(title.findAll('.title-word').map(word => word.text())).toEqual(['Zako', 'API', '杂', '鱼'])
+    const slots = title.findAll('.title-slot')
+    expect(slots.map(slot => slot.attributes('style'))).toEqual(glyphs.map((_, index) => `--i: ${index};`))
+    expect(slots.filter(slot => slot.classes('is-last')).map(slot => slot.text())).toEqual(['鱼'])
+    const timing = view.get('.hero-inner').attributes('style')
+    expect(timing).toContain('--step: 95ms')
+    expect(timing).toContain('--type-total: 855ms')
+  })
+
+  it('speeds up typing for long site names to keep the same total duration', () => {
+    const view = mountHome({ site_name: 'A'.repeat(40) })
+    expect(view.get('.hero-inner').attributes('style')).toContain('--step: 33ms')
   })
 
   it('keeps a login-only plaza reachable without requesting prices as a guest', async () => {

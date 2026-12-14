@@ -86,9 +86,18 @@
             </g>
           </svg>
         </div>
-        <div class="hero-inner">
+        <div class="hero-inner" :style="heroTitle.style">
           <p class="eyebrow"><Icon name="sparkles" size="sm" />{{ siteSubtitle }}</p>
-          <h1 :key="siteName" id="hero-title">{{ siteName }}</h1>
+          <h1 :key="siteName" id="hero-title" class="hero-title" data-testid="hero-title">
+            <span class="sr-only">{{ siteName }}</span>
+            <span class="title-ink" aria-hidden="true"><template v-for="(token, index) in heroTitle.tokens" :key="index"><template v-if="token.space">{{ ' ' }}</template><span v-else class="title-word"><span
+              v-for="glyph in token.glyphs"
+              :key="glyph.index"
+              class="title-slot"
+              :class="{ 'is-last': glyph.index === heroTitle.count - 1 }"
+              :style="{ '--i': glyph.index }"
+            ><span class="title-char">{{ glyph.text }}</span></span></span></template></span>
+          </h1>
           <h2>{{ t('home.heroSubtitle') }}</h2>
           <p class="description">{{ t('home.heroDescription') }}</p>
           <div class="hero-actions">
@@ -102,7 +111,7 @@
             <a v-else class="secondary" href="#quick-start">{{ t('home.start.quick') }} ↓</a>
           </div>
         </div>
-        <div class="ecosystem" :class="{ paused }">
+        <div class="ecosystem">
           <div class="strip">
             <div class="track">
               <ul v-for="i in 2" :key="i" :aria-hidden="i === 2">
@@ -113,9 +122,6 @@
               </ul>
             </div>
           </div>
-          <button type="button" :aria-label="t(paused ? 'home.start.play' : 'home.start.pause')" @click="paused = !paused">
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path :d="paused ? 'M4 2L14 8L4 14Z' : 'M4 3h3v10H4zM9 3h3v10H9z'" /></svg>
-          </button>
         </div>
       </section>
       <div class="content">
@@ -161,7 +167,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore, useAuthStore } from '@/stores'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
@@ -191,7 +197,48 @@ const isHomeContentUrl = computed(() => {
   return content.startsWith('http://') || content.startsWith('https://')
 })
 
-const paused = ref(false)
+// The site name types in one character at a time. Each Latin word is an
+// inline-block so it only breaks between letters when it cannot fit on a line;
+// CJK characters stay separate so they wrap like ordinary text.
+interface TitleGlyph { text: string, index: number }
+interface TitleToken { space: boolean, glyphs: TitleGlyph[] }
+type GraphemeSegmenter = new (locale?: string, options?: { granularity: 'grapheme' }) => { segment(input: string): Iterable<{ segment: string }> }
+const CJK = /[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/
+const TITLE_TYPING_BUDGET_MS = 1300
+const TITLE_MAX_STEP_MS = 95
+
+function splitGraphemes(text: string): string[] {
+  const Segmenter = (Intl as unknown as { Segmenter?: GraphemeSegmenter }).Segmenter
+  return Segmenter ? Array.from(new Segmenter(undefined, { granularity: 'grapheme' }).segment(text), part => part.segment) : Array.from(text)
+}
+
+const heroTitle = computed(() => {
+  const tokens: TitleToken[] = []
+  let count = 0
+  for (const part of siteName.value.trim().split(/(\s+)/)) {
+    if (!part) continue
+    if (/^\s+$/.test(part)) {
+      tokens.push({ space: true, glyphs: [] })
+      continue
+    }
+    let word: TitleGlyph[] = []
+    for (const text of splitGraphemes(part)) {
+      const glyph = { text, index: count++ }
+      if (!CJK.test(text)) {
+        word.push(glyph)
+        continue
+      }
+      if (word.length) tokens.push({ space: false, glyphs: word })
+      tokens.push({ space: false, glyphs: [glyph] })
+      word = []
+    }
+    if (word.length) tokens.push({ space: false, glyphs: word })
+  }
+  // Long names type faster so the whole title lands within the same budget.
+  const step = Math.round(Math.min(TITLE_MAX_STEP_MS, TITLE_TYPING_BUDGET_MS / Math.max(count, 1)))
+  return { tokens, count, style: { '--n': Math.max(count - 1, 1), '--step': `${step}ms`, '--type-total': `${step * count}ms` } }
+})
+
 const plazaEnabled = computed(() => appStore.cachedPublicSettings?.model_plaza_enabled === true)
 const canPreviewPrices = computed(() => plazaEnabled.value &&
   (isAuthenticated.value || appStore.cachedPublicSettings?.model_plaza_require_auth !== true))
@@ -199,7 +246,12 @@ const providers = [
   { id: 'openai', name: 'OpenAI', color: '#253e35' },
   { id: 'anthropic', name: 'Claude', color: '#cc623e' },
   { id: 'gemini', name: 'Gemini', color: '#4579de' },
-  { id: 'grok', name: 'Grok', color: '#292926' }
+  { id: 'grok', name: 'Grok', color: '#292926' },
+  { id: 'deepseek', name: 'DeepSeek', color: '#4d6bfe' },
+  { id: 'kimi', name: 'Kimi', color: '#16191e' },
+  { id: 'minimax', name: 'MiniMax', color: '#f23f5d' },
+  { id: 'muse', name: 'Muse', color: '#0082fb' },
+  { id: 'glm', name: 'GLM', color: '#3859ff' }
 ]
 const comparisonRows = ['pricing', 'models', 'management', 'stability', 'control'] as const
 const isAuthenticated = computed(() => authStore.isAuthenticated)
@@ -333,7 +385,14 @@ onMounted(() => {
 .hero-inner { margin: auto; max-width: 58rem; overflow-wrap: anywhere; text-wrap: balance; }
 .eyebrow { display: inline-flex; align-items: center; gap: .45rem; max-width: 100%; font-size: .83rem; font-weight: 600; letter-spacing: .025em; color: #78540e; }
 .eyebrow :deep(svg) { color: #b57c00; flex: none; }
-.hero h1 { margin: .85rem auto 0; font-size: clamp(3.1rem, 7.6vw, 6.25rem); line-height: 1.1; letter-spacing: -.055em; font-weight: 820; }
+/* The name reads as one word in ink fading to amber, set on a flat highlighter
+   stroke. Base styles are the finished state; motion only animates into it. */
+.hero h1 { margin: .85rem auto 0; font-size: clamp(3.1rem, 7.6vw, 6.25rem); line-height: 1.12; letter-spacing: -.05em; font-weight: 850; color: var(--md-sys-color-on-surface); }
+.title-ink { padding: 0 .08em; background: linear-gradient(100deg, #ffe58a, #ffd35a) no-repeat 0 86% / 100% .3em; -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: .08em; }
+.title-word, .title-slot, .title-char { display: inline-block; }
+.title-slot { position: relative; color: color-mix(in oklab, #3f3420 calc(100% - var(--i) / var(--n) * 62%), #b06f00); }
+/* The caret lives on the untransformed slot so it stays crisp while the glyph pops. */
+.title-slot::after { content: ''; position: absolute; top: .16em; bottom: .12em; right: -.04em; width: .06em; border-radius: 1em; background: #e2a50b; opacity: 0; pointer-events: none; }
 .hero h2 { font-size: clamp(1.35rem, 3.1vw, 2.4rem); font-weight: 700; line-height: 1.35; margin: 1.15rem auto 0; letter-spacing: -.035em; }
 .description { color: var(--md-sys-color-on-surface-variant); font-size: clamp(.98rem, 1.5vw, 1.12rem); line-height: 1.85; max-width: 41rem; margin: .85rem auto 0; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: .85rem; justify-content: center; margin-top: 2rem; }
@@ -341,14 +400,14 @@ onMounted(() => {
 .primary { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); box-shadow: inset 0 1px 1px #fff6, 0 7px 16px -8px #b47e0070; }
 .secondary { border: 1px solid #8263154d; background: var(--md-sys-color-surface); }
 .hero-actions a:hover { transform: translateY(-2px); box-shadow: 0 9px 22px -12px #775300aa; }
-.ecosystem { margin: clamp(3rem, 5vw, 4.5rem) auto 0; display: flex; gap: .6rem; max-width: 46rem; align-items: center; }
+.ecosystem { margin: clamp(3rem, 5vw, 4.5rem) auto 0; max-width: 58rem; }
 .strip { overflow: hidden; flex: 1; mask-image: linear-gradient(90deg, transparent, black 10% 90%, transparent); }
 .track, .track ul, .track li { display: flex; align-items: center; }
-.track { width: max-content; animation: slide 30s linear infinite; }
-.paused .track, .strip:hover .track { animation-play-state: paused; }
-.track li { gap: .65rem; justify-content: center; min-width: 11.5rem; color: #524933; font-size: 1.27rem; font-weight: 650; letter-spacing: -.035em; }
-.ecosystem button { width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%; background: #9870220c; color: #79643b; }
-.ecosystem button:hover { background: var(--md-sys-color-surface-container); }
+/* Two identical lists sit side by side; shifting by exactly one list (-50%)
+   lands the second copy where the first began, so the loop has no seam. Each
+   item carries its own trailing gap so both halves measure the same. */
+.track { width: max-content; animation: slide 36s linear infinite; }
+.track li { flex: none; gap: .55rem; margin-right: 2.6rem; white-space: nowrap; color: #524933; font-size: 1.22rem; font-weight: 650; letter-spacing: -.035em; }
 .content, .landing-page footer { width: min(calc(100% - 3rem), 69rem); margin-inline: auto; }
 .content > section { border-top: 1px solid #93711e36; padding-block: clamp(3rem, 5.5vw, 5rem); }
 .comparison-section h2 { font-size: clamp(1.6rem, 3vw, 2rem); font-weight: 750; letter-spacing: -.04em; }
@@ -363,19 +422,28 @@ onMounted(() => {
 footer a:hover { text-decoration: underline; }
 @keyframes slide { to { transform: translateX(-50%); } }
 @keyframes lift { from { opacity: 0; transform: translateY(1.3rem) scale(.975); } to { opacity: 1; transform: none; } }
+/* Each character fades in while rising past its line and settling back. */
+@keyframes type-in {
+  0% { opacity: 0; transform: translateY(.42em) scale(.55) rotate(-7deg); filter: blur(.1em); }
+  55% { opacity: 1; transform: translateY(-.08em) scale(1.08) rotate(1.5deg); filter: blur(0); }
+  80% { transform: translateY(.02em) scale(.985); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+@keyframes caret-pass { from, to { opacity: 1; } }
+@keyframes caret-blink { 0%, 48% { opacity: 1; } 52%, 100% { opacity: 0; } }
+@keyframes swash { from { background-size: 0% .3em; } }
 @media (prefers-reduced-motion: no-preference) {
   .hero-inner > *, .compact-title, .compact-subtitle { animation: lift .74s cubic-bezier(.2,.8,.18,1) backwards; }
-  .hero h1 { animation-delay: .09s; }
-  .hero h2, .compact-subtitle { animation-delay: .2s; }
-  .description { animation-delay: .3s; }
-  .hero-actions { animation-delay: .38s; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .track { animation: none; width: 100%; }
-  .strip { mask-image: none; }
-  .track ul:first-child { flex-wrap: wrap; width: 100%; row-gap: 1.1rem; }
-  .track li { min-width: 50%; }
-  .track ul:nth-child(2), .ecosystem button { display: none; }
+  /* The title animates per character instead of lifting as a block. */
+  .hero h1 { animation: none; }
+  .title-char { animation: type-in .64s cubic-bezier(.22,1,.36,1) calc(.12s + var(--i) * var(--step)) both; }
+  .title-slot::after { animation: caret-pass var(--step) linear calc(.12s + var(--i) * var(--step)); }
+  .title-slot.is-last::after { animation: caret-blink .9s linear calc(.12s + var(--i) * var(--step)) 3; }
+  .title-ink { animation: swash .7s cubic-bezier(.65,0,.35,1) calc(.3s + var(--type-total)) both; }
+  .hero h2 { animation-delay: calc(.16s + var(--type-total) * .55); }
+  .compact-subtitle { animation-delay: .2s; }
+  .description { animation-delay: calc(.26s + var(--type-total) * .55); }
+  .hero-actions { animation-delay: calc(.34s + var(--type-total) * .55); }
 }
 @media (max-width: 640px) {
   .hero { padding: 3.5rem 1rem 2.5rem; }
@@ -386,6 +454,6 @@ footer a:hover { text-decoration: underline; }
   .comparison-table :is(th,td) { padding: .85rem .65rem; overflow-wrap: anywhere; }
   .comparison-table :deep(svg) { display: none; }
   .comparison-feature-head { width: 24%; }
-  .track li { font-size: 1.1rem; }
+  .track li { font-size: 1.05rem; margin-right: 1.9rem; }
 }
 </style>

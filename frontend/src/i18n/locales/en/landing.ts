@@ -13,7 +13,7 @@ export default {
       request: 'Run the example', requestText: 'Replace the example model ID with one available in your group.',
       protocol: 'Protocol', language: 'Example language', copyAddress: 'Copy base URL', copyCode: 'Copy code',
       pricing: 'Models and pricing', pricingText: 'Sample standard prices per million tokens for pay-as-you-go groups.',
-      allPrices: 'View all prices', pause: 'Pause scrolling', play: 'Resume scrolling'
+      allPrices: 'View all prices'
     },
     viewOnGithub: 'View on GitHub',
     viewDocs: 'View Documentation',

@@ -13,7 +13,7 @@ export default {
       request: '运行示例', requestText: '将示例中的模型 ID 换成分组内可用的模型。',
       protocol: '请求协议', language: '示例语言', copyAddress: '复制接口地址', copyCode: '复制示例代码',
       pricing: '模型与价格', pricingText: '部分按量计费模型的标准实付价，每百万 Token 计价。',
-      allPrices: '查看全部价格', pause: '暂停滚动', play: '继续滚动'
+      allPrices: '查看全部价格'
     },
     viewOnGithub: '在 GitHub 上查看',
     viewDocs: '查看文档',

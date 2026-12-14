@@ -47,7 +47,7 @@ func (p uiAccessPolicy) restricted() bool {
 func (s *FrontendServer) allowUIAccess(c *gin.Context, policy uiAccessPolicy) bool {
 	if policy.domainEnabled() {
 		if strings.TrimSpace(policy.Domain) == "" {
-			serveUIUnavailable(c)
+			serveUIUnavailable(c, policy)
 			return false
 		}
 		if !allowUIHost(c, policy) {
@@ -69,7 +69,7 @@ func (s *FrontendServer) allowUIAccess(c *gin.Context, policy uiAccessPolicy) bo
 	preventUIAccessCaching(c.Writer.Header())
 	blocked, err := uiaccess.NormalizeCountryCodes(policy.Blocked)
 	if err != nil || blocked == "" {
-		serveUIUnavailable(c)
+		serveUIUnavailable(c, policy)
 		return false
 	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), uiaccess.CountryLookupTimeout)
@@ -130,23 +130,24 @@ func safeUIReturnPath(request *http.Request) string {
 // shown only after it passed ValidCountryCode, so it is always a two-letter
 // ISO code; it is escaped anyway.
 func serveUICountryNotice(c *gin.Context, policy uiAccessPolicy, unavailable bool, country string) {
-	title := "该地区不在服务范围内"
-	description := "基于不同国家和地区的政策要求及本站运营策略，当前所在地区暂不提供站点访问服务。感谢您的理解与支持。如您的网络环境已发生变化，请点击重试，我们将重新检测当前访问地区。"
+	page := uiNoticePage{
+		Policy: policy, Status: "地区访问受限", Kind: "country",
+		Eyebrow: "服务范围说明", Title: "该地区不在服务范围内",
+		Lead: "基于不同国家和地区的政策要求及本站运营策略，当前所在地区暂不提供站点访问服务。感谢您的理解与支持。如您的网络环境已发生变化，请点击重试，我们将重新检测当前访问地区。",
+	}
 	status := http.StatusForbidden
-	kind, eyebrow, chip, tone := "country", "服务范围说明", "地区访问受限", ""
 	if unavailable {
-		title = "暂时无法确认访问地区"
-		description = "暂时无法完成访问地区检测，请稍后重试。若持续出现此提示，请联系站点管理员检查地区检测服务及可信代理配置。"
+		page.Status, page.Quiet, page.Kind = "检测暂不可用", true, "retry"
+		page.Eyebrow, page.Title = "访问地区检测", "暂时无法确认访问地区"
+		page.Lead = "暂时无法完成访问地区检测，请稍后重试。若持续出现此提示，请联系站点管理员检查地区检测服务及可信代理配置。"
 		status = http.StatusServiceUnavailable
 		c.Header("Retry-After", "5")
-		kind, eyebrow, chip, tone = "retry", "访问地区检测", "检测暂不可用", "is-quiet"
 	}
-	detected := ""
 	if !unavailable && country != "" {
-		detected = `<div class="detected">当前检测地区<strong>` + html.EscapeString(country) + `</strong></div>`
+		page.Content = `<div class="detected">当前检测地区<strong>` + html.EscapeString(country) + `</strong></div>`
 	}
-	body := uiNoticeHeader(policy, chip, tone) + `<div class="notice-body">` + uiNoticeScene(kind) + `<div class="eyebrow">` + eyebrow + `</div><h1 id="notice-title">` + title + `</h1><p class="description">` + description + `</p>` + detected + `<form method="post" action=""><input type="hidden" name="_ui_country_retry" value="1"><button class="primary-action" type="submit">` + uiNoticeRetryIcon + `<span>重试</span></button></form><p class="footnote">重新检测通过后，将自动返回您刚才访问的页面。</p></div>`
+	page.Content += `<div class="actions"><form method="post" action=""><input type="hidden" name="_ui_country_retry" value="1"><button class="primary-action" type="submit">` + uiNoticeRetryIcon + `<span>重试</span></button></form></div><p class="footnote">重新检测通过后，将自动返回您刚才访问的页面。</p>`
 	// This standalone document needs only its branding image and same-origin
 	// retry form. It loads no JavaScript, CSS bundle or external font.
-	serveUINoticeWithPolicy(c, status, body, "default-src 'none'; img-src 'self' https: http: data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+	serveUINoticeWithPolicy(c, status, page, "default-src 'none'; img-src 'self' https: http: data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 }

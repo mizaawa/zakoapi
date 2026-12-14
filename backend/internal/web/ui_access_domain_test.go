@@ -5,6 +5,7 @@ package web
 import (
 	"context"
 	"errors"
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -70,7 +71,7 @@ func TestUIAccessDomainNoticeUsesConfiguredBrandAndProductTheme(t *testing.T) {
 	body := response.Body.String()
 	require.Contains(t, body, `杂鱼 API &lt;Site&gt;`)
 	require.Contains(t, body, `src="/brand/logo.png?name=&#34;safe&#34;"`)
-	for _, token := range []string{"--background:#fffbe8", "--surface:#fffef8", "--primary:#e9b824", "--green:#477b54", "border-radius:28px", "@keyframes card-enter", "@keyframes symbol-float", "color-scheme:light"} {
+	for _, token := range []string{"--background:#fffbe8", "--surface:#fffef8", "--primary:#e9b824", "--green:#477b54", "background-size:44px 44px", "border-radius:5rem", "@keyframes rise", "@keyframes swash", "color-scheme:light"} {
 		require.Contains(t, body, token)
 	}
 	require.NotContains(t, body, "prefers-color-scheme:dark", "the product intentionally uses its light-only Monet theme")
@@ -85,6 +86,70 @@ func TestUIAccessDomainNoticeUsesConfiguredBrandAndProductTheme(t *testing.T) {
 	require.Contains(t, response.Body.String(), `&lt;script&gt;`)
 	require.NotContains(t, response.Body.String(), `<script>`)
 	require.NotContains(t, response.Body.String(), "javascript:")
+}
+
+// The notices follow the home page layout: navigation strip, centered hero
+// with a highlighted heading, and a footer carrying the site name.
+func TestUIAccessNoticesUseHomePageLayout(t *testing.T) {
+	provider := &mockSettingsProvider{settings: map[string]any{
+		"ui_access_domain_enabled": true, "ui_access_domain": "example.com",
+		"ui_country_restriction_enabled": true, "ui_blocked_countries": "CN",
+		"site_name": `杂鱼 <API>`,
+	}}
+	server, router := newUIAccessDomainRouter(t, provider)
+	server.countryResolver = uiCountryResolverFunc(func(context.Context, string, bool) (string, error) { return "CN", nil })
+	for host, title := range map[string]string{"cdn.example.com": "请通过官方合规域名进行站点访问", "example.com": "该地区不在服务范围内"} {
+		body := requestUIAccessDomain(router, "/", host, nil).Body.String()
+		require.Contains(t, body, `<header class="top">`, host)
+		require.Contains(t, body, `<main aria-labelledby="notice-title">`, host)
+		require.Contains(t, body, `<h1 id="notice-title"><span>`+title+`</span></h1>`, host)
+		require.Contains(t, body, `<title>`+title+` · 杂鱼 &lt;API&gt;</title>`, host)
+		require.Contains(t, body, `<footer><span>© 杂鱼 &lt;API&gt;</span>`, host)
+		require.Contains(t, body, `<div class="art" aria-hidden="true"><svg`, host)
+		require.Equal(t, 1, strings.Count(body, `<g id="contour">`), host)
+		require.NotContains(t, body, "杂鱼 <API>", host)
+	}
+}
+
+// A long configured name appears once in full (the header, where CSS truncates
+// it) and is shortened in the document title and footer, so every notice stays
+// within the standalone size budget.
+func TestUIAccessNoticesStaySmallWithLongSiteName(t *testing.T) {
+	long := strings.Repeat("超长站点名称&<>", 20)
+	provider := &mockSettingsProvider{settings: map[string]any{
+		"ui_access_domain_enabled": true, "ui_access_domain": "example.com",
+		"ui_country_restriction_enabled": true, "ui_blocked_countries": "CN",
+		"site_name": long,
+	}}
+	server, router := newUIAccessDomainRouter(t, provider)
+	server.countryResolver = uiCountryResolverFunc(func(context.Context, string, bool) (string, error) { return "CN", nil })
+	short := html.EscapeString(string([]rune(long)[:uiNoticeShortNameRunes-1]) + "…")
+	for _, host := range []string{"cdn.example.com", "example.com"} {
+		response := requestUIAccessDomain(router, "/", host, nil)
+		body := response.Body.String()
+		require.Equal(t, http.StatusForbidden, response.Code, host)
+		require.Equal(t, 1, strings.Count(body, html.EscapeString(long)), host)
+		require.Contains(t, body, `<footer><span>© `+short+`</span>`, host)
+		require.Contains(t, body, ` · `+short+`</title>`, host)
+		// The header copy grows with the configured name like the logo does;
+		// everything else must stay within the standalone budget.
+		require.Less(t, response.Body.Len()-len(html.EscapeString(long)), 12000, host)
+	}
+}
+
+func TestUIUnavailableNoticeKeepsConfiguredBrand(t *testing.T) {
+	provider := &mockSettingsProvider{settings: map[string]any{
+		"ui_access_domain_enabled": true, "ui_access_domain": "",
+		"site_name": "杂鱼 API", "site_logo": "/brand.png",
+	}}
+	_, router := newUIAccessDomainRouter(t, provider)
+	response := requestUIAccessDomain(router, "/", "example.com", nil)
+	require.Equal(t, http.StatusServiceUnavailable, response.Code)
+	body := response.Body.String()
+	require.Contains(t, body, `<span class="brand-name">杂鱼 API</span>`)
+	require.Contains(t, body, `src="/brand.png"`)
+	require.Contains(t, body, `<footer><span>© 杂鱼 API</span>`)
+	require.NotContains(t, body, "Sub2API")
 }
 
 func TestUIAccessDomainBlocksBeforeSPAAndConditionalCache(t *testing.T) {
