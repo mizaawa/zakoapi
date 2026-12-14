@@ -156,6 +156,7 @@ function selectGranularity(value: Granularity) {
   padding-right: 0;
   border-radius: 0;
   background: transparent;
+  border-color: transparent;
   box-shadow: none;
 }
 

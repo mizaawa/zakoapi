@@ -188,7 +188,6 @@ function formatTime(value: string): string {
   padding: 0.75rem 1rem;
   border-radius: 1.125rem;
   background: rgb(236 248 238 / 0.95);
-  box-shadow: inset 0 0 0 1px rgb(121 179 123 / 0.22);
 }
 
 .recharge-summary-scope {

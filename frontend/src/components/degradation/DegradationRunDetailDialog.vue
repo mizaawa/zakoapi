@@ -195,7 +195,6 @@ watch(() => props.runId, (id) => {
   overflow: hidden;
   border-radius: 1.25rem;
   background: #fff;
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.35);
 }
 
 .dg-detail-empty {
@@ -252,7 +251,7 @@ watch(() => props.runId, (id) => {
 }
 
 .dg-detail-status.is-failed { background: #fdf1ec; color: #7f3424; }
-.dg-detail-status.is-running { background: #fff3bd; color: #65460b; }
+.dg-detail-status.is-running { background: #f8f1db; color: #65460b; }
 
 .dg-detail-grid {
   display: grid;

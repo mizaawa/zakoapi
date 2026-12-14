@@ -170,7 +170,7 @@ const uptimeLabel = computed(() => {
   align-items: center;
   padding: 0 0.4375rem;
   border-radius: 999px;
-  background: #fff3bd;
+  background: #f8f1db;
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 1.25rem;

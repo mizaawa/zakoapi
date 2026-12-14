@@ -109,7 +109,7 @@
 .markdown-body code {
   padding: 0.125rem 0.375rem;
   border-radius: 0.375rem;
-  background: #fff3bd;
+  background: #f8f1db;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.8125rem;
   color: #65460b;
@@ -168,7 +168,7 @@
 
 .markdown-body th {
   white-space: nowrap;
-  background: #fff3bd;
+  background: #f8f1db;
   font-weight: 700;
   color: #3f3420;
 }

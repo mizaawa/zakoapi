@@ -514,13 +514,13 @@ const RING_GRADIENTS = [
   { from: '#976800', to: '#f8d65d' },
   { from: '#477b54', to: '#a5cc9f' },
   { from: '#b94e37', to: '#f2b6a6' },
-  { from: '#e9b824', to: '#ffe78a' },
+  { from: '#e9b824', to: '#f1e6c4' },
 ]
 
 const ringAnimated = ref(false)
 const displayPcts = ref<number[]>([])
 
-const ringTrackColor = '#ffe78a'
+const ringTrackColor = '#f1e6c4'
 
 interface RingItem {
   title: string
@@ -929,13 +929,13 @@ onUnmounted(() => {
   100% { background-position: 200% 0; }
 }
 .skeleton {
-  background: linear-gradient(90deg, #ffe78a 25%, #fffef8 50%, #ffe78a 75%);
+  background: linear-gradient(90deg, #f1e6c4 25%, #fffef8 50%, #f1e6c4 75%);
   background-size: 200% 100%;
   animation: shimmer-kv 1.8s ease-in-out infinite;
   border-radius: 8px;
 }
 :global(.dark) .skeleton {
-  background: linear-gradient(90deg, #ffe78a 25%, #fffef8 50%, #ffe78a 75%);
+  background: linear-gradient(90deg, #f1e6c4 25%, #fffef8 50%, #f1e6c4 75%);
   background-size: 200% 100%;
 }
 

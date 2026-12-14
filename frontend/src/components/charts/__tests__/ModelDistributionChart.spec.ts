@@ -92,8 +92,8 @@ describe('ModelDistributionChart', () => {
     const chartData = JSON.parse(wrapper.find('.chart-data').text())
     expect(chartData.labels).toEqual(['model-a', 'model-b'])
     expect(chartData.datasets[0].data).toEqual([1000, 500])
-    expect(chartData.datasets[0].borderColor).toBe('#e9b824')
-    expect(chartData.datasets[0].hoverBorderColor).toBe('#976800')
+    expect(chartData.datasets[0].borderColor).toBe('#fffef8')
+    expect(chartData.datasets[0].hoverBorderColor).toBe('#fffef8')
     expect(chartData.datasets[0].borderWidth).toBe(2)
     expect(chartData.datasets[0].hoverBorderWidth).toBe(3)
 
@@ -191,10 +191,10 @@ describe('ModelDistributionChart', () => {
       'Others',
     ])
     expect(chartData.datasets[0].data).toEqual([12, 8, 0, 10])
-    expect(chartData.datasets[0].backgroundColor[0]).toBe('#3b82f6')
-    expect(chartData.datasets[0].backgroundColor[3]).toBe('#94a3b8')
+    expect(chartData.datasets[0].backgroundColor[0]).toBe('#4f7cac')
+    expect(chartData.datasets[0].backgroundColor[3]).toBe('#bfb293')
     expect(chartData.datasets[0].backgroundColor[3]).not.toBe(chartData.datasets[0].backgroundColor[0])
-    expect(chartData.datasets[0].borderColor).toBe('#e9b824')
+    expect(chartData.datasets[0].borderColor).toBe('#fffef8')
     expect(chartData.datasets[0].borderWidth).toBe(2)
 
     const rows = wrapper.findAll('tbody tr')
@@ -223,7 +223,7 @@ describe('ModelDistributionChart', () => {
     })
 
     const chartData = JSON.parse(wrapper.find('.chart-data').text())
-    expect(chartData.datasets[0].borderColor).toBe('#e9b824')
-    expect(chartData.datasets[0].hoverBorderColor).toBe('#976800')
+    expect(chartData.datasets[0].borderColor).toBe('#fffef8')
+    expect(chartData.datasets[0].hoverBorderColor).toBe('#fffef8')
   })
 })

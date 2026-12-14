@@ -487,7 +487,7 @@ onUnmounted(() => {
   padding: 1.25rem 1.25rem 0;
   border-radius: 1.75rem;
   background: var(--md-sys-color-surface-container);
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
 }
 
 /* Title and tools share the first line; the note runs underneath at any width. */
@@ -535,7 +535,7 @@ onUnmounted(() => {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--lb-honey-ink);
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .countdown-ring {
@@ -569,7 +569,7 @@ onUnmounted(() => {
   border-radius: 999px;
   background: rgb(255 254 248 / 0.8);
   color: var(--lb-honey-ink);
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
   transition: background-color 160ms ease;
 }
 
@@ -836,7 +836,7 @@ onUnmounted(() => {
   padding: 1.25rem;
   border-radius: 1.75rem;
   background: var(--md-sys-color-surface);
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .lb-me-head {
@@ -921,7 +921,7 @@ onUnmounted(() => {
   margin-top: 0.625rem;
   padding: 0.25rem 0.625rem;
   border-radius: 999px;
-  background: #fff3bd;
+  background: #f8f1db;
   font-size: 0.8125rem;
   font-weight: 650;
   color: var(--lb-honey-ink);
@@ -1003,7 +1003,7 @@ onUnmounted(() => {
   padding: 0.5rem;
   border-radius: 1.75rem;
   background: var(--md-sys-color-surface);
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .lb-board-title {
@@ -1045,7 +1045,7 @@ onUnmounted(() => {
 }
 
 .lb-list > .lb-row.is-me {
-  background: #fff3bd;
+  background: #f8f1db;
 }
 
 .lb-list > .lb-row.is-me::before,
@@ -1129,7 +1129,7 @@ onUnmounted(() => {
   text-align: right;
 }
 
-.tint-honey { background: #fff3bd; color: #7e5600; }
+.tint-honey { background: #f8f1db; color: #7e5600; }
 .tint-garden { background: #e4f0df; color: #386344; }
 .tint-coral { background: #fce7df; color: #a44f3b; }
 .tint-slate { background: #e5eff5; color: #456a7a; }
@@ -1286,6 +1286,6 @@ onUnmounted(() => {
 }
 
 .lb-switch:hover:not(:disabled) {
-  background: #fff3bd;
+  background: #f8f1db;
 }
 </style>

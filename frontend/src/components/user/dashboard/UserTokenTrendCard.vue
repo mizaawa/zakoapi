@@ -508,7 +508,7 @@ function formatTokens(value: number): string {
 
 .dash-tt-view:hover,
 .dash-tt-view.is-active {
-  background: #ffe78a;
+  background: #f1e6c4;
   color: #65460b;
 }
 
@@ -562,7 +562,7 @@ function formatTokens(value: number): string {
 }
 
 button.dash-tt-kpi:hover {
-  background: #fff3bd;
+  background: #f8f1db;
 }
 
 .dash-tt-kpi.is-hidden {
@@ -720,7 +720,7 @@ button.dash-tt-kpi:hover {
 .dash-tt-tooltip-date {
   font-size: 0.6875rem;
   font-weight: 700;
-  color: #ffe78a;
+  color: #f1e6c4;
 }
 
 .dash-tt-tooltip-row {
@@ -748,7 +748,7 @@ button.dash-tt-kpi:hover {
   padding-top: 0.3125rem;
   border-top: 1px solid rgb(255 231 138 / 0.25);
   font-size: 0.625rem;
-  color: #ffe78a;
+  color: #f1e6c4;
 }
 
 .dash-tt-empty {
@@ -790,7 +790,7 @@ button.dash-tt-kpi:hover {
 .dash-tt-table thead th {
   position: sticky;
   top: 0;
-  background: #fff3bd;
+  background: #f8f1db;
   font-weight: 600;
   color: var(--md-sys-color-on-surface-variant);
 }

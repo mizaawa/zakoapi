@@ -3,36 +3,32 @@
     <button
       @click="toggleDropdown"
       :disabled="switching"
-      class="menu-trigger flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium transition-colors text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-dark-700"
+      class="menu-trigger locale-trigger"
       :aria-expanded="isOpen"
+      :aria-label="currentLocale?.name"
       :title="currentLocale?.name"
+      data-testid="locale-trigger"
     >
-      <span class="text-base">{{ currentLocale?.flag }}</span>
-      <span class="hidden sm:inline">{{ currentLocale?.code.toUpperCase() }}</span>
-      <Icon
-        name="chevronDown"
-        size="xs"
-        class="select-icon transition-transform duration-200 text-gray-400"
-        :class="{ 'rotate-180': isOpen }"
-      />
+      <Icon name="globe" size="sm" class="locale-trigger-icon" />
+      <span class="locale-trigger-label">{{ shortLabel(currentLocale?.code) }}</span>
     </button>
 
     <transition name="dropdown">
       <div
         v-if="isOpen"
-        class="menu-surface absolute right-0 z-50 mt-1 w-32 overflow-hidden rounded-lg border shadow-lg border-gray-200 bg-white dark:border-dark-700 dark:bg-dark-800"
+        class="menu-surface locale-menu absolute right-0 z-50 mt-2 w-36 overflow-hidden"
       >
         <button
           v-for="locale in availableLocales"
           :key="locale.code"
           :disabled="switching"
           @click="selectLocale(locale.code)"
-          class="menu-option flex w-full items-center gap-2 px-3 py-2 text-sm transition-colors text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-dark-700"
+          class="menu-option locale-option"
           :aria-pressed="locale.code === currentLocaleCode"
         >
-          <span class="text-base">{{ locale.flag }}</span>
+          <span class="locale-option-tag">{{ shortLabel(locale.code) }}</span>
           <span>{{ locale.name }}</span>
-          <Icon v-if="locale.code === currentLocaleCode" name="check" size="sm" class="select-icon ml-auto text-primary-500" />
+          <Icon v-if="locale.code === currentLocaleCode" name="check" size="sm" class="select-icon ml-auto text-primary-600" />
         </button>
       </div>
     </transition>
@@ -53,6 +49,13 @@ const switching = ref(false)
 
 const currentLocaleCode = computed(() => locale.value)
 const currentLocale = computed(() => availableLocales.find((l) => l.code === locale.value))
+
+// Flag emoji render as bare letters on Windows, so the switcher shows a short
+// script label instead.
+function shortLabel(code?: string): string {
+  if (code === 'zh') return '中'
+  return (code ?? '').toUpperCase()
+}
 
 function toggleDropdown() {
   isOpen.value = !isOpen.value
@@ -88,6 +91,81 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.locale-trigger {
+  display: inline-flex;
+  height: 2.25rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.75rem 0 0.625rem;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface-variant);
+  background-color: var(--theme-fill);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.locale-trigger:hover:not(:disabled),
+.locale-trigger[aria-expanded='true'] {
+  background-color: var(--theme-fill-hover);
+  color: var(--md-sys-color-on-surface);
+}
+
+.locale-trigger[aria-expanded='true']:not(:focus-visible) {
+  outline: none;
+}
+
+.locale-trigger-icon {
+  color: #976800;
+}
+
+.locale-trigger-label {
+  min-width: 1.125rem;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
+.locale-menu {
+  padding: 0.3125rem;
+  border-radius: 0.875rem;
+  box-shadow: var(--theme-elevation-3);
+}
+
+.locale-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.625rem;
+  font-size: 0.8125rem;
+  color: var(--md-sys-color-on-surface);
+  transition: background-color 140ms ease;
+}
+
+.locale-option:hover:not(:disabled) {
+  background: #faf3dc;
+}
+
+.locale-option[aria-pressed='true'] {
+  font-weight: 600;
+}
+
+.locale-option-tag {
+  display: inline-flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.4375rem;
+  background: #f6efd8;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #7e5600;
+}
+
 .dropdown-enter-active,
 .dropdown-leave-active {
   transition: all 0.15s ease;

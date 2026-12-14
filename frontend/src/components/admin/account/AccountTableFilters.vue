@@ -218,7 +218,7 @@ const gOpts = computed(() => [
   padding: 0.0625rem 0.5rem;
   border: 1px solid rgb(233 184 36 / 0.45);
   border-radius: 999px;
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
   font-size: 0.6875rem;
   font-weight: 700;

@@ -625,7 +625,6 @@ onBeforeUnmount(() => teardown(false))
   font-weight: 550;
   color: var(--md-sys-color-on-surface-variant);
   background: #faf6e8;
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.32);
   transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
 }
 
@@ -920,12 +919,12 @@ onBeforeUnmount(() => teardown(false))
   font-size: 0.8125rem;
   font-weight: 600;
   color: #7e5600;
-  background: #fff3bd;
+  background: #f8f1db;
   transition: background-color 150ms ease;
 }
 
 .kgp-empty-reset:hover {
-  background: #ffe78a;
+  background: #f1e6c4;
 }
 
 /* ---------- Enter / leave ---------- */

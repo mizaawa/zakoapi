@@ -13,11 +13,12 @@ export function getBillingModeLabel(mode: string | null | undefined, t: (key: st
 
 export function getBillingModeBadgeClass(mode: string | null | undefined): string {
   switch (mode) {
-    case BILLING_MODE_PER_REQUEST: return 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
-    case BILLING_MODE_IMAGE: return 'bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-300'
+    // Muted warm tints that sit on the cream console instead of bright UI blues.
+    case BILLING_MODE_PER_REQUEST: return 'bg-[#f3eefb] text-[#5b4a86]'
+    case BILLING_MODE_IMAGE: return 'bg-[#fbeff0] text-[#8a3c4a]'
     case BILLING_MODE_VIDEO_PER_REQUEST:
-    case BILLING_MODE_VIDEO: return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-    default: return 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
+    case BILLING_MODE_VIDEO: return 'bg-primary-50 text-primary-700'
+    default: return 'bg-[#eef3f8] text-[#2f5577]'
   }
 }
 

@@ -617,7 +617,6 @@ onUnmounted(() => {
   padding: 0.625rem 0.75rem;
   border-radius: 0.875rem;
   background: color-mix(in srgb, var(--md-sys-color-surface) 70%, transparent);
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.3);
 }
 
 .adm-ann-stat dt {
@@ -652,10 +651,9 @@ onUnmounted(() => {
   align-items: center;
   gap: 0.25rem;
   overflow-x: auto;
-  padding: 0.25rem;
+  padding: 0.1875rem;
   border-radius: 999px;
-  background: var(--md-sys-color-surface-container);
-  box-shadow: inset 0 0 0 1px var(--theme-line);
+  background: #f6efd8;
   scrollbar-width: none;
 }
 
@@ -675,15 +673,14 @@ onUnmounted(() => {
 }
 
 .adm-ann-capsule:hover {
-  background: color-mix(in srgb, var(--md-sys-color-surface) 55%, transparent);
+  background: rgb(255 254 248 / 0.7);
   color: var(--md-sys-color-on-surface);
 }
 
 .adm-ann-capsule.is-active {
-  background: var(--md-sys-color-surface);
-  color: #7e5600;
-  font-weight: 700;
-  box-shadow: 0 0 0 1px var(--theme-line-strong);
+  background: var(--md-sys-color-on-surface);
+  color: var(--md-sys-color-surface);
+  font-weight: 600;
 }
 
 .adm-ann-capsule-count {
@@ -695,8 +692,8 @@ onUnmounted(() => {
 }
 
 .adm-ann-capsule.is-active .adm-ann-capsule-count {
-  background: #fff3bd;
-  color: #7e5600;
+  background: rgb(255 254 248 / 0.18);
+  color: var(--md-sys-color-surface);
 }
 .adm-ann-tools {
   display: flex;
@@ -714,8 +711,7 @@ onUnmounted(() => {
   gap: 0.5rem;
   padding: 0 0.75rem;
   border-radius: 0.875rem;
-  background: var(--md-sys-color-surface);
-  box-shadow: inset 0 0 0 1px var(--md-sys-color-outline);
+  background: var(--control-surface);
   color: var(--md-sys-color-on-surface-variant);
 }
 
@@ -819,7 +815,6 @@ onUnmounted(() => {
 
 .adm-ann-badge.is-quiet {
   background: transparent;
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.4);
 }
 
 .adm-ann-card-title {
@@ -895,7 +890,7 @@ onUnmounted(() => {
 }
 
 .adm-ann-action.is-on {
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 
@@ -918,7 +913,7 @@ onUnmounted(() => {
   gap: 0.3125rem;
   padding: 0.1875rem 0.5rem;
   border-radius: 999px;
-  background: #fff3bd;
+  background: #f8f1db;
   font-size: 0.6875rem;
   font-weight: 700;
   color: #7e5600;
@@ -955,7 +950,7 @@ onUnmounted(() => {
 
 .ann-pin-badge.is-global {
   background: #3f3420;
-  color: #fff3bd;
+  color: #f8f1db;
 }
 
 .adm-ann-skeleton {

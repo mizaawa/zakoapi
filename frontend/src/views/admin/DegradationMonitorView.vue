@@ -693,7 +693,7 @@ onBeforeUnmount(() => {
   gap: 0.5rem;
   padding: 0.75rem 1rem;
   border-radius: 1rem;
-  background: #fff3bd;
+  background: #f8f1db;
   font-size: 0.8125rem;
   color: #65460b;
 }
@@ -857,7 +857,7 @@ onBeforeUnmount(() => {
 }
 
 .dgm-badge.is-muted { background: #f1eee4; color: #857a5c; }
-.dgm-badge.is-warn { background: #fff3bd; color: #7e5600; }
+.dgm-badge.is-warn { background: #f8f1db; color: #7e5600; }
 .dgm-badge.is-danger { background: #fdf1ec; color: #a2402c; }
 .dgm-badge.is-primary { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
 

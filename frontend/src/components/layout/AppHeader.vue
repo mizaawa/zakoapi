@@ -62,7 +62,7 @@
         <!-- Balance Display -->
         <div
           v-if="user"
-          class="group relative hidden items-center gap-2 rounded-xl px-3 py-1.5 sm:flex"
+          class="header-balance group relative hidden items-center gap-2 rounded-full px-3 py-1.5 sm:flex"
         >
           <svg
             class="h-4 w-4 text-primary-600 dark:text-primary-400"
@@ -119,7 +119,7 @@
         <div v-if="user" class="header-plain-menu relative" ref="dropdownRef">
           <button
             @click="toggleDropdown"
-            class="menu-trigger flex items-center gap-2 rounded-xl p-1.5 transition-colors"
+            class="menu-trigger header-user-trigger flex items-center gap-2 rounded-full p-1 transition-colors"
             :aria-expanded="dropdownOpen"
             :aria-label="t('common.userMenu')"
           >
@@ -399,12 +399,29 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* Same translucent paper bar as the home navigation: a hairline, no drop. */
+/* Translucent paper bar: no outline, a soft drop lifts it off the canvas. */
 .app-header {
-  border: 1px solid var(--theme-line);
-  border-radius: 1.375rem;
-  background: color-mix(in srgb, var(--md-sys-color-background) 88%, transparent);
-  backdrop-filter: blur(18px);
+  border: 1px solid transparent;
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--md-sys-color-surface) 82%, transparent);
+  box-shadow: var(--theme-elevation-1);
+  backdrop-filter: blur(18px) saturate(1.1);
+}
+
+/* Balance, language and account share one quiet paper-fill pill so the bar
+ * reads as a single calm row. */
+.header-balance {
+  background: var(--theme-fill);
+}
+
+.header-plain-menu > .menu-trigger.header-user-trigger {
+  padding-right: 0.875rem;
+  background: var(--theme-fill);
+}
+
+.header-plain-menu > .menu-trigger.header-user-trigger:hover,
+.header-plain-menu > .menu-trigger.header-user-trigger[aria-expanded='true'] {
+  background: var(--theme-fill-hover);
 }
 
 .user-menu-backdrop {
@@ -414,7 +431,8 @@ onBeforeUnmount(() => {
 }
 
 .header-balance-popover {
-  border-color: var(--theme-line);
+  border-color: transparent;
+  box-shadow: var(--theme-elevation-3);
   background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
 }
@@ -432,13 +450,17 @@ onBeforeUnmount(() => {
 
 .app-header-title::before {
   position: absolute;
-  top: 0.125rem;
-  bottom: 0.125rem;
+  top: 0.25rem;
+  bottom: 0.25rem;
   left: 0;
-  width: 0.25rem;
+  width: 0.1875rem;
   border-radius: 999px;
   background: var(--md-sys-color-primary);
   content: '';
+}
+
+.app-header-title h1 {
+  letter-spacing: -0.02em;
 }
 
 .app-header-description {

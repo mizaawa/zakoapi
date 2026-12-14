@@ -695,7 +695,7 @@ async function bindEmail(): Promise<void> {
   align-items: center;
   justify-content: center;
   border-radius: 0.75rem;
-  background: #fff3bd;
+  background: #f8f1db;
   font-size: 0.875rem;
   font-weight: 800;
   color: #7e5600;

@@ -59,10 +59,10 @@ const props = withDefaults(defineProps<{
 const { t } = useI18n()
 
 const TOKEN_COLORS = {
-  input: '#3b82f6',
-  output: '#10b981',
-  cacheWrite: '#f59e0b',
-  cacheRead: '#06b6d4'
+  input: '#4f7cac',
+  output: '#5c9865',
+  cacheWrite: '#e9b824',
+  cacheRead: '#5aa2b5'
 } as const
 
 const safe = (value: number | null | undefined) => {
@@ -158,7 +158,7 @@ const formatTokens = (value: number) => formatCompactNumber(value)
 }
 
 .key-mix-rate.is-mid {
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 

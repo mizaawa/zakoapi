@@ -73,13 +73,13 @@ const fullTimeLabel = computed(() => formatDateTime(timestamp.value))
   min-width: 0;
   border-radius: 1.25rem;
   background: var(--md-sys-color-surface);
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
   transition: transform 240ms var(--theme-ease-out), box-shadow 240ms var(--theme-ease-out);
 }
 
 .dg-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 0 0 1px var(--theme-line-strong);
+  box-shadow: var(--theme-elevation-2);
 }
 
 .dg-card-button {
@@ -100,7 +100,6 @@ const fullTimeLabel = computed(() => formatDateTime(timestamp.value))
   overflow: hidden;
   border-radius: 1.25rem 1.25rem 0.75rem 0.75rem;
   background: #fff;
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.28);
   aspect-ratio: 4 / 3;
 }
 

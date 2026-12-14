@@ -69,8 +69,8 @@ describe('GroupDistributionChart', () => {
     const chartData = JSON.parse(wrapper.find('.chart-data').text())
     expect(chartData.labels).toEqual(['group-a', 'group-b'])
     expect(chartData.datasets[0].data).toEqual([1200, 600])
-    expect(chartData.datasets[0].borderColor).toBe('#e9b824')
-    expect(chartData.datasets[0].hoverBorderColor).toBe('#976800')
+    expect(chartData.datasets[0].borderColor).toBe('#fffef8')
+    expect(chartData.datasets[0].hoverBorderColor).toBe('#fffef8')
     expect(chartData.datasets[0].borderWidth).toBe(2)
     expect(chartData.datasets[0].hoverBorderWidth).toBe(3)
 

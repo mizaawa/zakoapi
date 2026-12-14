@@ -1192,7 +1192,7 @@ onMounted(async () => {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
   padding: clamp(1rem, 3vw, 1.75rem); border-radius: 1.4rem;
   background: var(--md-sys-color-surface-container);
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
 }
 .purchase-identity { display: flex; align-items: center; min-width: 0; gap: 0.875rem; }
 .purchase-emblem { display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; border-radius: 1rem; background: var(--md-sys-color-surface-container-high); }

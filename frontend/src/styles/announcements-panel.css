@@ -212,7 +212,7 @@
   left: 0.5rem;
   height: 2px;
   border-radius: 2px;
-  background: #3f3420;
+  background: var(--md-sys-color-primary);
 }
 
 /* Equal-width tabs can get tight on small laptops; clip instead of bleeding. */

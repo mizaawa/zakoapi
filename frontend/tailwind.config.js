@@ -8,8 +8,8 @@ export default {
         // 主色调 - 明亮鹅黄色；深色阶用于小号文字和高对比交互态
         primary: {
           50: '#fffbe8',
-          100: '#fff3bd',
-          200: '#ffe78a',
+          100: '#f8f1db',
+          200: '#f1e2ae',
           300: '#f8d65d',
           400: '#f0c43d',
           500: '#e9b824',
@@ -91,7 +91,7 @@ export default {
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
         'gradient-primary': '#e9b824',
-        'gradient-dark': '#fff3bd',
+        'gradient-dark': '#f8f1db',
         'gradient-glass':
           'linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%)',
         'mesh-gradient':

@@ -102,10 +102,10 @@ const strikeStandardCost = computed(() => props.strikeStandardCost)
 
 // Same entity colours as the dashboards' token mix and trend charts.
 const TOKEN_COLORS = {
-  input: '#3b82f6',
-  output: '#10b981',
-  cacheWrite: '#f59e0b',
-  cacheRead: '#06b6d4',
+  input: '#4f7cac',
+  output: '#5c9865',
+  cacheWrite: '#e9b824',
+  cacheRead: '#5aa2b5',
 } as const
 
 const safe = (value: number | null | undefined): number => {
@@ -192,7 +192,7 @@ function formatTokens(value: number): string {
 .is-requests .usage-summary-icon { background: #faf6e8; color: #5b5238; }
 .is-duration .usage-summary-icon { background: #ede9fe; color: #6d28d9; }
 .is-cost .usage-summary-icon { background: #e4f0df; color: #386344; }
-.is-tokens .usage-summary-icon { background: #fff3bd; color: #7e5600; }
+.is-tokens .usage-summary-icon { background: #f8f1db; color: #7e5600; }
 
 .usage-summary-body {
   container-type: inline-size;

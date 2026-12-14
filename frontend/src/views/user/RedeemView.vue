@@ -404,7 +404,7 @@ onMounted(async () => {
   padding: 1.25rem;
   border-radius: 1.5rem;
   background: var(--md-sys-color-surface-container);
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .redeem-wallet-main {
@@ -496,7 +496,7 @@ onMounted(async () => {
   padding: 1.125rem;
   border-radius: 1.5rem;
   background: var(--md-sys-color-surface);
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .redeem-card-head {
@@ -517,7 +517,7 @@ onMounted(async () => {
 }
 
 .redeem-card-icon.is-gift {
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 
@@ -562,7 +562,7 @@ onMounted(async () => {
   padding: 0.375rem 0.375rem 0.375rem 1rem;
   border-radius: 1.125rem;
   background: var(--md-sys-color-surface-container);
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
   transition: background-color 160ms ease, box-shadow 160ms ease;
 }
 
@@ -613,12 +613,12 @@ onMounted(async () => {
   font-size: 0.8125rem;
   font-weight: 600;
   color: #7e5600;
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
   transition: background-color 160ms ease;
 }
 
 .redeem-paste:hover:not(:disabled) {
-  background: #fff3bd;
+  background: #f8f1db;
 }
 
 .redeem-hint {
@@ -749,7 +749,7 @@ onMounted(async () => {
   margin-left: 0.25rem;
   padding: 0 0.5rem;
   border-radius: 0.5rem;
-  background: #fff3bd;
+  background: #f8f1db;
   font-size: 0.75rem;
   font-weight: 600;
   color: #65460b;

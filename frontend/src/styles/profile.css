@@ -37,7 +37,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 0.875rem;
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 
@@ -133,7 +133,7 @@
 }
 
 .profile-state-mark.is-on { background: #e4f0df; color: #386344; }
-.profile-state-mark.is-warn { background: #fff3bd; color: #976800; }
+.profile-state-mark.is-warn { background: #f8f1db; color: #976800; }
 
 .profile-state-title {
   font-size: 0.875rem;
@@ -155,7 +155,7 @@
   gap: 0.25rem;
   padding: 0 0.5rem;
   border-radius: 999px;
-  background: #fff3bd;
+  background: #f8f1db;
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 1.25rem;
@@ -164,7 +164,7 @@
 
 .profile-chip.is-on { background: #e4f0df; color: #386344; }
 .profile-chip.is-off { background: #f3eedd; color: #6b6045; }
-.profile-chip.is-warn { background: #fff3bd; color: #976800; }
+.profile-chip.is-warn { background: #f8f1db; color: #976800; }
 .profile-chip.is-danger { background: #fce7df; color: #a44f3b; }
 
 .profile-link-button {
@@ -180,7 +180,7 @@
 }
 
 .profile-link-button:hover:not(:disabled) {
-  background: #fff3bd;
+  background: #f8f1db;
 }
 
 .profile-link-button:disabled {

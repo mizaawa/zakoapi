@@ -47,8 +47,8 @@ const { t } = useI18n()
   gap: 0.35rem;
   padding: 0.35rem 0.7rem;
   border-radius: 999px;
-  border: 1px solid rgb(215 193 106 / 0.75);
-  background: rgb(255 254 248 / 0.9);
+  border: 1px solid transparent;
+  background: var(--theme-fill);
   color: #65460b;
   font-size: 0.75rem;
   font-weight: 700;
@@ -57,8 +57,7 @@ const { t } = useI18n()
 }
 
 .recharge-prompt-pill:hover {
-  border-color: var(--md-sys-color-primary);
-  background: var(--md-sys-color-surface-container);
+  background: var(--theme-fill-hover);
 }
 
 .recharge-prompt-card {
@@ -68,7 +67,7 @@ const { t } = useI18n()
   gap: 1rem;
   padding: 1.1rem 1.25rem;
   border-radius: 1.25rem;
-  border: 1px solid var(--md-sys-color-outline);
+  border: 1px solid transparent;
   background: var(--md-sys-color-surface);
   box-shadow: var(--theme-elevation-1);
 }

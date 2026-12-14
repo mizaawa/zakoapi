@@ -1038,6 +1038,7 @@ defineExpose({ requestedModelStats, refreshData })
   overflow: visible;
   border-radius: 0;
   background: transparent;
+  border-color: transparent;
   box-shadow: none;
 }
 

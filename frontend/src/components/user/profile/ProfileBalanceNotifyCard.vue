@@ -418,7 +418,7 @@ async function verifySavedEmail(email: string) {
   height: 1.125rem;
   border-radius: 999px;
   background: #fff;
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
   content: '';
   transition: transform 200ms var(--theme-ease-out);
 }
@@ -521,7 +521,7 @@ async function verifySavedEmail(email: string) {
   gap: 0.375rem;
   padding: 0.625rem 0.75rem;
   border-radius: 0.875rem;
-  background: #fff3bd;
+  background: #f8f1db;
   font-size: 0.75rem;
   line-height: 1.125rem;
   color: #65460b;
@@ -546,7 +546,7 @@ async function verifySavedEmail(email: string) {
 }
 
 .notify-email.is-pending {
-  background: #fff3bd;
+  background: #f8f1db;
 }
 
 .notify-email-main {
@@ -588,7 +588,6 @@ async function verifySavedEmail(email: string) {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
   color: #3f3420;
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.55);
   outline: none;
 }
 

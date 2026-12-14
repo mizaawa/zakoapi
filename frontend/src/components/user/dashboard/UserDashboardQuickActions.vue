@@ -118,7 +118,6 @@ onMounted(() => {
 
 .dash-action:hover {
   background: #fff8d8;
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.45);
 }
 
 .dash-action-icon {

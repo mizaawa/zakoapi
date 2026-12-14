@@ -214,18 +214,18 @@ const toggleBreakdown = async (endpoint: string) => {
 }
 
 const chartColors = [
-  '#3b82f6',
-  '#10b981',
-  '#f59e0b',
-  '#ef4444',
-  '#8b5cf6',
-  '#ec4899',
-  '#14b8a6',
-  '#f97316',
-  '#6366f1',
-  '#84cc16',
-  '#06b6d4',
-  '#a855f7'
+  '#4f7cac',
+  '#5c9865',
+  '#e9b824',
+  '#c8644b',
+  '#8a76b4',
+  '#c27a92',
+  '#4d9a8f',
+  '#d9894a',
+  '#6a72a8',
+  '#9aae52',
+  '#5aa2b5',
+  '#9a6fb0'
 ]
 
 const displayEndpointStats = computed(() => {

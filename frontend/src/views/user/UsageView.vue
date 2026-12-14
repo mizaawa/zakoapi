@@ -1169,7 +1169,7 @@ watch(endpointDistributionSource, () => {
   align-items: center;
   justify-content: center;
   border-radius: 0.625rem;
-  background: #fff3bd;
+  background: #f8f1db;
   color: #976800;
 }
 
@@ -1273,6 +1273,7 @@ watch(endpointDistributionSource, () => {
   overflow: visible;
   border-radius: 0;
   background: transparent;
+  border-color: transparent;
   box-shadow: none;
 }
 

@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
 
 .endpoint-item:hover,
 .endpoint-item:focus-within {
-  background: #fff3bd;
+  background: #f8f1db;
 }
 
 .endpoint-head {
@@ -182,7 +182,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   padding: 0 0.375rem;
   border-radius: 0.375rem;
-  background: #fff3bd;
+  background: #f8f1db;
   font-size: 0.625rem;
   font-weight: 650;
   line-height: 1.125rem;

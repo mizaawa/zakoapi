@@ -1005,14 +1005,15 @@ const getRequestTypeLabel = (row: AdminUsageLog): string => {
   return t('usage.unknown')
 }
 
+// Warm, low-saturation tags; only a blocked (cyber) request keeps a red tint.
 const getRequestTypeBadgeClass = (row: AdminUsageLog): string => {
   const requestType = resolveUsageRequestType(row)
-  if (requestType === 'cyber') return 'bg-red-50 text-red-700 ring-red-200 dark:bg-red-900 dark:text-red-200'
-  if (requestType === 'live') return 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-900 dark:text-emerald-200'
-  if (requestType === 'ws_v2') return 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-900 dark:text-violet-200'
-  if (requestType === 'stream') return 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-blue-900 dark:text-blue-200'
-  if (requestType === 'sync') return 'bg-gray-100 text-gray-600 ring-gray-200 dark:bg-gray-700 dark:text-gray-200'
-  return 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-900 dark:text-amber-200'
+  if (requestType === 'cyber') return 'bg-red-50 text-red-700'
+  if (requestType === 'live') return 'bg-accent-50 text-accent-700'
+  if (requestType === 'ws_v2') return 'bg-[#f3eefb] text-[#5b4a86]'
+  if (requestType === 'stream') return 'bg-[#eef4f1] text-[#386344]'
+  if (requestType === 'sync') return 'bg-[#faf6e8] text-[#6b6045]'
+  return 'bg-primary-50 text-primary-700'
 }
 
 const getRequestTypeIcon = (row: AdminUsageLog): 'shield' | 'play' | 'swap' | 'bolt' | 'sync' | 'questionCircle' => {
@@ -1220,7 +1221,7 @@ onBeforeUnmount(() => {
 }
 
 .usage-table-frame :deep(.table-body .sticky-col) {
-  background: color-mix(in srgb, var(--md-sys-color-surface) 78%, var(--md-sys-color-surface-container));
+  background: var(--md-sys-color-surface);
 }
 
 .usage-table-frame :deep(.table-body > tr:not(.data-empty-row):hover),
@@ -1234,6 +1235,7 @@ onBeforeUnmount(() => {
 }
 
 /* ---------- Shared chips ---------- */
+/* Quiet tags in the home page voice: a soft rounded square, no ring. */
 .usage-chip {
   display: inline-flex;
   min-width: 0;
@@ -1241,21 +1243,22 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 0.3125rem;
   padding: 0.1875rem 0.5rem;
-  border-radius: 9999px;
+  border-radius: 0.4375rem;
   font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1rem;
   white-space: nowrap;
 }
 
+.usage-chip.ring-1 { box-shadow: none; }
+
 .usage-group-chip {
-  background: #fff8dc;
+  background: #faf6e8;
   color: #5b5238;
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.45);
 }
 
 .usage-key-chip {
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 
@@ -1340,7 +1343,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   border-radius: 0.5rem;
-  background: #fff3bd;
+  background: #f8f1db;
   color: #976800;
 }
 
@@ -1353,7 +1356,6 @@ onBeforeUnmount(() => {
   justify-content: center;
   border-radius: 0.5rem;
   background: #fff;
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.5);
 }
 
 .usage-model-mark + div {
@@ -1464,7 +1466,7 @@ onBeforeUnmount(() => {
 
 .usage-info-trigger:hover,
 .usage-info-trigger:focus-visible {
-  background: #fff3bd;
+  background: #f8f1db;
   color: #976800;
 }
 

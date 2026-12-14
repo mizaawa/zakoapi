@@ -67,11 +67,11 @@
   flex: none;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.25rem;
-  padding: 0.25rem;
+  padding: 0.1875rem;
   margin: 0 var(--ke-pad) 0.875rem;
-  border-radius: 0.875rem;
-  background: var(--control-surface);
-  border: 1px solid var(--ke-line);
+  border-radius: 999px;
+  background: #f6efd8;
+  border: 1px solid transparent;
 }
 .key-editor-tabs button {
   display: inline-flex;
@@ -81,17 +81,17 @@
   padding: 0.45rem 0.25rem;
   min-height: 2.25rem;
   border: 1px solid transparent;
-  border-radius: 0.625rem;
+  border-radius: 999px;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ke-muted);
+  transition: background-color 160ms ease, color 160ms ease;
 }
-.key-editor-tabs button:hover { background: var(--control-hover); }
+.key-editor-tabs button:hover { background: rgb(255 254 248 / 0.7); color: var(--md-sys-color-on-surface); }
 .key-editor-tabs button[aria-selected='true'] {
-  border-color: var(--ke-line);
-  color: theme('colors.primary.700');
-  background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-highlight), 0 1px 2px rgb(63 52 32 / 0.08);
+  color: var(--md-sys-color-surface);
+  background: var(--md-sys-color-on-surface);
+  font-weight: 600;
 }
 
 .key-editor-panel .modal-body {

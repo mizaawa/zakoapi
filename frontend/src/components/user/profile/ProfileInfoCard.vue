@@ -479,7 +479,7 @@ const sourceHints = computed(() => {
   margin-top: 1.375rem;
   border-radius: 1.125rem;
   background: rgb(255 254 248 / 0.76);
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .profile-hero-stats > div {

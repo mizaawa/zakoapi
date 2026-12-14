@@ -187,7 +187,7 @@ function toggleProvider(provider: ProviderKey) {
   align-items: center;
   justify-content: center;
   border-radius: 0.75rem;
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 

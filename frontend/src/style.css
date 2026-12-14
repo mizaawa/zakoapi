@@ -7,9 +7,9 @@
     color-scheme: light;
     --md-sys-color-background: #fffbe8;
     --md-sys-color-surface: #fffef8;
-    --md-sys-color-surface-container: #fff3bd;
-    --md-sys-color-surface-container-high: #ffe78a;
-    --md-sys-color-outline: #d7c16a;
+    --md-sys-color-surface-container: #f8f1db;
+    --md-sys-color-surface-container-high: #f1e6c4;
+    --md-sys-color-outline: #d9cba0;
     --md-sys-color-on-surface: #3f3420;
     --md-sys-color-on-surface-variant: #6b6045;
     --md-sys-color-primary: #e9b824;
@@ -18,10 +18,10 @@
     --md-sys-color-placeholder: #716443;
     /* Defined on the root so native controls and body-level portals agree. */
     --md-sys-color-on-primary-container: #65460b;
-    --control-surface: var(--md-sys-color-surface);
-    --control-line: rgb(146 116 57 / 0.27);
+    --control-surface: #f9f4e3;
+    --control-line: transparent;
     --control-ink: var(--md-sys-color-on-surface);
-    --control-hover: var(--md-sys-color-surface-container-high);
+    --control-hover: #faf3dc;
     --control-selected: var(--md-sys-color-primary);
     --control-focus: var(--md-sys-color-on-primary-container);
     --control-disabled: theme('colors.gray.100');
@@ -34,15 +34,17 @@
     --scroll-track: transparent;
     --theme-garden: #79b37b;
     --theme-scrim: rgb(53 44 28 / 0.5);
-    /* Flat surface language shared with the home page: hairline rings instead
-     * of drop shadows. Elevation 3 keeps one soft drop for floating menus so
-     * they still separate from the page. */
-    --theme-line: rgb(147 113 30 / 0.21);
-    --theme-line-strong: rgb(130 99 21 / 0.32);
+    /* Flat surface language shared with the home page: panels have no outline
+     * and lift off the canvas with a soft warm shadow. The line tokens are only
+     * for dividers inside a panel. */
+    --theme-line: rgb(147 113 30 / 0.12);
+    --theme-line-strong: rgb(130 99 21 / 0.2);
+    --theme-fill: #f6efd8;
+    --theme-fill-hover: #f1e6c4;
     --theme-highlight: 0 0 0 0 transparent;
-    --theme-elevation-1: 0 0 0 1px var(--theme-line);
-    --theme-elevation-2: 0 0 0 1px var(--theme-line-strong);
-    --theme-elevation-3: 0 0 0 1px var(--theme-line), 0 18px 36px -24px rgb(86 52 6 / 0.28);
+    --theme-elevation-1: 0 1px 2px rgb(86 52 6 / 0.04), 0 10px 30px -18px rgb(86 52 6 / 0.2);
+    --theme-elevation-2: 0 1px 3px rgb(86 52 6 / 0.05), 0 18px 38px -20px rgb(86 52 6 / 0.3);
+    --theme-elevation-3: 0 2px 6px rgb(86 52 6 / 0.06), 0 24px 48px -22px rgb(86 52 6 / 0.36);
     --theme-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
     /* Channel status colours. Operational, degraded and down differ in both hue
@@ -67,9 +69,9 @@
     color-scheme: light;
     --md-sys-color-background: #fffbe8;
     --md-sys-color-surface: #fffef8;
-    --md-sys-color-surface-container: #fff3bd;
-    --md-sys-color-surface-container-high: #ffe78a;
-    --md-sys-color-outline: #d7c16a;
+    --md-sys-color-surface-container: #f8f1db;
+    --md-sys-color-surface-container-high: #f1e6c4;
+    --md-sys-color-outline: #d9cba0;
     --md-sys-color-on-surface: #3f3420;
     --md-sys-color-on-surface-variant: #6b6045;
     --md-sys-color-primary: #e9b824;
@@ -215,14 +217,13 @@
   }
 
   .btn-secondary {
-    background-color: var(--md-sys-color-surface);
+    background-color: var(--theme-fill);
     color: var(--md-sys-color-on-surface);
-    @apply hover:bg-primary-50 dark:hover:bg-dark-700;
-    border: 1px solid var(--theme-line-strong);
+    border: 1px solid transparent;
   }
 
   .btn-secondary:hover:not(:disabled) {
-    border-color: rgb(130 99 21 / 0.5);
+    background-color: var(--theme-fill-hover);
   }
 
   .btn-ghost {
@@ -304,7 +305,7 @@
 
   @media (hover: hover) {
     :is(.input, .control-field):hover:where(:not(:disabled, :focus, [readonly], .menu-trigger, select)) {
-      border-color: rgb(130 99 21 / 0.45);
+      background-color: #f5eed8;
     }
   }
 
@@ -369,8 +370,9 @@
 
   .glass-card {
     background: var(--md-sys-color-surface);
-    @apply rounded-3xl border shadow-none backdrop-blur-none;
-    border-color: var(--theme-line);
+    @apply rounded-3xl border backdrop-blur-none;
+    border-color: transparent;
+    box-shadow: var(--theme-elevation-1);
     @apply transition-colors duration-200;
   }
 
@@ -378,8 +380,8 @@
   .card {
     background: var(--md-sys-color-surface);
     @apply rounded-3xl border;
-    border-color: var(--theme-line);
-    box-shadow: none;
+    border-color: transparent;
+    box-shadow: var(--theme-elevation-1);
     transition:
       background-color 200ms ease,
       box-shadow 260ms var(--theme-ease-out),
@@ -389,7 +391,7 @@
   .card-hover:hover {
     @apply bg-primary-50 dark:bg-dark-800;
     transform: translateY(-2px);
-    border-color: var(--theme-line-strong);
+    box-shadow: var(--theme-elevation-2);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -424,28 +426,29 @@
     @apply px-6 py-4;
   }
 
+  /* Same paper track and ink pill as .segment-group. */
   .distribution-toggle {
     display: inline-flex;
     align-items: center;
     gap: 0.125rem;
     padding: 0.1875rem;
-    border: 1px solid transparent;
-    border-radius: 0.75rem;
-    background: var(--md-sys-color-surface-container);
-  }
+    border: 0;
+    border-radius: 999px;
+    background: #f6efd8;
+    }
 
   .distribution-toggle-button {
-    min-height: 1.875rem;
-    padding: 0.25rem 0.625rem;
-    border-radius: 0.5625rem;
+    min-height: 1.75rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
     font-size: 0.75rem;
-    font-weight: 650;
+    font-weight: 600;
     transition: background-color 160ms ease, color 160ms ease;
   }
 
   .distribution-toggle-active {
-    background: var(--md-sys-color-primary);
-    color: var(--md-sys-color-on-primary);
+    background: var(--md-sys-color-on-surface);
+    color: var(--md-sys-color-surface);
   }
 
   .distribution-toggle-idle {
@@ -453,7 +456,7 @@
   }
 
   .distribution-toggle-idle:hover {
-    background: var(--md-sys-color-surface-container-high);
+    background: rgb(255 254 248 / 0.7);
     color: var(--md-sys-color-on-surface);
   }
 
@@ -501,25 +504,26 @@
   }
 
   /* ============ 分段控件（运营面板等共用） ============ */
+  /* Segmented controls: a quiet paper track; the chosen option is an ink
+   * pill, matching the home page's dark login button. */
   .segment-group {
     display: inline-flex;
     align-items: center;
     gap: 0.125rem;
-    padding: 0.25rem;
+    padding: 0.1875rem;
     border-radius: 999px;
-    background: var(--md-sys-color-surface-container);
-    box-shadow: inset 0 1px 2px rgb(63 52 32 / 0.06);
-  }
+    background: #f6efd8;
+    }
 
   .segment-group > button {
     white-space: nowrap;
   }
 
   .segment-active {
-    background: var(--md-sys-color-surface);
-    color: #7e5600;
-    font-weight: 650;
-    box-shadow: var(--theme-highlight), 0 1px 2px rgb(63 52 32 / 0.08), 0 4px 10px -6px rgb(151 104 0 / 0.45);
+    background: var(--md-sys-color-on-surface);
+    color: var(--md-sys-color-surface);
+    font-weight: 600;
+    box-shadow: none;
   }
 
   .segment-idle {
@@ -528,7 +532,7 @@
 
   .segment-idle:hover {
     color: var(--md-sys-color-on-surface);
-    background: color-mix(in srgb, var(--md-sys-color-surface) 55%, transparent);
+    background: rgb(255 254 248 / 0.7);
   }
 
   .ops-search {
@@ -782,8 +786,9 @@
   /* ============ 表格样式 ============ */
   .table-container {
     @apply overflow-x-auto rounded-3xl border;
-    border-color: var(--theme-line);
+    border-color: transparent;
     background: var(--md-sys-color-surface);
+    box-shadow: var(--theme-elevation-1);
   }
 
   .table {
@@ -985,7 +990,7 @@
     @apply overflow-hidden rounded-4xl shadow-card-hover;
     @apply flex flex-col;
     min-width: 0;
-    box-shadow: 0 0 0 1px var(--theme-line), 0 28px 60px -30px rgb(63 52 32 / 0.42);
+    box-shadow: 0 2px 8px rgb(63 52 32 / 0.06), 0 28px 60px -30px rgb(63 52 32 / 0.42);
   }
 
   .modal-header {
@@ -1151,7 +1156,7 @@
     @apply min-w-[320px] max-w-md;
     background: var(--md-sys-color-surface);
     @apply rounded-3xl border-l-4;
-    box-shadow: 0 0 0 1px var(--theme-line), 0 18px 36px -24px rgb(86 52 6 / 0.3);
+    box-shadow: var(--theme-elevation-3);
     @apply p-4;
     @apply animate-slide-in-right;
   }
@@ -1225,13 +1230,17 @@
   }
 
   .sidebar-link:hover {
-    background: color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent);
+    background: #faf3dc;
+    color: var(--md-sys-color-on-surface);
   }
 
+  /* The active item reads like the home page: dark ink on a pale paper tint,
+   * marked by a short amber bar rather than a bright yellow block. */
   .sidebar-link-active,
   .sidebar-link-active:hover {
-    background: var(--md-sys-color-surface-container-high);
-    color: var(--md-sys-color-on-primary-container);
+    background: #f6ecc8;
+    color: var(--md-sys-color-on-surface);
+    font-weight: 600;
   }
 
   /* Active marker: a short gold-to-garden pill on the leading edge. Drawn
@@ -1244,7 +1253,7 @@
     width: 0.1875rem;
     height: 1.125rem;
     border-radius: 999px;
-    background: linear-gradient(180deg, var(--md-sys-color-primary), var(--theme-garden));
+    background: var(--md-sys-color-primary);
     opacity: 0;
     transform: translateY(-50%) scaleY(0.4);
     transition:
@@ -1259,7 +1268,11 @@
   }
 
   .sidebar-link-active {
-    box-shadow: inset 0 0 0 1px rgb(147 113 30 / 0.18);
+    box-shadow: none;
+  }
+
+  .sidebar-link-active :is(svg, .sidebar-link-icon) {
+    color: #976800;
   }
 
   .sidebar-link:active { opacity: 0.9; }
@@ -1274,7 +1287,7 @@
   .sidebar-section-title {
     @apply mb-2 px-3;
     @apply text-xs font-semibold uppercase tracking-wider;
-    @apply text-gray-400 dark:text-dark-500;
+    color: #8a7442;
   }
 
   /* ============ 页面头部 ============ */
@@ -1343,9 +1356,9 @@
   /* ============ 标签页 ============ */
   .tabs {
     @apply flex gap-1 p-1;
-    @apply rounded-full bg-primary-50 dark:bg-dark-800;
-    box-shadow: inset 0 0 0 1px var(--theme-line);
-  }
+    @apply rounded-full dark:bg-dark-800;
+    background: #f6efd8;
+    }
 
   .tab {
     @apply rounded-full px-4 py-2 text-sm font-medium;
@@ -1355,10 +1368,12 @@
   }
 
   .tab-active {
-    background: var(--md-sys-color-surface);
-    @apply text-gray-900 dark:text-white;
-    box-shadow: 0 0 0 1px var(--theme-line-strong);
+    background: var(--md-sys-color-on-surface);
+    color: var(--md-sys-color-surface);
+    box-shadow: none;
   }
+
+  .tab-active:hover { color: var(--md-sys-color-surface); }
 
   /* ============ 进度条 ============ */
   .progress {
@@ -1500,35 +1515,18 @@
     border-color: transparent !important;
   }
 
+  /* Pale tinted notices keep their fill but drop the hairline, matching the
+   * borderless home surfaces. Strong status borders and dashed drop zones keep
+   * their outline. */
+  :is(.app-shell, body:has(.app-shell)) :is([class*='border-red-50'], [class*='border-red-100'], [class*='border-red-200'], [class*='border-rose-50'], [class*='border-rose-100'], [class*='border-rose-200'], [class*='border-amber-50'], [class*='border-amber-100'], [class*='border-amber-200'], [class*='border-yellow-50'], [class*='border-yellow-100'], [class*='border-yellow-200'], [class*='border-orange-50'], [class*='border-orange-100'], [class*='border-orange-200'], [class*='border-green-50'], [class*='border-green-100'], [class*='border-green-200'], [class*='border-emerald-50'], [class*='border-emerald-100'], [class*='border-emerald-200'], [class*='border-blue-50'], [class*='border-blue-100'], [class*='border-blue-200'], [class*='border-sky-50'], [class*='border-sky-100'], [class*='border-sky-200'], [class*='border-indigo-50'], [class*='border-indigo-100'], [class*='border-indigo-200'], [class*='border-violet-50'], [class*='border-violet-100'], [class*='border-violet-200'], [class*='border-purple-50'], [class*='border-purple-100'], [class*='border-purple-200'], [class*='border-fuchsia-50'], [class*='border-fuchsia-100'], [class*='border-fuchsia-200'], [class*='border-pink-50'], [class*='border-pink-100'], [class*='border-pink-200'], [class*='border-lime-50'], [class*='border-lime-100'], [class*='border-lime-200'], [class*='border-teal-50'], [class*='border-teal-100'], [class*='border-teal-200'], [class*='border-cyan-50'], [class*='border-cyan-100'], [class*='border-cyan-200'], [class*='border-slate-50'], [class*='border-slate-100'], [class*='border-slate-200']):not(.border-dashed) {
+    border-color: transparent !important;
+  }
+
   .app-shell .divide-y > :not([hidden]) ~ :not([hidden]),
   body:has(.app-shell) .divide-y > :not([hidden]) ~ :not([hidden]) {
     border-color: transparent !important;
   }
 
-  .dashboard-layout .app-header,
-  .dashboard-layout .app-header-actions,
-  .dashboard-layout .version-pill,
-  .dashboard-layout .version-popover,
-  .dashboard-layout .header-balance-popover,
-  .dashboard-layout .card,
-  .dashboard-layout .stat-card,
-  .dashboard-layout .table-container,
-  .dashboard-layout .glass-card,
-  .dashboard-layout .card-glass,
-  .dashboard-layout .distribution-toggle,
-  .dashboard-layout .date-picker-trigger,
-  .dashboard-layout .date-picker-input,
-  .dashboard-layout .select-trigger,
-  .dashboard-layout .date-picker-dropdown,
-  body:has(.dashboard-layout) .select-dropdown-portal,
-  body:has(.dashboard-layout) .select-dropdown-portal .select-search,
-  .dashboard-layout .date-picker-divider {
-    border-color: transparent !important;
-  }
-
-  .dashboard-layout .app-header {
-    box-shadow: 0 0.625rem 1.75rem rgb(63 52 32 / 0.08) !important;
-  }
 }
 
 /* Placeholder text is functional guidance, so keep it readable across every

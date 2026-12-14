@@ -304,7 +304,7 @@ onBeforeUnmount(() => {
   padding: 1.25rem;
   border-radius: 1.75rem;
   background: #fffbe8;
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .dg-hero-glyph {
@@ -358,7 +358,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgb(255 254 248 / 0.9);
   color: #7e5600;
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .dg-refresh:hover:not(:disabled) { background: #fffef8; }
@@ -383,7 +383,7 @@ onBeforeUnmount(() => {
   background: var(--md-sys-color-surface);
   color: var(--dg-ink-soft);
   text-align: center;
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .dg-state.is-error { color: #7f3424; }
@@ -450,7 +450,7 @@ onBeforeUnmount(() => {
   padding: 1rem;
   border-radius: 1.5rem;
   background: color-mix(in srgb, var(--md-sys-color-surface) 70%, var(--md-sys-color-surface-container));
-  box-shadow: 0 0 0 1px var(--theme-line), inset 3px 0 0 rgb(var(--dg-accent) / 0.55);
+  box-shadow: var(--theme-elevation-1), inset 3px 0 0 rgb(var(--dg-accent) / 0.55);
 }
 
 .dg-monitor-head {
@@ -494,7 +494,6 @@ onBeforeUnmount(() => {
   font-size: 0.6875rem;
   font-weight: 600;
   color: var(--dg-ink);
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.35);
   overflow-wrap: anywhere;
 }
 
@@ -544,7 +543,7 @@ onBeforeUnmount(() => {
   font-size: 0.75rem;
   font-weight: 650;
   color: #7e5600;
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
   transition: background-color 160ms ease;
 }
 

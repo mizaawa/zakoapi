@@ -114,7 +114,7 @@ const lockHeight = (el: Element) => {
 .toast-card {
   --toast-accent: #e9b824;
   --toast-ink: #7e5600;
-  --toast-wash: #fff3bd;
+  --toast-wash: #f8f1db;
   position: relative;
   display: flex;
   width: min(24rem, 100%);
@@ -155,7 +155,7 @@ const lockHeight = (el: Element) => {
 .toast-tone-info {
   --toast-accent: #e9b824;
   --toast-ink: #7e5600;
-  --toast-wash: #fff3bd;
+  --toast-wash: #f8f1db;
 }
 
 .toast-icon {

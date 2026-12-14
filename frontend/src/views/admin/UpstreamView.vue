@@ -309,12 +309,12 @@ onUnmounted(() => {
 <style scoped>
 .upstream-metric { display: flex; align-items: flex-start; gap: 0.875rem; min-width: 0; padding: 1rem 1.125rem; }
 .upstream-metric-icon { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 1rem; }
-.tone-honey { background: #fff3bd; color: #7e5600; }
+.tone-honey { background: #f8f1db; color: #7e5600; }
 .tone-garden { background: #e4f0df; color: #386344; }
 .tone-sky { background: #e0f0fb; color: #1f5f8b; }
 .tone-rose { background: #fbe6e1; color: #9a3b2b; }
 .upstream-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem; }
-.upstream-empty-icon { display: flex; align-items: center; justify-content: center; width: 4.5rem; height: 4.5rem; margin-bottom: 1rem; border-radius: 1.5rem; background: #fff3bd; color: #976800; }
+.upstream-empty-icon { display: flex; align-items: center; justify-content: center; width: 4.5rem; height: 4.5rem; margin-bottom: 1rem; border-radius: 1.5rem; background: #f8f1db; color: #976800; }
 .provider-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
 .provider-card:hover { border-color: var(--theme-line-strong); }
 .provider-card-offline { background: #fffaf8; }

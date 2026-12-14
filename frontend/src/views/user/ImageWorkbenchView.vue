@@ -911,7 +911,7 @@ h2 {
   overflow-y: auto;
   padding: 22px;
   background: var(--md-sys-color-surface);
-  border: 1px solid var(--md-sys-color-outline);
+  border: 1px solid transparent;
   border-radius: 1.5rem;
   font-size: 14px;
   line-height: 1.9;
@@ -1065,7 +1065,7 @@ fieldset {
   color: var(--md-sys-color-on-surface-variant);
 }
 .custom-toggle {
-  border: 1px solid var(--md-sys-color-outline);
+  border: 1px solid transparent;
   border-radius: 1rem;
   min-height: 32px;
   padding: 0 13px;
@@ -1082,7 +1082,7 @@ fieldset {
   height: 32px;
   min-width: 0;
   text-align: center;
-  border: 1px solid var(--md-sys-color-outline);
+  border: 1px solid transparent;
   background: var(--md-sys-color-surface);
   border-radius: 1rem;
   color: var(--md-sys-color-on-surface);

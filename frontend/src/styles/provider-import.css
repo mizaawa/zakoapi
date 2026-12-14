@@ -247,7 +247,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0.5rem;
-  border: 1px solid rgb(215 193 106 / 0.5);
+  border: 1px solid transparent;
   border-radius: 1.25rem;
   background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
@@ -341,7 +341,7 @@
 
 .provider-picker-badge.tone-honey {
   border-color: rgb(233 184 36 / 0.35);
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 
@@ -400,7 +400,7 @@
 
 .provider-picker-option.is-action.is-active {
   border-color: var(--md-sys-color-primary);
-  background: #fff3bd;
+  background: #f8f1db;
 }
 
 .provider-picker-empty {
@@ -530,7 +530,7 @@
   gap: 0.75rem;
   padding: 0.875rem 1rem;
   border-radius: 1.125rem;
-  background: linear-gradient(135deg, #fffbe8, #fff3bd);
+  background: linear-gradient(135deg, #fffbe8, #f8f1db);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), inset 0 0 0 1px rgb(233 184 36 / 0.25);
   color: var(--md-sys-color-on-surface-variant);
   font-size: 0.75rem;

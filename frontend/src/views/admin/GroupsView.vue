@@ -7132,8 +7132,7 @@ onUnmounted(() => {
 .groups-platform-chip.is-active {
   font-weight: 650;
   color: color-mix(in srgb, var(--chip-accent) 68%, #3f3420);
-  background: color-mix(in srgb, var(--chip-accent) 18%, var(--md-sys-color-surface));
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--chip-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--chip-accent) 20%, var(--md-sys-color-surface));
 }
 
 /* ---------- Table cells ---------- */
@@ -7222,7 +7221,7 @@ onUnmounted(() => {
 }
 
 .groups-chip-exclusive {
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 
@@ -7359,7 +7358,7 @@ onUnmounted(() => {
 }
 
 .groups-action-primary:not(:disabled):hover {
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 

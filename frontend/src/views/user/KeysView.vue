@@ -1764,7 +1764,7 @@ onUnmounted(() => {
   justify-content: center;
   margin-bottom: 0.25rem;
   border-radius: 999px;
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 

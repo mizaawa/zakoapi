@@ -1110,7 +1110,7 @@ onBeforeUnmount(() => {
   left: 0.75rem;
   margin: 0;
   padding: 0.625rem;
-  border: 1px solid var(--theme-line);
+  border: 1px solid transparent;
   border-radius: 1.25rem;
   background: var(--md-sys-color-background);
 }
@@ -1122,7 +1122,7 @@ onBeforeUnmount(() => {
   bottom: 0.75rem;
   left: 0.75rem;
   padding: 0.375rem;
-  border: 1px solid var(--theme-line);
+  border: 1px solid transparent;
   border-radius: 1.25rem;
   background: var(--md-sys-color-background);
 }
@@ -1133,17 +1133,17 @@ onBeforeUnmount(() => {
 }
 
 .admin-panel-toggle:not(.sidebar-link-active):not(:hover) {
-  background: var(--md-sys-color-surface);
-  box-shadow: inset 0 0 0 1px var(--theme-line);
+  background: var(--theme-fill);
 }
 
-/* Menu groups read as paper cards with a hairline, like home page panels. */
+/* Menu groups read as paper cards lifted by a soft shadow, like home panels. */
 .admin-panel-section,
 .personal-panel-section {
   padding: 0.55rem;
-  border: 1px solid var(--theme-line);
+  border: 1px solid transparent;
   border-radius: 1.25rem;
   background: var(--md-sys-color-surface);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .sidebar-submenu { border: 0; }
@@ -1155,8 +1155,9 @@ onBeforeUnmount(() => {
 .sidebar-logo {
   flex: 0 0 2.25rem;
   min-width: 2.25rem;
-  border: 1px solid var(--theme-line);
+  border: 1px solid transparent;
   background: var(--md-sys-color-surface);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .sidebar-header-collapsed {
@@ -1201,16 +1202,16 @@ onBeforeUnmount(() => {
 
 .sidebar-header :deep(.version-pill) {
   border-color: transparent;
-  background: color-mix(in srgb, var(--md-sys-color-surface) 64%, var(--md-sys-color-primary));
-  color: color-mix(in srgb, var(--md-sys-color-primary) 72%, var(--md-sys-color-on-surface));
+  background: var(--theme-fill);
+  color: #7e5600;
 }
 
 .sidebar-header :deep(.version-pill:hover) {
-  background: color-mix(in srgb, var(--md-sys-color-surface) 50%, var(--md-sys-color-primary));
+  background: var(--theme-fill-hover);
 }
 
 .sidebar-header :deep(.version-popover) {
-  border-color: var(--theme-line);
+  border-color: transparent;
   box-shadow: var(--theme-elevation-3);
 }
 

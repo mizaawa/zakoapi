@@ -252,7 +252,7 @@ onMounted(() => {
   gap: 1.25rem;
   padding: 1.5rem;
   border-radius: 1.5rem;
-  border: 1px solid var(--md-sys-color-outline);
+  border: 1px solid transparent;
   background: var(--md-sys-color-surface-container);
 }
 
@@ -292,7 +292,7 @@ onMounted(() => {
   gap: 0.2rem;
   padding: 0.9rem 1.1rem;
   border-radius: 1.1rem;
-  border: 1px solid rgb(215 193 106 / 0.7);
+  border: 1px solid transparent;
   background: rgb(255 254 248 / 0.86);
 }
 
@@ -320,7 +320,7 @@ onMounted(() => {
   gap: 0.75rem;
   padding: 1rem 1.1rem;
   border-radius: 1.1rem;
-  border: 1px solid var(--md-sys-color-outline);
+  border: 1px solid transparent;
   background: var(--md-sys-color-surface-container);
 }
 
@@ -401,7 +401,7 @@ onMounted(() => {
   flex-direction: column;
   overflow: hidden;
   border-radius: 1.25rem;
-  border: 1px solid var(--md-sys-color-outline);
+  border: 1px solid transparent;
   background: var(--md-sys-color-surface);
 }
 
@@ -461,7 +461,7 @@ a.recharge-row-link:focus-visible {
   justify-content: center;
   overflow: hidden;
   border-radius: 0.85rem;
-  border: 1px solid rgb(215 193 106 / 0.6);
+  border: 1px solid transparent;
   background: var(--md-sys-color-surface-container);
 }
 
@@ -542,7 +542,8 @@ a.recharge-row-link:focus-visible .recharge-channel-action {
   gap: 0.75rem;
   padding: 3rem 1.5rem;
   border-radius: 1.15rem;
-  border: 1px dashed var(--md-sys-color-outline);
+  border: 1px solid transparent;
+  box-shadow: var(--theme-elevation-1);
   background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface-variant);
   text-align: center;

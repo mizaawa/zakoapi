@@ -145,7 +145,7 @@
       type="button"
       class="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded transition-colors disabled:cursor-not-allowed disabled:opacity-50"
       :class="isCard
-        ? 'col-start-2 row-start-1 rounded-lg text-[#8a7d5b] hover:bg-[#fff3bd] hover:text-[#7e5600]'
+        ? 'col-start-2 row-start-1 rounded-lg text-[#8a7d5b] hover:bg-[#f8f1db] hover:text-[#7e5600]'
         : 'text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/30'"
       :disabled="probing"
       :aria-label="t('admin.accounts.upstreamBilling.manualProbe')"

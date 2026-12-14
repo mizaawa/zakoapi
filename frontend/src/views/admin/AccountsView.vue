@@ -3058,7 +3058,7 @@ onUnmounted(() => {
 }
 
 .account-card-action:hover {
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 

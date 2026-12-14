@@ -246,7 +246,7 @@ onBeforeUnmount(restoreBodyOverflow)
   align-items: center;
   padding: 0 0.5rem;
   border-radius: 999px;
-  background: #fff3bd;
+  background: #f8f1db;
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 1.375rem;
@@ -273,13 +273,12 @@ onBeforeUnmount(restoreBodyOverflow)
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 1.375rem;
-  color: #fff3bd;
+  color: #f8f1db;
 }
 
 .announcement-pin.is-board {
   background: #faf3dc;
   color: #6b6045;
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.45);
 }
 
 .announcement-title {

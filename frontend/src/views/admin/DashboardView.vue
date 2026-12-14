@@ -486,10 +486,10 @@ const statsUpdatedTime = computed(() => {
 
 // Entity colours match TokenUsageTrend so input/output/cache read the same on the page.
 const TOKEN_MIX_COLORS = {
-  input: '#3b82f6',
-  output: '#10b981',
-  cacheWrite: '#f59e0b',
-  cacheRead: '#06b6d4'
+  input: '#4f7cac',
+  output: '#5c9865',
+  cacheWrite: '#e9b824',
+  cacheRead: '#5aa2b5'
 } as const
 
 const tokenMix = computed(() => {
@@ -692,18 +692,18 @@ const lineOptions = computed(() => ({
 }))
 
 const USER_TREND_COLORS = [
-  '#3b82f6',
-  '#10b981',
-  '#f59e0b',
-  '#ef4444',
-  '#8b5cf6',
-  '#ec4899',
-  '#14b8a6',
-  '#f97316',
-  '#6366f1',
-  '#84cc16',
-  '#06b6d4',
-  '#a855f7'
+  '#4f7cac',
+  '#5c9865',
+  '#e9b824',
+  '#c8644b',
+  '#8a76b4',
+  '#c27a92',
+  '#4d9a8f',
+  '#d9894a',
+  '#6a72a8',
+  '#9aae52',
+  '#5aa2b5',
+  '#9a6fb0'
 ]
 
 const hiddenTrendUsers = ref(new Set<number>())
@@ -1043,7 +1043,7 @@ onMounted(() => {
 }
 
 .ov-updated.is-stale {
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 
@@ -1060,7 +1060,7 @@ onMounted(() => {
 }
 
 .ov-icon-button:hover:not(:disabled) {
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 
@@ -1273,9 +1273,7 @@ onMounted(() => {
   padding: 0.75rem 0.875rem;
   border-radius: 1rem;
   box-shadow: none;
-  background: #fffbe8;
-  outline: 1px solid rgb(215 193 106 / 0.28);
-  outline-offset: -1px;
+  background: #fbf6e6;
 }
 
 .ov-kpi dt {
@@ -1439,7 +1437,7 @@ button.ov-resource:hover .ov-resource-chevron {
   font-weight: 600;
 }
 
-.ov-flag.is-warning { background: #fff3bd; color: #7e5600; }
+.ov-flag.is-warning { background: #f8f1db; color: #7e5600; }
 .ov-flag.is-serious { background: #ffedd5; color: #b34a0d; }
 .ov-flag.is-critical { background: #fde8e8; color: #b02a20; }
 .ov-flag.is-good { background: #e4f0df; color: #386344; }
@@ -1463,7 +1461,7 @@ button.ov-resource:hover .ov-resource-chevron {
 }
 
 .ov-shortcut:hover {
-  background: #fff3bd;
+  background: #f8f1db;
 }
 
 .ov-shortcut-icon {
@@ -1484,7 +1482,7 @@ button.ov-resource:hover .ov-resource-chevron {
 }
 
 .ov-shortcut-icon.is-notice {
-  background: #fff3bd;
+  background: #f8f1db;
   color: #8a5600;
 }
 
@@ -1657,7 +1655,6 @@ button.ov-resource:hover .ov-resource-chevron {
   background: #fef2f2;
   font-size: 0.875rem;
   color: #b02a20;
-  box-shadow: inset 0 0 0 1px rgb(199 53 69 / 0.14);
 }
 
 .ov-alert p {

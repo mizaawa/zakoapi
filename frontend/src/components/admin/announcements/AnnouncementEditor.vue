@@ -564,8 +564,7 @@ function handleClose() {
 }
 
 .ann-category-option.is-active {
-  background: #fff3bd;
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.7);
+  background: #f8f1db;
 }
 
 .ann-category-option-icon {
@@ -649,9 +648,8 @@ function handleClose() {
 }
 
 .ann-editor-tab.is-active {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-  box-shadow: var(--theme-highlight), 0 2px 8px -4px rgb(151 104 0 / 0.4);
+  background: var(--md-sys-color-on-surface);
+  color: var(--md-sys-color-surface);
 }
 
 .ann-editor-tab-hint {
@@ -704,8 +702,7 @@ function handleClose() {
   overflow-y: auto;
   padding: 1rem 1.125rem;
   border-radius: 0.875rem;
-  background: var(--md-sys-color-surface);
-  box-shadow: inset 0 0 0 1px var(--md-sys-color-outline);
+  background: var(--control-surface);
 }
 
 .ann-preview-empty {
@@ -724,7 +721,6 @@ function handleClose() {
   padding: 0.875rem;
   border-radius: 1.125rem;
   background: #fffbe8;
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.28);
 }
 
 .ann-side-card.is-tip {
@@ -764,12 +760,10 @@ function handleClose() {
 }
 
 .ann-pin-toggle:hover {
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.5);
 }
 
 .ann-pin-toggle.is-active {
-  background: #fff3bd;
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.7);
+  background: #f8f1db;
 }
 
 .ann-pin-toggle-icon {
@@ -786,7 +780,7 @@ function handleClose() {
 
 .ann-pin-toggle.is-active .ann-pin-toggle-icon {
   background: #3f3420;
-  color: #fff3bd;
+  color: #f8f1db;
 }
 
 .ann-pin-toggle-copy {

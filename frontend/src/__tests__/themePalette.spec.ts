@@ -60,11 +60,12 @@ describe('light-only Monet palette', () => {
 
   it('keeps menu paper distinct from input surfaces and keeps keyboard focus visible', () => {
     expect(root).toContain('--select-surface: var(--md-sys-color-surface)')
-    // Flat style: inputs share the paper but carry a visible hairline, while
-    // menus float on the elevation ring and drop.
-    expect(root).toContain('--control-surface: var(--md-sys-color-surface)')
-    expect(root).toMatch(/--control-line: rgb\(146 116 57 \/ 0\.27\)/)
-    expect(root).toMatch(/--theme-elevation-3: 0 0 0 1px var\(--theme-line\), 0 18px/)
+    // Borderless style: inputs are a tinted field with no outline, while
+    // menus float on paper with a soft drop.
+    expect(getVariable(root, '--control-surface')).not.toBe(getVariable(root, '--md-sys-color-surface'))
+    expect(root).toContain('--control-line: transparent')
+    expect(root).toMatch(/--theme-elevation-3: 0 2px 6px [^;]+, 0 24px 48px/)
+    expect(contrastRatio(getVariable(root, '--md-sys-color-placeholder'), getVariable(root, '--control-surface'))).toBeGreaterThanOrEqual(4.5)
     for (const surface of ['surface', 'surface-container', 'surface-container-high', 'primary']) {
       const fill = getVariable(root, `--md-sys-color-${surface}`)
       expect(contrastRatio(getVariable(root, '--md-sys-color-on-surface'), fill)).toBeGreaterThanOrEqual(4.5)
@@ -77,7 +78,7 @@ describe('light-only Monet palette', () => {
     expect(getBlock('.key-action-use', keyCard)).toContain('color: #386344')
     expect(contrastRatio('#386344', '#f2f8ef')).toBeGreaterThanOrEqual(4.5)
     for (const [tone, fill, ink] of [
-      ['use', '#e4f0df', '#284331'], ['neutral', '#fff3bd', '#7e5600'],
+      ['use', '#e4f0df', '#284331'], ['neutral', '#f8f1db', '#7e5600'],
       ['warning', '#fef3c7', '#92400e'], ['success', '#e4f0df', '#2e5038'], ['danger', '#fee2e2', '#b91c1c']
     ]) {
       const hover = getBlock(`.key-action-${tone}:hover`, keyCard)

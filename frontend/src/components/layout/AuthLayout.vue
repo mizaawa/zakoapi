@@ -101,7 +101,7 @@ onMounted(() => {
 
 .auth-card {
   position: relative;
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
 }
 
 /* Thin gold accent along the top edge of the card. */

@@ -185,10 +185,10 @@ const balanceToneClass = computed(() => {
 
 // Entity colours match TokenUsageTrend so input/output/cache read the same across the page.
 const TOKEN_MIX_COLORS = {
-  input: '#3b82f6',
-  output: '#10b981',
-  cacheWrite: '#f59e0b',
-  cacheRead: '#06b6d4'
+  input: '#4f7cac',
+  output: '#5c9865',
+  cacheWrite: '#e9b824',
+  cacheRead: '#5aa2b5'
 } as const
 
 const tokenMix = computed(() => {

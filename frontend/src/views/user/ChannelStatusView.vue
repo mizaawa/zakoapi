@@ -348,7 +348,7 @@ onBeforeUnmount(() => {
 .is-loading .cs-summary-glyph,
 .is-empty .cs-summary-glyph,
 .is-unknown .cs-summary-glyph {
-  background: #fff3bd;
+  background: #f8f1db;
   color: #976800;
 }
 
@@ -399,7 +399,7 @@ onBeforeUnmount(() => {
   background: rgb(255 254 248 / 0.85);
   font-size: 0.8125rem;
   color: var(--cs-ink-soft);
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .cs-count strong {
@@ -447,7 +447,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgb(255 254 248 / 0.85);
   color: #7e5600;
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
   transition: background-color 160ms ease;
 }
 

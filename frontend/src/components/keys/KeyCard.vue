@@ -469,20 +469,17 @@ const actions = computed<CardActionButton[]>(() => {
   padding: 0.625rem 0.75rem;
   border-radius: 0.875rem;
   color: #7e5600;
-  background: #fffbe8;
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.55);
+  background: var(--theme-fill);
   transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
 }
 
 .key-secret:hover {
-  background: #fff3bd;
-  box-shadow: inset 0 0 0 1px rgb(201 154 18 / 0.6);
+  background: var(--theme-fill-hover);
 }
 
 .key-secret.is-copied {
   color: #2e5038;
   background: #e4f0df;
-  box-shadow: inset 0 0 0 1px rgb(92 152 101 / 0.45);
 }
 
 .key-secret-text {
@@ -520,7 +517,7 @@ const actions = computed<CardActionButton[]>(() => {
 }
 
 .key-card-group:hover {
-  background: #fff3bd;
+  background: #f8f1db;
 }
 
 .key-card-group-empty {
@@ -705,7 +702,7 @@ const actions = computed<CardActionButton[]>(() => {
 }
 
 .key-limit-reset-button:hover {
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 
@@ -857,7 +854,7 @@ const actions = computed<CardActionButton[]>(() => {
 }
 
 .key-action-neutral:hover {
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 

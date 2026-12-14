@@ -103,9 +103,9 @@ function handleInput(event: Event) {
 }
 
 .markdown-editor-tab {
-  border-radius: 0.6rem;
-  border: 1px solid var(--md-sys-color-outline);
-  background: var(--md-sys-color-surface);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
   padding: 0.25rem 0.7rem;
   font-size: 0.75rem;
   font-weight: 600;
@@ -119,9 +119,9 @@ function handleInput(event: Event) {
 }
 
 .markdown-editor-tab.is-active {
-  border-color: var(--md-sys-color-primary);
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  border-color: transparent;
+  background: var(--md-sys-color-on-surface);
+  color: var(--md-sys-color-surface);
 }
 
 .markdown-editor-hint {
@@ -141,8 +141,8 @@ function handleInput(event: Event) {
 .markdown-editor-preview {
   min-height: 6rem;
   border-radius: 0.75rem;
-  border: 1px solid var(--md-sys-color-outline);
-  background: var(--md-sys-color-surface);
+  border: 1px solid transparent;
+  background: var(--control-surface);
   padding: 0.75rem 1rem;
 }
 

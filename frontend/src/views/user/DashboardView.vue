@@ -302,7 +302,6 @@ onBeforeUnmount(abortRequests)
   background: #fef2f2;
   font-size: 0.8125rem;
   color: #b02a20;
-  box-shadow: inset 0 0 0 1px rgb(199 53 69 / 0.14);
 }
 
 .dash-alert-retry {

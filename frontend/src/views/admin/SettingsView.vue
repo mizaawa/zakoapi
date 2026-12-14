@@ -12495,7 +12495,7 @@ watch(
 }
 
 .access-policy.is-on .access-policy-icon {
-  background: #fff3bd;
+  background: #f8f1db;
   color: #7e5600;
 }
 
@@ -12563,7 +12563,6 @@ watch(
   padding: 1rem 1.125rem;
   border-radius: 1.25rem;
   background: #f2f8ef;
-  box-shadow: inset 0 0 0 1px rgb(121 179 123 / 0.28);
 }
 
 .access-check-facts {
@@ -12619,10 +12618,12 @@ watch(
   top: 4.75rem;
   z-index: 20;
   margin: 0 -0.25rem 0.25rem;
-  padding: 0.375rem;
+  padding: 0 0.5rem;
   border-radius: 1.25rem;
-  background: var(--md-sys-color-surface);
-  box-shadow: 0 0 0 1px var(--theme-line);
+  background: color-mix(in srgb, var(--md-sys-color-surface) 92%, transparent);
+  box-shadow: var(--theme-elevation-1);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .settings-tabs-scroll {
@@ -12655,43 +12656,55 @@ watch(
 .settings-tabs {
   display: flex;
   min-width: max-content;
-  align-items: center;
-  gap: 0.25rem;
+  align-items: stretch;
+  gap: 0.125rem;
 }
 
 .settings-tab {
   position: relative;
   display: inline-flex;
-  height: 2.5rem;
+  height: 3rem;
   flex-shrink: 0;
   align-items: center;
-  gap: 0.4375rem;
-  padding: 0 0.875rem 0 0.5rem;
+  gap: 0.5rem;
+  padding: 0 0.875rem;
   border: 0;
-  border-radius: 0.875rem;
+  border-radius: 0;
   background: transparent;
   scroll-snap-align: start;
   white-space: nowrap;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
   color: var(--md-sys-color-on-surface-variant);
   outline: none;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 200ms ease, transform 160ms ease;
+  transition: color 160ms ease;
+}
+
+.settings-tab::after {
+  position: absolute;
+  right: 0.875rem;
+  bottom: 0;
+  left: 0.875rem;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--md-sys-color-primary);
+  content: '';
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity 180ms ease, transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .settings-tab-icon {
   display: inline-flex;
-  width: 1.625rem;
-  height: 1.625rem;
+  width: 1.125rem;
+  height: 1.125rem;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border-radius: 0.5625rem;
-  background: #faf6e8;
-  color: #9b8c62;
-  transition: background-color 160ms ease, color 160ms ease;
+  color: #a8996f;
+  transition: color 160ms ease;
 }
 
 .settings-tab-label {
@@ -12699,37 +12712,35 @@ watch(
 }
 
 .settings-tab:not(.settings-tab-active):hover {
-  background: #fffbe8;
   color: var(--md-sys-color-on-surface);
 }
 
 .settings-tab:not(.settings-tab-active):hover .settings-tab-icon {
-  background: #fff3bd;
   color: #7e5600;
 }
 
-.settings-tab:not(.settings-tab-active):active {
-  background: #fff3bd;
-  transform: scale(0.97);
+.settings-tab:not(.settings-tab-active):hover::after {
+  opacity: 0.35;
+  transform: scaleX(0.6);
 }
 
 .settings-tab-active {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  font-weight: 650;
+  color: var(--md-sys-color-on-surface);
+}
+
+.settings-tab-active::after {
+  opacity: 1;
+  transform: scaleX(1);
 }
 
 .settings-tab-active .settings-tab-icon {
-  background: rgb(255 254 248 / 0.55);
-  color: #65460b;
-}
-
-.settings-tab-active:active {
-  background: #d9a91c;
-  transform: scale(0.98);
+  color: #976800;
 }
 
 .settings-tab:focus-visible {
-  box-shadow: 0 0 0 2px var(--md-sys-color-surface), 0 0 0 4px rgb(233 184 36 / 0.55);
+  border-radius: 0.625rem;
+  box-shadow: inset 0 0 0 2px rgb(233 184 36 / 0.55);
 }
 
 .settings-tabs-arrow {
@@ -12744,13 +12755,13 @@ watch(
   border-radius: 999px;
   background: var(--md-sys-color-surface);
   color: #7e5600;
-  box-shadow: 0 0 0 1px var(--theme-line);
+  box-shadow: var(--theme-elevation-1);
   transform: translateY(-50%);
   transition: background-color 160ms ease;
 }
 
 .settings-tabs-arrow:hover {
-  background: #fff3bd;
+  background: #f8f1db;
 }
 
 .settings-tabs-arrow.is-left {
@@ -12770,19 +12781,21 @@ watch(
 
 @media (min-width: 768px) {
   .settings-tab {
-    height: 2.625rem;
-    padding: 0 1rem 0 0.5625rem;
+    height: 3.125rem;
+    padding: 0 1rem;
+  }
+
+  .settings-tab::after {
+    right: 1rem;
+    left: 1rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .settings-tab,
+  .settings-tab::after,
   .settings-tab-icon {
     transition: none;
-  }
-
-  .settings-tab:active {
-    transform: none;
   }
 }
 </style>

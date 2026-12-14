@@ -63,11 +63,11 @@ const isDarkMode = computed(() => {
 const chartColors = computed(() => ({
   text: isDarkMode.value ? '#e5e7eb' : '#374151',
   grid: isDarkMode.value ? '#374151' : '#e5e7eb',
-  input: '#3b82f6',
-  output: '#10b981',
-  cacheCreation: '#f59e0b',
-  cacheRead: '#06b6d4',
-  cacheHitRate: '#8b5cf6'
+  input: '#4f7cac',
+  output: '#5c9865',
+  cacheCreation: '#e9b824',
+  cacheRead: '#5aa2b5',
+  cacheHitRate: '#8a76b4'
 }))
 
 const LINE_STYLE = { borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 12 }
