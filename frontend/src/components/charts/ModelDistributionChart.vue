@@ -396,7 +396,7 @@ const rankingChartData = computed(() => {
   if (otherRankingItem.value) {
     labels.push(t('admin.dashboard.spendingRankingOther'))
     data.push(otherRankingItem.value.actual_cost)
-    backgroundColor.push('#bfb293')
+    backgroundColor.push('#9e906d')
   }
 
   return {

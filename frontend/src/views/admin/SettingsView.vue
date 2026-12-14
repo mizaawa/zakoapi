@@ -12703,7 +12703,7 @@ watch(
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  color: #a8996f;
+  color: #968759;
   transition: color 160ms ease;
 }
 

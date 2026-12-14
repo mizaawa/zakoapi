@@ -1287,7 +1287,7 @@
   .sidebar-section-title {
     @apply mb-2 px-3;
     @apply text-xs font-semibold uppercase tracking-wider;
-    color: #8a7442;
+    color: #83703f;
   }
 
   /* ============ 页面头部 ============ */

@@ -192,7 +192,7 @@ describe('ModelDistributionChart', () => {
     ])
     expect(chartData.datasets[0].data).toEqual([12, 8, 0, 10])
     expect(chartData.datasets[0].backgroundColor[0]).toBe('#4f7cac')
-    expect(chartData.datasets[0].backgroundColor[3]).toBe('#bfb293')
+    expect(chartData.datasets[0].backgroundColor[3]).toBe('#9e906d')
     expect(chartData.datasets[0].backgroundColor[3]).not.toBe(chartData.datasets[0].backgroundColor[0])
     expect(chartData.datasets[0].borderColor).toBe('#fffef8')
     expect(chartData.datasets[0].borderWidth).toBe(2)
