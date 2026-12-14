@@ -475,9 +475,15 @@ onBeforeUnmount(() => {
   background: transparent;
 }
 
-.header-plain-menu > :deep(.menu-trigger) {
+/* The language and account pills set their own fill; only plain triggers
+ * are reset here. */
+.header-plain-menu > :deep(.menu-trigger:not(.locale-trigger)) {
   border: 0;
   background: transparent;
+}
+
+.header-plain-menu > :deep(.locale-trigger) {
+  border: 0;
 }
 
 .header-plain-menu > :deep(.menu-trigger[aria-expanded='true']:not(:focus-visible)) {

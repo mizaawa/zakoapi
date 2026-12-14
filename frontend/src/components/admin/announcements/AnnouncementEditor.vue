@@ -760,6 +760,7 @@ function handleClose() {
 }
 
 .ann-pin-toggle:hover {
+  background: var(--theme-fill);
 }
 
 .ann-pin-toggle.is-active {

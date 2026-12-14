@@ -115,6 +115,19 @@ describe('light-only Monet palette', () => {
     expect(styleSource).toContain('color: var(--md-sys-color-placeholder) !important;')
   })
 
+  it('clears only whole pale semantic border tokens, never strong status borders', () => {
+    const start = styleSource.indexOf('Pale tinted notices keep their fill')
+    expect(start).toBeGreaterThan(-1)
+    const rule = styleSource.slice(start, styleSource.indexOf('}', start))
+    // A substring match such as [class*='border-red-50'] would also hit
+    // border-red-500 and focus:border-blue-500, hiding error outlines.
+    expect(rule).not.toMatch(/\[class\*='border-[a-z]+-(50|100|200)'\]/)
+    expect(rule).toContain("[class~='border-red-50']")
+    expect(rule).toContain("[class~='border-amber-200']")
+    expect(rule).toContain(':not(.animate-spin)')
+    expect(rule).toContain(":not([class*='focus:border-'])")
+  })
+
   it('keeps success toasts garden green and info toasts brand gold', () => {
     const toneAccent = (tone: string) => {
       const match = toastSource.match(new RegExp(`\\.toast-tone-${tone}\\s*\\{[^}]*--toast-accent:\\s*(#[0-9a-f]{6})`, 'i'))
