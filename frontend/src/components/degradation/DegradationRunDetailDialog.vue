@@ -195,7 +195,7 @@ watch(() => props.runId, (id) => {
   overflow: hidden;
   border-radius: 1.25rem;
   background: #fff;
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.35), var(--theme-elevation-1);
+  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.35);
 }
 
 .dg-detail-empty {
@@ -208,7 +208,7 @@ watch(() => props.runId, (id) => {
   padding: 1rem;
   color: var(--md-sys-color-on-surface-variant);
   text-align: center;
-  background: radial-gradient(28rem 14rem at 50% 0%, rgb(233 184 36 / 0.14), transparent 70%), var(--md-sys-color-surface);
+  background: var(--md-sys-color-surface);
 }
 
 .dg-detail-toolbar {

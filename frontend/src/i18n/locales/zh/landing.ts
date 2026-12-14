@@ -15,6 +15,7 @@ export default {
       pricing: '模型与价格', pricingText: '部分按量计费模型的标准实付价，每百万 Token 计价。',
       allPrices: '查看全部价格'
     },
+    agents: { title: '适配主流编程 Agent 与客户端' },
     viewOnGithub: '在 GitHub 上查看',
     viewDocs: '查看文档',
     docs: '文档',

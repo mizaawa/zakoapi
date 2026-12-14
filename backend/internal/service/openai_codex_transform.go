@@ -1459,6 +1459,15 @@ func filterCodexInputWithOptions(input []any, opts codexInputFilterOptions) []an
 			copied = true
 		}
 
+		if isCodexVideoCallItemType(typ) {
+			// video_read items carry model-issued id/call_id pairs that pair a
+			// client-executed read with its frames. Forward both verbatim:
+			// rewriting the call_id or dropping the id breaks the pairing, even
+			// on the very first metadata lookup.
+			filtered = append(filtered, newItem)
+			continue
+		}
+
 		if isCodexToolCallItemType(typ) {
 			callID, ok := m["call_id"].(string)
 			if !ok || strings.TrimSpace(callID) == "" {

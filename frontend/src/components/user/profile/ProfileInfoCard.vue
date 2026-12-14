@@ -371,10 +371,8 @@ const sourceHints = computed(() => {
   overflow: hidden;
   padding: 1.5rem;
   border-radius: 1.75rem;
-  background:
-    radial-gradient(26rem 16rem at 0% 0%, rgb(255 231 138 / 0.85), transparent 70%),
-    linear-gradient(135deg, #fff3bd 0%, #fff8dc 48%, #fffbe8 100%);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  background: var(--md-sys-color-surface-container);
+  box-shadow: var(--theme-elevation-1);
 }
 
 /* The account's own initial, set large and faint as a monogram. */
@@ -409,13 +407,11 @@ const sourceHints = computed(() => {
   align-items: center;
   justify-content: center;
   border-radius: 1.75rem;
-  background: linear-gradient(145deg, #f0c43d, #c99a12);
+  background: #dcaf27;
   font-size: 2rem;
   font-weight: 800;
   color: #fffef8;
-  box-shadow:
-    0 0 0 4px rgb(255 254 248 / 0.95),
-    0 16px 30px -16px rgb(126 86 0 / 0.65);
+  box-shadow: 0 0 0 4px rgb(255 254 248 / 0.95);
 }
 
 .profile-hero-avatar img {
@@ -483,7 +479,7 @@ const sourceHints = computed(() => {
   margin-top: 1.375rem;
   border-radius: 1.125rem;
   background: rgb(255 254 248 / 0.76);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(63 52 32 / 0.05);
+  box-shadow: 0 0 0 1px var(--theme-line);
 }
 
 .profile-hero-stats > div {

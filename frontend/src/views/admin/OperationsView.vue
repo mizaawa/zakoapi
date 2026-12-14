@@ -667,11 +667,11 @@ onUnmounted(() => {
   overflow: hidden;
 }
 
-.ops-metric:hover { box-shadow: var(--theme-highlight), var(--theme-elevation-2); }
+.ops-metric:hover { border-color: var(--theme-line-strong); }
 
 /* Today's cards sit on a warmer surface than the running totals. */
 .ops-metric-today {
-  background: radial-gradient(120% 90% at 100% 0%, rgb(255 243 189 / 0.55), transparent 60%), var(--md-sys-color-surface);
+  background: var(--md-sys-color-background);
 }
 
 .ops-metric-icon {
@@ -706,7 +706,7 @@ onUnmounted(() => {
   padding-top: 0.625rem;
   font-size: 0.75rem;
   color: #716744;
-  box-shadow: inset 0 1px 0 rgb(215 193 106 / 0.28);
+  box-shadow: inset 0 1px 0 var(--theme-line);
 }
 
 .ops-change {

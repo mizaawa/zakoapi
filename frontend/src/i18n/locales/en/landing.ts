@@ -15,6 +15,7 @@ export default {
       pricing: 'Models and pricing', pricingText: 'Sample standard prices per million tokens for pay-as-you-go groups.',
       allPrices: 'View all prices'
     },
+    agents: { title: 'Works with the agents and clients you use' },
     viewOnGithub: 'View on GitHub',
     viewDocs: 'View Documentation',
     docs: 'Docs',

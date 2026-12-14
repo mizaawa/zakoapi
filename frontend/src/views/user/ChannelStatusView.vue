@@ -290,7 +290,6 @@ onBeforeUnmount(() => {
 /* ---------- Summary ---------- */
 .cs-summary {
   --tone-bg: #fffbe8;
-  --tone-glow: rgb(233 184 36 / 0.18);
   --tone-ink: var(--cs-ink);
   --tone-glyph: #c99a12;
   display: grid;
@@ -303,22 +302,18 @@ onBeforeUnmount(() => {
   gap: 0.875rem;
   padding: 1.25rem;
   border-radius: 1.75rem;
-  background:
-    radial-gradient(40rem 12rem at 0% 0%, var(--tone-glow), transparent 70%),
-    var(--tone-bg);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  background: var(--tone-bg);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .cs-summary.is-operational {
   --tone-bg: #f1f9f4;
-  --tone-glow: rgb(36 156 116 / 0.2);
   --tone-ink: #145c43;
   --tone-glyph: var(--cs-ok);
 }
 
 .cs-summary.is-degraded {
   --tone-bg: #fff6dc;
-  --tone-glow: rgb(242 165 22 / 0.26);
   --tone-ink: #6b4500;
   --tone-glyph: var(--cs-warn);
 }
@@ -326,7 +321,6 @@ onBeforeUnmount(() => {
 .cs-summary.is-outage,
 .cs-summary.is-error {
   --tone-bg: #fdefeb;
-  --tone-glow: rgb(207 51 40 / 0.16);
   --tone-ink: #8a2a20;
   --tone-glyph: var(--cs-down);
 }
@@ -349,7 +343,6 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: var(--tone-glyph);
   color: #fffef8;
-  box-shadow: 0 6px 14px -8px var(--tone-glyph);
 }
 
 .is-loading .cs-summary-glyph,
@@ -357,7 +350,6 @@ onBeforeUnmount(() => {
 .is-unknown .cs-summary-glyph {
   background: #fff3bd;
   color: #976800;
-  box-shadow: none;
 }
 
 /* White would wash out on amber; a dark glyph reads like a warning sign. */
@@ -407,7 +399,7 @@ onBeforeUnmount(() => {
   background: rgb(255 254 248 / 0.85);
   font-size: 0.8125rem;
   color: var(--cs-ink-soft);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(63 52 32 / 0.05);
+  box-shadow: 0 0 0 1px var(--theme-line);
 }
 
 .cs-count strong {
@@ -455,7 +447,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgb(255 254 248 / 0.85);
   color: #7e5600;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(63 52 32 / 0.06);
+  box-shadow: 0 0 0 1px var(--theme-line);
   transition: background-color 160ms ease;
 }
 
@@ -509,8 +501,8 @@ onBeforeUnmount(() => {
   gap: 0.875rem;
   padding: 1rem 1.25rem;
   border-radius: 1.5rem;
-  background: linear-gradient(120deg, #fff3bd, #fff8dc 60%, #fffbe8);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  background: var(--md-sys-color-surface-container);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .cs-notice-icon {

@@ -486,10 +486,8 @@ onUnmounted(() => {
   overflow: hidden;
   padding: 1.25rem 1.25rem 0;
   border-radius: 1.75rem;
-  background:
-    radial-gradient(65% 55% at 50% 100%, rgb(255 231 138 / 0.55), transparent 72%),
-    linear-gradient(180deg, #fffaf0 0%, #fff4c9 100%);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  background: var(--md-sys-color-surface-container);
+  box-shadow: 0 0 0 1px var(--theme-line);
 }
 
 /* Title and tools share the first line; the note runs underneath at any width. */
@@ -537,7 +535,7 @@ onUnmounted(() => {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--lb-honey-ink);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), 0 1px 2px rgb(63 52 32 / 0.06);
+  box-shadow: 0 0 0 1px var(--theme-line);
 }
 
 .countdown-ring {
@@ -571,7 +569,7 @@ onUnmounted(() => {
   border-radius: 999px;
   background: rgb(255 254 248 / 0.8);
   color: var(--lb-honey-ink);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), 0 1px 2px rgb(63 52 32 / 0.06);
+  box-shadow: 0 0 0 1px var(--theme-line);
   transition: background-color 160ms ease;
 }
 
@@ -713,8 +711,7 @@ onUnmounted(() => {
   font-weight: 750;
   box-shadow:
     0 0 0 3px #fffef8,
-    0 0 0 6px var(--medal),
-    0 14px 24px -12px rgb(63 52 32 / 0.55);
+    0 0 0 6px var(--medal);
 }
 
 .is-rank-1 .podium-avatar {
@@ -773,10 +770,7 @@ onUnmounted(() => {
   gap: 0.25rem;
   padding: 0.875rem 0.25rem 0;
   border-radius: 1.125rem 1.125rem 0 0;
-  background: linear-gradient(180deg, var(--plinth-top), var(--plinth-bottom));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.8),
-    inset 0 -14px 20px -16px rgb(63 52 32 / 0.35);
+  background: color-mix(in srgb, var(--plinth-top), var(--plinth-bottom));
   transform-origin: bottom;
   animation: plinth-rise 640ms var(--theme-ease-out) both;
 }
@@ -796,7 +790,6 @@ onUnmounted(() => {
   line-height: 1;
   letter-spacing: -0.02em;
   color: var(--rank-ink);
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.65);
 }
 
 .is-vacant .podium-rank {
@@ -843,7 +836,7 @@ onUnmounted(() => {
   padding: 1.25rem;
   border-radius: 1.75rem;
   background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  box-shadow: 0 0 0 1px var(--theme-line);
 }
 
 .lb-me-head {
@@ -1010,7 +1003,7 @@ onUnmounted(() => {
   padding: 0.5rem;
   border-radius: 1.75rem;
   background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  box-shadow: 0 0 0 1px var(--theme-line);
 }
 
 .lb-board-title {
@@ -1233,8 +1226,7 @@ onUnmounted(() => {
     font-size: 0.9375rem;
     box-shadow:
       0 0 0 2px #fffef8,
-      0 0 0 4.5px var(--medal),
-      0 10px 18px -10px rgb(63 52 32 / 0.55);
+      0 0 0 4.5px var(--medal);
   }
 
   .is-rank-1 .podium-avatar {

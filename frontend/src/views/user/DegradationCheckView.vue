@@ -303,11 +303,8 @@ onBeforeUnmount(() => {
   gap: 0.875rem;
   padding: 1.25rem;
   border-radius: 1.75rem;
-  background:
-    radial-gradient(40rem 12rem at 0% 0%, rgb(233 184 36 / 0.22), transparent 70%),
-    radial-gradient(30rem 10rem at 100% 100%, rgb(121 179 123 / 0.16), transparent 70%),
-    #fffbe8;
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  background: #fffbe8;
+  box-shadow: 0 0 0 1px var(--theme-line);
 }
 
 .dg-hero-glyph {
@@ -320,7 +317,6 @@ onBeforeUnmount(() => {
   border-radius: 1rem;
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
-  box-shadow: 0 6px 14px -8px rgb(151 104 0 / 0.6);
   transform: rotate(-6deg);
 }
 
@@ -362,7 +358,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgb(255 254 248 / 0.9);
   color: #7e5600;
-  box-shadow: var(--theme-highlight), 0 1px 2px rgb(63 52 32 / 0.08);
+  box-shadow: 0 0 0 1px var(--theme-line);
 }
 
 .dg-refresh:hover:not(:disabled) { background: #fffef8; }
@@ -387,7 +383,7 @@ onBeforeUnmount(() => {
   background: var(--md-sys-color-surface);
   color: var(--dg-ink-soft);
   text-align: center;
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  box-shadow: 0 0 0 1px var(--theme-line);
 }
 
 .dg-state.is-error { color: #7f3424; }
@@ -454,7 +450,7 @@ onBeforeUnmount(() => {
   padding: 1rem;
   border-radius: 1.5rem;
   background: color-mix(in srgb, var(--md-sys-color-surface) 70%, var(--md-sys-color-surface-container));
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1), inset 3px 0 0 rgb(var(--dg-accent) / 0.55);
+  box-shadow: 0 0 0 1px var(--theme-line), inset 3px 0 0 rgb(var(--dg-accent) / 0.55);
 }
 
 .dg-monitor-head {
@@ -548,7 +544,7 @@ onBeforeUnmount(() => {
   font-size: 0.75rem;
   font-weight: 650;
   color: #7e5600;
-  box-shadow: var(--theme-highlight), 0 1px 2px rgb(63 52 32 / 0.08);
+  box-shadow: 0 0 0 1px var(--theme-line);
   transition: background-color 160ms ease;
 }
 

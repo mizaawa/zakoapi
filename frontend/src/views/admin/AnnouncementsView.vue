@@ -570,10 +570,8 @@ onUnmounted(() => {
   overflow: hidden;
   padding: 1.25rem;
   border-radius: 1.5rem;
-  background:
-    radial-gradient(40rem 16rem at 0% 0%, rgb(255 231 138 / 0.65), transparent 70%),
-    var(--md-sys-color-surface);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  background: var(--md-sys-color-surface);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .adm-ann-hero-copy {
@@ -657,7 +655,7 @@ onUnmounted(() => {
   padding: 0.25rem;
   border-radius: 999px;
   background: var(--md-sys-color-surface-container);
-  box-shadow: inset 0 1px 2px rgb(63 52 32 / 0.06);
+  box-shadow: inset 0 0 0 1px var(--theme-line);
   scrollbar-width: none;
 }
 
@@ -685,7 +683,7 @@ onUnmounted(() => {
   background: var(--md-sys-color-surface);
   color: #7e5600;
   font-weight: 700;
-  box-shadow: var(--theme-highlight), 0 1px 2px rgb(63 52 32 / 0.08), 0 4px 10px -6px rgb(151 104 0 / 0.45);
+  box-shadow: 0 0 0 1px var(--theme-line-strong);
 }
 
 .adm-ann-capsule-count {
@@ -759,13 +757,13 @@ onUnmounted(() => {
   padding: 1rem 1rem 1rem 1.25rem;
   border-radius: 1.25rem;
   background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  box-shadow: var(--theme-elevation-1);
   transition: transform 180ms var(--theme-ease-out), box-shadow 180ms ease;
 }
 
 .adm-ann-card:hover {
   transform: translateY(-1px);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-2);
+  box-shadow: var(--theme-elevation-2);
 }
 
 .adm-ann-card-rail {
@@ -973,7 +971,7 @@ onUnmounted(() => {
   padding: 1.25rem;
   border-radius: 1.25rem;
   background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .adm-ann-skeleton-line {
@@ -996,7 +994,7 @@ onUnmounted(() => {
   padding: 3rem 1rem;
   border-radius: 1.25rem;
   background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  box-shadow: var(--theme-elevation-1);
   text-align: center;
 }
 

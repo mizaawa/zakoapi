@@ -30,7 +30,7 @@ const { t } = useI18n()
   padding: 0.75rem 1.125rem 0.75rem 0.875rem;
   border-radius: 999px;
   background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-2);
+  box-shadow: var(--theme-elevation-2);
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--md-sys-color-on-surface-variant);

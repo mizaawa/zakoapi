@@ -60,7 +60,11 @@ describe('light-only Monet palette', () => {
 
   it('keeps menu paper distinct from input surfaces and keeps keyboard focus visible', () => {
     expect(root).toContain('--select-surface: var(--md-sys-color-surface)')
-    expect(root).toContain('--control-surface: var(--md-sys-color-surface-container)')
+    // Flat style: inputs share the paper but carry a visible hairline, while
+    // menus float on the elevation ring and drop.
+    expect(root).toContain('--control-surface: var(--md-sys-color-surface)')
+    expect(root).toMatch(/--control-line: rgb\(146 116 57 \/ 0\.27\)/)
+    expect(root).toMatch(/--theme-elevation-3: 0 0 0 1px var\(--theme-line\), 0 18px/)
     for (const surface of ['surface', 'surface-container', 'surface-container-high', 'primary']) {
       const fill = getVariable(root, `--md-sys-color-${surface}`)
       expect(contrastRatio(getVariable(root, '--md-sys-color-on-surface'), fill)).toBeGreaterThanOrEqual(4.5)

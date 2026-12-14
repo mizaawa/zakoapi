@@ -174,6 +174,26 @@ describe('HomeView compact mode', () => {
     expect(view.find('.ecosystem button').exists()).toBe(false)
   })
 
+  it('scrolls two agent rows that alternate direction with the model strip', () => {
+    const view = mountHome()
+    const section = view.get('[data-testid="home-agents"]')
+    expect(section.get('h2').text()).toBe('home.agents.title')
+    const rows = ['primary', 'secondary'].map(key => section.get(`[data-testid="agent-row-${key}"]`))
+    expect(section.findAll('[data-testid^="agent-row-"]')).toHaveLength(2)
+    expect(rows.map(row => row.classes().find(c => c.startsWith('is-')))).toEqual(['is-primary', 'is-secondary'])
+    expect(rows.map(row => row.get('.lane-track').classes().includes('reverse'))).toEqual([false, true])
+    const durations = rows.map(row => row.get('.lane-track').attributes('style'))
+    expect(new Set(durations).size).toBe(2)
+    for (const row of rows) {
+      const lists = row.findAll('ul')
+      expect(lists).toHaveLength(2)
+      expect(lists[1].text()).toBe(lists[0].text())
+      expect(row.attributes('aria-hidden')).toBe('true')
+    }
+    expect(rows[0].text()).toContain('Claude Code')
+    expect(section.get('.sr-only').text()).toContain('Cherry Studio')
+  })
+
   it('types the site name one character at a time while keeping it readable as a whole', () => {
     const view = mountHome({ site_name: 'Zako API 杂鱼' })
     const title = view.get('[data-testid="hero-title"]')

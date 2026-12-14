@@ -489,11 +489,7 @@ onBeforeUnmount(() => teardown(false))
   outline: none;
   color: var(--md-sys-color-on-surface);
   background: var(--md-sys-color-surface);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.8),
-    0 0 0 1px rgb(215 193 106 / 0.2),
-    0 1.75rem 3.5rem -1rem rgb(63 52 32 / 0.34),
-    0 0.35rem 1rem rgb(63 52 32 / 0.08);
+  box-shadow: var(--theme-elevation-3);
 }
 
 .kgp-panel:where(.is-roomy) {

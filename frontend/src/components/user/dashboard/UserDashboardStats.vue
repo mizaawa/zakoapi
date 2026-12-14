@@ -371,7 +371,7 @@ const formatDuration = (ms: number) => ms >= 1000 ? `${(ms / 1000).toFixed(2)}s`
   padding: 1.25rem;
   border-radius: 1.5rem;
   background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .dash-summary.is-simple {
@@ -385,9 +385,7 @@ const formatDuration = (ms: number) => ms >= 1000 ? `${(ms / 1000).toFixed(2)}s`
   gap: 0.375rem;
   padding: 1.125rem 1.25rem;
   border-radius: 1.125rem;
-  background:
-    radial-gradient(22rem 10rem at 0% 0%, rgb(255 231 138 / 0.5), transparent 70%),
-    #fff7d6;
+  background: #fff7d6;
 }
 
 .dash-balance-head {
@@ -613,7 +611,7 @@ const formatDuration = (ms: number) => ms >= 1000 ? `${(ms / 1000).toFixed(2)}s`
   padding: 1.25rem;
   border-radius: 1.5rem;
   background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .dash-platform-head {

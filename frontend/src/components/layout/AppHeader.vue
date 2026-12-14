@@ -123,7 +123,7 @@
             :aria-expanded="dropdownOpen"
             :aria-label="t('common.userMenu')"
           >
-            <div class="flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 text-sm font-medium text-white shadow-sm">
+            <div class="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-primary-500 text-sm font-semibold text-[#3f3420]">
               <img
                 v-if="avatarSrc"
                 data-testid="header-avatar-image"
@@ -399,14 +399,12 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* Same translucent paper bar as the home navigation: a hairline, no drop. */
 .app-header {
-  border: 1px solid transparent;
+  border: 1px solid var(--theme-line);
   border-radius: 1.375rem;
-  background: color-mix(in srgb, var(--md-sys-color-surface) 88%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.75),
-    0 0.625rem 1.75rem -0.5rem rgb(63 52 32 / 0.16);
-  backdrop-filter: blur(18px) saturate(1.08);
+  background: color-mix(in srgb, var(--md-sys-color-background) 88%, transparent);
+  backdrop-filter: blur(18px);
 }
 
 .user-menu-backdrop {
@@ -416,8 +414,8 @@ onBeforeUnmount(() => {
 }
 
 .header-balance-popover {
-  border-color: transparent;
-  background: var(--md-sys-color-surface-container-high);
+  border-color: var(--theme-line);
+  background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
 }
 
@@ -439,8 +437,7 @@ onBeforeUnmount(() => {
   left: 0;
   width: 0.25rem;
   border-radius: 999px;
-  background: linear-gradient(180deg, var(--md-sys-color-primary), var(--theme-garden));
-  box-shadow: 0 0 10px rgb(233 184 36 / 0.45);
+  background: var(--md-sys-color-primary);
   content: '';
 }
 
@@ -466,8 +463,7 @@ onBeforeUnmount(() => {
 }
 
 :global(.dark) .app-header {
-  background: color-mix(in srgb, var(--md-sys-color-surface) 90%, transparent);
-  box-shadow: 0 0.625rem 1.75rem rgb(0 0 0 / 0.22);
+  background: color-mix(in srgb, var(--md-sys-color-background) 90%, transparent);
 }
 
 .dropdown-enter-active,

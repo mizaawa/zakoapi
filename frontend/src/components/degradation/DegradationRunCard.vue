@@ -73,13 +73,13 @@ const fullTimeLabel = computed(() => formatDateTime(timestamp.value))
   min-width: 0;
   border-radius: 1.25rem;
   background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  box-shadow: 0 0 0 1px var(--theme-line);
   transition: transform 240ms var(--theme-ease-out), box-shadow 240ms var(--theme-ease-out);
 }
 
 .dg-card:hover {
   transform: translateY(-2px);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-2);
+  box-shadow: 0 0 0 1px var(--theme-line-strong);
 }
 
 .dg-card-button {
@@ -113,15 +113,13 @@ const fullTimeLabel = computed(() => formatDateTime(timestamp.value))
   justify-content: center;
   gap: 0.375rem;
   padding: 0.75rem;
-  background:
-    radial-gradient(18rem 9rem at 50% 0%, rgb(233 184 36 / 0.12), transparent 70%),
-    var(--md-sys-color-surface);
+  background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface-variant);
   text-align: center;
 }
 
 .dg-card-placeholder.is-failed {
-  background: radial-gradient(18rem 9rem at 50% 0%, rgb(212 97 74 / 0.12), transparent 70%), #fffaf7;
+  background: #fffaf7;
   color: #b4513d;
 }
 

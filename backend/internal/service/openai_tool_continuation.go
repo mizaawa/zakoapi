@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"strings"
 
 	"github.com/tidwall/gjson"
@@ -34,6 +35,8 @@ func isCodexToolCallContextItemType(typ string) bool {
 		"shell_call",
 		"tool_search_call",
 		"custom_tool_call",
+		"video_metadata_call",
+		"video_read_call",
 		"mcp_tool_call":
 		return true
 	default:
@@ -50,7 +53,45 @@ func isCodexToolCallOutputItemType(typ string) bool {
 		"local_shell_call_output",
 		"tool_search_output",
 		"custom_tool_call_output",
+		"video_metadata_call_output",
+		"video_read_call_output",
 		"mcp_tool_call_output":
+		return true
+	default:
+		return false
+	}
+}
+
+// openAIResponsesBodyHasVideoInput reports a video_read tool, a video
+// reference in any message, or a replayed video call item.
+func openAIResponsesBodyHasVideoInput(body []byte) bool {
+	if !bytes.Contains(body, []byte("video")) {
+		return false
+	}
+	if gjson.GetBytes(body, `tools.#(type=="video_read")`).Exists() {
+		return true
+	}
+	input := gjson.GetBytes(body, "input")
+	if !input.IsArray() {
+		return false
+	}
+	found := false
+	input.ForEach(func(_, item gjson.Result) bool {
+		typ := item.Get("type").String()
+		found = isCodexVideoCallItemType(typ) || typ == "input_video_reference" ||
+			item.Get(`content.#(type=="input_video_reference")`).Exists()
+		return !found
+	})
+	return found
+}
+
+// isCodexVideoCallItemType matches GPT-6.3 Astra video_read items. Their id and
+// call_id are opaque model-issued values that identify different objects, so
+// they are never prefixed, compacted or synthesized from each other.
+func isCodexVideoCallItemType(typ string) bool {
+	switch strings.TrimSpace(typ) {
+	case "video_metadata_call", "video_metadata_call_output",
+		"video_read_call", "video_read_call_output":
 		return true
 	default:
 		return false

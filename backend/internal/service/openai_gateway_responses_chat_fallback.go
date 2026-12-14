@@ -31,6 +31,14 @@ func (s *OpenAIGatewayService) forwardResponsesViaRawChatCompletions(
 		writeOpenAIResponsesFallbackError(c, http.StatusBadRequest, "invalid_request_error", "Failed to parse request body")
 		return nil, fmt.Errorf("parse responses request: %w", err)
 	}
+	// Chat Completions has no equivalent for video_read or input_video_reference.
+	// Converting would silently drop the video and still bill the turn.
+	if openAIResponsesBodyHasVideoInput(body) {
+		const message = "video input requires a Responses-capable upstream; this account only supports Chat Completions"
+		MarkResponseCommitted(c)
+		writeOpenAIResponsesFallbackError(c, http.StatusBadRequest, "invalid_request_error", message)
+		return nil, errors.New(message)
+	}
 	if strings.TrimSpace(responsesReq.PreviousResponseID) != "" {
 		const message = "previous_response_id requires a Responses-capable upstream; this account only supports Chat Completions"
 		MarkResponseCommitted(c)

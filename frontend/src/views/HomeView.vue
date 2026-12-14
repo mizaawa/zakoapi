@@ -123,6 +123,7 @@
             </div>
           </div>
         </div>
+        <AgentMarquee />
       </section>
       <div class="content">
         <PricePreview v-if="canPreviewPrices" />
@@ -176,6 +177,7 @@ import ProviderIcon from '@/components/user/monitor/ProviderIcon.vue'
 import PublicHeader from '@/components/landing/PublicHeader.vue'
 import PricePreview from '@/components/landing/PricePreview.vue'
 import QuickStart from '@/components/landing/QuickStart.vue'
+import AgentMarquee from '@/components/landing/AgentMarquee.vue'
 import { sanitizeUrl } from '@/utils/url'
 
 const { t } = useI18n()
@@ -406,7 +408,7 @@ onMounted(() => {
 /* Two identical lists sit side by side; shifting by exactly one list (-50%)
    lands the second copy where the first began, so the loop has no seam. Each
    item carries its own trailing gap so both halves measure the same. */
-.track { width: max-content; animation: slide 36s linear infinite; }
+.track { width: max-content; animation: slide 36s linear infinite reverse; }
 .track li { flex: none; gap: .55rem; margin-right: 2.6rem; white-space: nowrap; color: #524933; font-size: 1.22rem; font-weight: 650; letter-spacing: -.035em; }
 .content, .landing-page footer { width: min(calc(100% - 3rem), 69rem); margin-inline: auto; }
 .content > section { border-top: 1px solid #93711e36; padding-block: clamp(3rem, 5.5vw, 5rem); }

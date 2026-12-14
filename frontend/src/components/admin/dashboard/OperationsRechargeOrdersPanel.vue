@@ -187,7 +187,7 @@ function formatTime(value: string): string {
   gap: 1rem;
   padding: 0.75rem 1rem;
   border-radius: 1.125rem;
-  background: linear-gradient(120deg, rgb(236 248 238 / 0.95), rgb(255 248 220 / 0.9));
+  background: rgb(236 248 238 / 0.95);
   box-shadow: inset 0 0 0 1px rgb(121 179 123 / 0.22);
 }
 

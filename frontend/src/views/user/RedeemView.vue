@@ -403,10 +403,8 @@ onMounted(async () => {
   gap: 1rem 1.5rem;
   padding: 1.25rem;
   border-radius: 1.5rem;
-  background:
-    radial-gradient(28rem 14rem at 100% 0%, rgb(255 231 138 / 0.65), transparent 70%),
-    linear-gradient(150deg, #fff3bd, #fff7d6 55%, #fffbe8);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  background: var(--md-sys-color-surface-container);
+  box-shadow: 0 0 0 1px var(--theme-line);
 }
 
 .redeem-wallet-main {
@@ -456,7 +454,6 @@ onMounted(async () => {
   padding: 0.625rem 0.875rem;
   border-radius: 1rem;
   background: rgb(255 254 248 / 0.78);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8);
 }
 
 .redeem-wallet-fact dt {
@@ -499,7 +496,7 @@ onMounted(async () => {
   padding: 1.125rem;
   border-radius: 1.5rem;
   background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  box-shadow: 0 0 0 1px var(--theme-line);
 }
 
 .redeem-card-head {
@@ -565,13 +562,13 @@ onMounted(async () => {
   padding: 0.375rem 0.375rem 0.375rem 1rem;
   border-radius: 1.125rem;
   background: var(--md-sys-color-surface-container);
-  box-shadow: inset 0 1px 2px rgb(63 52 32 / 0.06);
+  box-shadow: 0 0 0 1px var(--theme-line);
   transition: background-color 160ms ease, box-shadow 160ms ease;
 }
 
 .redeem-code-field:focus-within {
   background: var(--md-sys-color-surface);
-  box-shadow: inset 0 1px 2px rgb(63 52 32 / 0.04), 0 0 0 4px rgb(233 184 36 / 0.18), 0 0 0 1px rgb(201 154 18 / 0.55);
+  box-shadow: 0 0 0 4px rgb(233 184 36 / 0.18), 0 0 0 1px rgb(201 154 18 / 0.55);
 }
 
 .redeem-code-field.is-disabled {
@@ -616,7 +613,7 @@ onMounted(async () => {
   font-size: 0.8125rem;
   font-weight: 600;
   color: #7e5600;
-  box-shadow: 0 1px 2px rgb(63 52 32 / 0.08);
+  box-shadow: 0 0 0 1px var(--theme-line);
   transition: background-color 160ms ease;
 }
 

@@ -21,16 +21,13 @@
         :class="{ 'is-navigating': isNavigating }"
         :aria-busy="isNavigating ? 'true' : undefined"
       >
+        <!-- While the next page's code and guards load, the current page blurs; the
+             global top progress bar (NavigationProgress) is the only indicator. -->
         <div class="app-main-content">
           <slot />
         </div>
-        <!-- While the next page's code and guards load, the current page fades and a loader holds its place. -->
-        <Transition name="route-loader">
-          <div v-if="isNavigating" class="route-loader" data-testid="route-loader">
-            <div class="route-loader-anchor">
-              <PageLoader />
-            </div>
-          </div>
+        <Transition name="route-veil">
+          <div v-if="isNavigating" class="route-veil" data-testid="route-veil" aria-hidden="true"></div>
         </Transition>
       </main>
     </div>
@@ -47,7 +44,6 @@ import { useOnboardingStore } from '@/stores/onboarding'
 import { useAnnouncementStore } from '@/stores/announcements'
 import AppSidebar from './AppSidebar.vue'
 import AppHeader from './AppHeader.vue'
-import PageLoader from '@/components/common/PageLoader.vue'
 import { useNavigationLoadingState } from '@/composables/useNavigationLoading'
 
 const appStore = useAppStore()
@@ -120,33 +116,29 @@ defineExpose({ replayTour })
 }
 
 .app-main.is-navigating .app-main-content {
-  opacity: 0.38;
   pointer-events: none;
+  user-select: none;
 }
 
-.route-loader {
+/* A sibling veil blurs what is behind it, so the content wrapper itself never
+ * gets a filter and fixed dialogs stay anchored to the viewport. */
+.route-veil {
   position: absolute;
   inset: 0;
   z-index: 20;
+  background: color-mix(in srgb, var(--md-sys-color-background) 34%, transparent);
+  -webkit-backdrop-filter: blur(7px) saturate(.92);
+  backdrop-filter: blur(7px) saturate(.92);
   pointer-events: none;
 }
 
-/* Sticky inside the overlay so the loader stays in view on a long, scrolled page. */
-.route-loader-anchor {
-  position: sticky;
-  top: 38vh;
-  display: flex;
-  justify-content: center;
-  padding-top: 3rem;
+.route-veil-enter-active,
+.route-veil-leave-active {
+  transition: opacity 200ms ease;
 }
 
-.route-loader-enter-active,
-.route-loader-leave-active {
-  transition: opacity 180ms ease;
-}
-
-.route-loader-enter-from,
-.route-loader-leave-to {
+.route-veil-enter-from,
+.route-veil-leave-to {
   opacity: 0;
 }
 

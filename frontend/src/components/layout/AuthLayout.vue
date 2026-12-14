@@ -12,7 +12,7 @@
   <div v-else class="relative flex min-h-screen items-center justify-center overflow-hidden p-4">
     <!-- Background -->
     <div
-      class="absolute inset-0 bg-gradient-to-br from-gray-50 via-primary-50/30 to-gray-100 dark:from-dark-950 dark:via-dark-900 dark:to-dark-950"
+      class="absolute inset-0 bg-primary-50 dark:bg-dark-950"
     ></div>
 
     <!-- Decorative Elements -->
@@ -41,7 +41,7 @@
         <!-- Custom Logo or Default Logo -->
         <template v-if="settingsLoaded">
           <div
-            class="mb-4 inline-flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl shadow-lg shadow-primary-500/30"
+            class="mb-4 inline-flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl"
           >
             <img :src="siteLogo || '/logo.svg'" alt="Logo" class="h-full w-full object-contain" />
           </div>
@@ -101,13 +101,10 @@ onMounted(() => {
 
 .auth-card {
   position: relative;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.7),
-    0 0 0 1px rgb(215 193 106 / 0.22),
-    0 1.5rem 3rem -1.25rem rgb(63 52 32 / 0.28);
+  box-shadow: 0 0 0 1px var(--theme-line);
 }
 
-/* Thin gold-to-garden accent along the top edge of the card. */
+/* Thin gold accent along the top edge of the card. */
 .auth-card::before {
   content: '';
   position: absolute;
@@ -116,7 +113,7 @@ onMounted(() => {
   left: 2rem;
   height: 2px;
   border-radius: 0 0 999px 999px;
-  background: linear-gradient(90deg, transparent, var(--md-sys-color-primary), var(--theme-garden), transparent);
+  background: var(--md-sys-color-primary);
   opacity: 0.8;
   pointer-events: none;
 }

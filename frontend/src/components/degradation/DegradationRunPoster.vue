@@ -308,9 +308,7 @@ onBeforeUnmount(() => {
   gap: 0.375rem;
   padding: 0.75rem;
   overflow: hidden;
-  background:
-    radial-gradient(18rem 9rem at 50% 0%, rgb(233 184 36 / 0.12), transparent 70%),
-    var(--md-sys-color-surface);
+  background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface-variant);
   text-align: center;
 }
@@ -336,7 +334,6 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
-  box-shadow: 0 6px 14px -8px rgb(151 104 0 / 0.6);
 }
 
 /* A compositor-only sweep: it moves with transform, so it never repaints the card. */

@@ -253,10 +253,7 @@ onMounted(() => {
   padding: 1.5rem;
   border-radius: 1.5rem;
   border: 1px solid var(--md-sys-color-outline);
-  background:
-    radial-gradient(120% 180% at 0% 0%, rgb(233 184 36 / 0.2), transparent 55%),
-    linear-gradient(150deg, #fffdf4, #fff8dd 58%, #f7faef);
-  box-shadow: var(--theme-elevation-1);
+  background: var(--md-sys-color-surface-container);
 }
 
 .recharge-hero-copy {
@@ -406,7 +403,6 @@ onMounted(() => {
   border-radius: 1.25rem;
   border: 1px solid var(--md-sys-color-outline);
   background: var(--md-sys-color-surface);
-  box-shadow: var(--theme-elevation-1);
 }
 
 .recharge-row {
@@ -518,7 +514,6 @@ a.recharge-row-link:focus-visible {
   font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: 0 1px 2px rgb(151 104 0 / 0.16), 0 6px 14px -8px rgb(151 104 0 / 0.5);
   transition: background-color 150ms ease, transform 150ms ease;
 }
 

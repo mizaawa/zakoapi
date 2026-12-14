@@ -37,7 +37,8 @@ const isVisible = computed(() => isLoading.value)
   height: 3px;
   z-index: 9999;
   overflow: hidden;
-  background: transparent;
+  /* A faint track keeps the bar visible against the warm page background. */
+  background: rgb(233 184 36 / 0.14);
 }
 
 .navigation-progress-bar {
@@ -51,6 +52,7 @@ const isVisible = computed(() => isLoading.value)
     theme('colors.primary.400') 80%,
     transparent 100%
   );
+  box-shadow: 0 0 10px rgb(233 184 36 / 0.55);
   animation: progress-slide 1.5s ease-in-out infinite;
 }
 

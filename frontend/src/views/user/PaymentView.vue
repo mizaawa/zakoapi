@@ -237,7 +237,7 @@
     <Teleport to="body">
       <Transition name="modal">
         <div v-if="showRenewalModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" @click.self="closeRenewalModal">
-          <div class="relative w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl dark:border-dark-700 dark:bg-dark-900">
+          <div class="relative w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-6 shadow-[shadow:var(--theme-elevation-3)] dark:border-dark-700 dark:bg-dark-900">
             <!-- Close button -->
             <button class="control-quiet absolute right-4 top-4 rounded-lg p-1 transition-colors text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-dark-700 dark:hover:text-gray-200" @click="closeRenewalModal">
               <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -254,7 +254,7 @@
     <Teleport to="body">
       <Transition name="modal">
         <div v-if="previewImage" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm" @click="previewImage = ''">
-          <img :src="previewImage" alt="" class="max-h-[85vh] max-w-[90vw] rounded-xl object-contain shadow-2xl" />
+          <img :src="previewImage" alt="" class="max-h-[85vh] max-w-[90vw] rounded-xl object-contain shadow-[shadow:var(--theme-elevation-3)]" />
         </div>
       </Transition>
     </Teleport>
@@ -1191,8 +1191,8 @@ onMounted(async () => {
 .purchase-hero {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
   padding: clamp(1rem, 3vw, 1.75rem); border-radius: 1.4rem;
-  background: linear-gradient(110deg, var(--md-sys-color-surface-container), var(--md-sys-color-surface) 75%);
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  background: var(--md-sys-color-surface-container);
+  box-shadow: 0 0 0 1px var(--theme-line);
 }
 .purchase-identity { display: flex; align-items: center; min-width: 0; gap: 0.875rem; }
 .purchase-emblem { display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; border-radius: 1rem; background: var(--md-sys-color-surface-container-high); }

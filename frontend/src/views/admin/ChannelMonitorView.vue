@@ -159,7 +159,7 @@
               v-for="monitor in sortableMonitors"
               :key="monitor.id"
               :data-monitor-id="monitor.id"
-              class="sort-order-item channel-monitor-sort-item flex items-center gap-2 rounded-lg border p-3 transition-shadow hover:shadow-md sm:gap-3"
+              class="sort-order-item channel-monitor-sort-item flex items-center gap-2 rounded-lg border p-3 transition-colors hover:border-primary-300 sm:gap-3"
             >
               <ProviderIcon :provider="monitor.provider" :size="18" class="flex-none" />
               <div class="min-w-0 flex-1">

@@ -537,7 +537,7 @@
         top: tokenTooltipPosition.y + 'px'
       }"
     >
-      <div class="usage-tooltip-panel whitespace-nowrap rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-xs text-white shadow-xl dark:border-gray-600 dark:bg-gray-800">
+      <div class="usage-tooltip-panel whitespace-nowrap rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-xs text-white dark:border-gray-600 dark:bg-gray-800">
         <div class="space-y-1.5">
           <div>
             <div class="text-xs font-semibold text-gray-300 mb-1">{{ t('usage.tokenDetails') }}</div>
@@ -624,7 +624,7 @@
         top: tooltipPosition.y + 'px'
       }"
     >
-      <div class="usage-tooltip-panel whitespace-nowrap rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-xs text-white shadow-xl dark:border-gray-600 dark:bg-gray-800">
+      <div class="usage-tooltip-panel whitespace-nowrap rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-xs text-white dark:border-gray-600 dark:bg-gray-800">
         <div class="space-y-1.5">
           <!-- Cost Breakdown -->
           <div class="mb-2 border-b border-gray-700 pb-1.5">
@@ -1353,7 +1353,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   border-radius: 0.5rem;
   background: #fff;
-  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.5), 0 1px 2px rgb(63 52 32 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(215 193 106 / 0.5);
 }
 
 .usage-model-mark + div {
@@ -1470,13 +1470,14 @@ onBeforeUnmount(() => {
 
 .usage-tooltip-panel {
   max-width: calc(100vw - 1rem);
+  box-shadow: var(--theme-elevation-3);
 }
 
 /* ---------- Phone cards ---------- */
 .usage-records :deep(.data-mobile-card) {
   padding: 0.875rem 0.9375rem;
   border-radius: 1.25rem;
-  box-shadow: var(--theme-highlight), var(--theme-elevation-1);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .usage-card {

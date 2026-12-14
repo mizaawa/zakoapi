@@ -69,9 +69,7 @@ const { t } = useI18n()
   padding: 1.1rem 1.25rem;
   border-radius: 1.25rem;
   border: 1px solid var(--md-sys-color-outline);
-  background:
-    radial-gradient(120% 180% at 0% 0%, rgb(233 184 36 / 0.16), transparent 60%),
-    var(--md-sys-color-surface);
+  background: var(--md-sys-color-surface);
   box-shadow: var(--theme-elevation-1);
 }
 

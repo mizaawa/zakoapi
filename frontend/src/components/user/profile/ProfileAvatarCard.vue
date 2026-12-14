@@ -308,11 +308,11 @@ async function handleAvatarDelete() {
   align-items: center;
   justify-content: center;
   border-radius: 1.25rem;
-  background: linear-gradient(145deg, #f0c43d, #c99a12);
+  background: #dcaf27;
   font-size: 1.375rem;
   font-weight: 800;
   color: #fffef8;
-  box-shadow: 0 0 0 3px #fffef8, 0 10px 20px -12px rgb(126 86 0 / 0.6);
+  box-shadow: 0 0 0 3px #fffef8;
 }
 
 .profile-avatar-preview img {

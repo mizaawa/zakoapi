@@ -70,7 +70,7 @@ const { t } = useI18n()
   display: flex;
   flex-direction: column;
   color: var(--entry-ink);
-  background: radial-gradient(ellipse 46rem 32rem at 50% 36%, rgb(233 184 36 / 0.1), transparent 85%), linear-gradient(135deg, theme('colors.gray.50'), rgb(255 251 232 / 0.3), theme('colors.gray.100'));
+  background: var(--md-sys-color-background);
 }
 
 .entry-bar { border-bottom: 1px solid var(--entry-line); }
@@ -104,9 +104,8 @@ const { t } = useI18n()
   min-width: 0;
   padding: var(--entry-pad);
   background: var(--entry-surface);
-  border: 1px solid transparent;
+  border: 1px solid var(--theme-line);
   border-radius: 1.75rem;
-  box-shadow: var(--theme-highlight), var(--theme-elevation-2), 0 1.75rem 4.5rem -3.5rem var(--md-sys-color-outline);
   overflow-wrap: anywhere;
 }
 .entry-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: clamp(1.5rem, 4vw, 2rem); }

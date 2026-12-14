@@ -85,7 +85,7 @@ watch(
   color: #fff8e6;
   font-size: 0.75rem;
   line-height: 1.125rem;
-  box-shadow: 0 12px 28px -14px rgb(43 38 28 / 0.6), 0 2px 6px rgb(43 38 28 / 0.2);
+  box-shadow: var(--theme-elevation-3);
   pointer-events: none;
   opacity: 0;
   transform: translateY(3px);

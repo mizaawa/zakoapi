@@ -200,23 +200,18 @@ onBeforeUnmount(restoreBodyOverflow)
   border-radius: 1.75rem;
   background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.8),
-    0 0 0 1px rgb(215 193 106 / 0.2),
-    0 2rem 4rem -1.25rem rgb(63 52 32 / 0.42),
-    0 0.35rem 1rem rgb(63 52 32 / 0.08);
+  box-shadow: var(--theme-elevation-3);
 }
 
 .announcement-grabber {
   display: none;
 }
 
-/* A honey letterhead that fades into the page. */
+/* A flat honey letterhead, ruled off from the body by a hairline. */
 .announcement-head {
   padding: 1.5rem 1.75rem 1.125rem;
-  background:
-    radial-gradient(32rem 10rem at 0% 0%, rgb(255 231 138 / 0.75), transparent 75%),
-    linear-gradient(180deg, #fff3bd 0%, rgb(255 243 189 / 0) 100%);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 55%, var(--md-sys-color-surface));
+  box-shadow: inset 0 -1px 0 var(--theme-line);
 }
 
 .announcement-tags {
@@ -236,7 +231,7 @@ onBeforeUnmount(restoreBodyOverflow)
   border-radius: 999px;
   background: #e9b824;
   color: #3f3420;
-  box-shadow: 0 0 0 4px rgb(255 254 248 / 0.75), 0 8px 16px -8px rgb(151 104 0 / 0.6);
+  box-shadow: 0 0 0 4px rgb(255 254 248 / 0.75);
   transform: rotate(-10deg);
 }
 

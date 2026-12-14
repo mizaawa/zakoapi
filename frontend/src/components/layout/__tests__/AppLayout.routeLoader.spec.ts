@@ -33,19 +33,22 @@ function mountLayout() {
   })
 }
 
-describe('AppLayout route loader', () => {
+describe('AppLayout route loading', () => {
   beforeEach(() => {
     isLoading.value = false
   })
 
-  it('keeps the current page and shows a loader while the next page loads', async () => {
+  it('blurs the current page without a centered spinner while the next page loads', async () => {
     const wrapper = mountLayout()
-    expect(wrapper.find('[data-testid="route-loader"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="route-veil"]').exists()).toBe(false)
     expect(wrapper.get('main').attributes('aria-busy')).toBeUndefined()
 
     isLoading.value = true
     await nextTick()
-    expect(wrapper.find('[data-testid="route-loader"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="route-veil"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="route-loader"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('common.loading')
+    expect(wrapper.find('.spinner, [role="status"]').exists()).toBe(false)
     expect(wrapper.get('main').attributes('aria-busy')).toBe('true')
     expect(wrapper.get('main').classes()).toContain('is-navigating')
     expect(wrapper.find('[data-testid="page"]').exists()).toBe(true)

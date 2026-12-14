@@ -14,6 +14,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
 )
 
 const (
@@ -81,6 +82,12 @@ func prepareOpenAIWSHTTPBridgeBody(payload []byte) ([]byte, error) {
 type openAIWSToolCallReplayCollector struct {
 	items []json.RawMessage
 	seen  map[string]struct{}
+	// all keeps every output item in order. A video turn replays all of it,
+	// including encrypted reasoning, because Astra pairs each read with the
+	// reasoning and metadata that preceded it.
+	all      []json.RawMessage
+	allSeen  map[string]struct{}
+	hasVideo bool
 }
 
 func (c *openAIWSToolCallReplayCollector) AddEvent(eventType string, message []byte) {
@@ -99,6 +106,9 @@ func (c *openAIWSToolCallReplayCollector) AddEvent(eventType string, message []b
 }
 
 func (c *openAIWSToolCallReplayCollector) Items() []json.RawMessage {
+	if c.hasVideo {
+		return cloneOpenAIWSRawMessages(c.all)
+	}
 	return cloneOpenAIWSRawMessages(c.items)
 }
 
@@ -110,7 +120,20 @@ func (c *openAIWSToolCallReplayCollector) addItem(item gjson.Result) {
 	if raw == "" || !strings.HasPrefix(raw, "{") {
 		return
 	}
-	if !isCodexToolCallContextItemType(item.Get("type").String()) {
+	typ := item.Get("type").String()
+	if isCodexVideoCallItemType(typ) {
+		c.hasVideo = true
+		// A client read may omit execution in the response, but the replayed
+		// input must state it. Patch only our copy.
+		if typ == "video_read_call" && !item.Get("execution").Exists() &&
+			item.Get("video_id").String() != "" && item.Get("file_id").String() == "" {
+			if patched, err := sjson.Set(raw, "execution", "client"); err == nil {
+				raw = patched
+			}
+		}
+	}
+	c.addAll(item, raw)
+	if !isCodexToolCallContextItemType(typ) {
 		return
 	}
 	key := strings.TrimSpace(item.Get("id").String())
@@ -128,6 +151,26 @@ func (c *openAIWSToolCallReplayCollector) addItem(item gjson.Result) {
 	}
 	c.seen[key] = struct{}{}
 	c.items = append(c.items, json.RawMessage(raw))
+}
+
+func (c *openAIWSToolCallReplayCollector) addAll(item gjson.Result, raw string) {
+	// output_item.done and the terminal response both carry the same items;
+	// keep the first copy of each.
+	key := strings.TrimSpace(item.Get("id").String())
+	if key == "" {
+		key = strings.TrimSpace(item.Get("call_id").String())
+	}
+	if key == "" {
+		key = raw
+	}
+	if c.allSeen == nil {
+		c.allSeen = make(map[string]struct{})
+	}
+	if _, ok := c.allSeen[key]; ok {
+		return
+	}
+	c.allSeen[key] = struct{}{}
+	c.all = append(c.all, json.RawMessage(raw))
 }
 
 func buildOpenAIWSHTTPBridgeErrorEvent(statusCode int, message string) []byte {

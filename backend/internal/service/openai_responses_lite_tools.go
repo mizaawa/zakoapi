@@ -46,7 +46,10 @@ func normalizeOpenAIResponsesLiteTools(reqBody map[string]any) (bool, error) {
 		}
 		toolType := strings.TrimSpace(firstNonEmptyString(tool["type"]))
 		switch toolType {
-		case "function", "custom", "tool_search":
+		// video_read is GPT-6.3 Astra's hosted video tool. Lite has no
+		// namespace equivalent for it, so it stays top-level and the upstream
+		// decides; rejecting it here made every Codex video request fail.
+		case "function", "custom", "tool_search", "video_read":
 			topLevelTools = append(topLevelTools, rawTool)
 		case "namespace":
 			namespaceTools = append(namespaceTools, rawTool)

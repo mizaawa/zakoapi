@@ -83,8 +83,9 @@ export default {
         'glass-sm': '0 1px 2px rgba(63, 52, 32, 0.06)',
         glow: '0 0 0 transparent',
         'glow-lg': '0 0 0 transparent',
-        card: '0 1px 2px rgba(63, 52, 32, 0.04), 0 8px 24px -12px rgba(63, 52, 32, 0.16)',
-        'card-hover': '0 2px 6px -2px rgba(63, 52, 32, 0.08), 0 18px 36px -16px rgba(63, 52, 32, 0.26)',
+        // Flat hairline rings, matching the home page surfaces.
+        card: '0 0 0 1px rgba(147, 113, 30, 0.21)',
+        'card-hover': '0 0 0 1px rgba(147, 113, 30, 0.21), 0 18px 36px -24px rgba(86, 52, 6, 0.28)',
         'inner-glow': 'inset 0 1px 0 rgba(255, 255, 255, 0.1)'
       },
       backgroundImage: {

@@ -11,7 +11,7 @@
       <!-- Custom Logo or Default Logo -->
       <router-link
         :to="homePath"
-        class="sidebar-logo flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl shadow-glow transition-opacity hover:opacity-80"
+        class="sidebar-logo flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl transition-opacity hover:opacity-80"
         @click="handleMenuItemClick(homePath)"
       >
         <img v-if="settingsLoaded" :src="siteLogo || '/logo.svg'" alt="Logo" class="h-full w-full object-contain" />
@@ -1110,12 +1110,9 @@ onBeforeUnmount(() => {
   left: 0.75rem;
   margin: 0;
   padding: 0.625rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--theme-line);
   border-radius: 1.25rem;
   background: var(--md-sys-color-background);
-  box-shadow:
-    0 0.9rem 1.7rem rgb(63 52 32 / 0.12),
-    0 0.3rem 0.75rem rgb(63 52 32 / 0.06);
 }
 
 .sidebar-footer {
@@ -1125,12 +1122,9 @@ onBeforeUnmount(() => {
   bottom: 0.75rem;
   left: 0.75rem;
   padding: 0.375rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--theme-line);
   border-radius: 1.25rem;
   background: var(--md-sys-color-background);
-  box-shadow:
-    0 -0.9rem 1.7rem rgb(63 52 32 / 0.08),
-    0 -0.3rem 0.75rem rgb(63 52 32 / 0.05);
 }
 
 .sidebar-footer-collapsed {
@@ -1139,15 +1133,17 @@ onBeforeUnmount(() => {
 }
 
 .admin-panel-toggle:not(.sidebar-link-active):not(:hover) {
-  background: var(--md-sys-color-surface-container);
+  background: var(--md-sys-color-surface);
+  box-shadow: inset 0 0 0 1px var(--theme-line);
 }
 
+/* Menu groups read as paper cards with a hairline, like home page panels. */
 .admin-panel-section,
 .personal-panel-section {
   padding: 0.55rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--theme-line);
   border-radius: 1.25rem;
-  background: var(--md-sys-color-surface-container);
+  background: var(--md-sys-color-surface);
 }
 
 .sidebar-submenu { border: 0; }
@@ -1159,9 +1155,8 @@ onBeforeUnmount(() => {
 .sidebar-logo {
   flex: 0 0 2.25rem;
   min-width: 2.25rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--theme-line);
   background: var(--md-sys-color-surface);
-  box-shadow: 0 0.25rem 0.75rem rgb(63 52 32 / 0.08);
 }
 
 .sidebar-header-collapsed {
@@ -1215,8 +1210,8 @@ onBeforeUnmount(() => {
 }
 
 .sidebar-header :deep(.version-popover) {
-  border-color: transparent;
-  box-shadow: 0 1rem 2.5rem rgb(63 52 32 / 0.14);
+  border-color: var(--theme-line);
+  box-shadow: var(--theme-elevation-3);
 }
 
 .sidebar-link-collapsed {

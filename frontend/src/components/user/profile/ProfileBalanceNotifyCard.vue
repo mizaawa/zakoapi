@@ -418,7 +418,7 @@ async function verifySavedEmail(email: string) {
   height: 1.125rem;
   border-radius: 999px;
   background: #fff;
-  box-shadow: 0 1px 2px rgb(63 52 32 / 0.3);
+  box-shadow: 0 0 0 1px var(--theme-line);
   content: '';
   transition: transform 200ms var(--theme-ease-out);
 }
@@ -493,13 +493,13 @@ async function verifySavedEmail(email: string) {
   background: var(--md-sys-color-surface-container);
   font-weight: 700;
   color: #7e5600;
-  box-shadow: inset 0 1px 2px rgb(63 52 32 / 0.06);
+  box-shadow: inset 0 0 0 1px var(--theme-line);
   transition: background-color 160ms ease, box-shadow 160ms ease;
 }
 
 .notify-money:focus-within {
   background: var(--md-sys-color-surface);
-  box-shadow: inset 0 1px 2px rgb(63 52 32 / 0.04), 0 0 0 4px rgb(233 184 36 / 0.16), 0 0 0 1px rgb(201 154 18 / 0.5);
+  box-shadow: 0 0 0 4px rgb(233 184 36 / 0.16), 0 0 0 1px rgb(201 154 18 / 0.5);
 }
 
 .notify-money-input {
