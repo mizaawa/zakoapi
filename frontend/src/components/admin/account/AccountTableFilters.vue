@@ -226,11 +226,6 @@ const gOpts = computed(() => [
   white-space: nowrap;
 }
 
-/* A highlighted option sits on the fill, so its rate steps up to paper. */
-:global(.select-option:is(:hover, .select-option-selected, .select-option-focused)) .account-group-rate {
-  background: var(--md-sys-color-surface);
-}
-
 .account-group-rate--warning {
   background: #fde4e4;
   color: #a1202f;

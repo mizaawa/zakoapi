@@ -315,8 +315,16 @@
   }
 
   /* ============ 输入框样式 ============ */
+  /* Single-line fields are full pills like the selects and segmented
+   * controls beside them; multi-line fields keep a soft panel radius. */
   .input {
-    @apply w-full rounded-xl px-4 py-2.5 text-sm;
+    @apply w-full rounded-full px-4 py-2.5 text-sm;
+  }
+
+  textarea.input,
+  textarea.control-field,
+  .input:is([rows], [contenteditable]) {
+    border-radius: 1rem;
   }
 
   .input, .control-field {
@@ -1036,18 +1044,27 @@
     color: var(--md-sys-color-on-surface);
   }
 
+  /* Option states, one family for every dropdown and menu:
+   * hover / keyboard highlight = the quiet fill, the whole rounded row;
+   * selected = the fill, semibold ink text and an ink check on the right;
+   * selected and highlighted = one step deeper fill.
+   * No side bars or inset rings: on a rounded row they clip into crescents. */
   .select-option-selected {
-    background: var(--select-selected);
+    background: var(--theme-fill);
     color: var(--md-sys-color-on-surface);
+    font-weight: 600;
   }
   @media (hover: hover) {
-    .select-option:hover:where(:not([aria-disabled='true'])) { background: var(--select-hover); }
+    .select-option:hover:where(:not([aria-disabled='true'], .select-option-group)) { background: var(--theme-fill); }
+    .select-option-selected:hover { background: var(--theme-fill-hover); }
   }
-  .select-option-focused { background: var(--select-hover); }
-  /* Keyboard-highlighted option: the hover fill plus a small gold marker. */
-  .select-dropdown-portal:focus-visible .select-option-focused,
-  .select-dropdown-portal:has(.select-search-input:focus-visible) .select-option-focused {
-    box-shadow: inset 3px 0 0 var(--md-sys-color-primary);
+  .select-option-focused { background: var(--theme-fill); }
+  .select-option-selected.select-option-focused { background: var(--theme-fill-hover); }
+
+  /* Rate pills inside an option sit on the fill once the row lights up, so
+   * they step up to paper to stay visible. */
+  .select-option:is(:hover, .select-option-selected, .select-option-focused) :is(.account-group-rate, .group-option-rate) {
+    background: var(--md-sys-color-surface);
   }
 
   @media (max-width: 639px), (pointer: coarse) {
@@ -1080,7 +1097,7 @@
     border-radius: 0.875rem;
   }
 
-  :is(.dropdown-item, .menu-option):is(:hover, :focus-visible):where(:not(:disabled, [aria-disabled='true'])) {
+  :is(.dropdown-item, .menu-option):is(:hover, :focus-visible, .is-highlighted):where(:not(:disabled, [aria-disabled='true'])) {
     background: var(--select-hover);
   }
 

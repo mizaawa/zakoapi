@@ -504,7 +504,8 @@ onBeforeUnmount(() => {
   left: 0;
   width: 0.1875rem;
   border-radius: 999px;
-  background: var(--md-sys-color-primary);
+  background: linear-gradient(180deg, #c99a12, #976800);
+  opacity: 0.85;
   content: '';
 }
 

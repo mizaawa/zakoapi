@@ -233,13 +233,13 @@ async function save() {
 </script>
 
 <style scoped>
-.provider-input { border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 26%, transparent); border-radius: 0.875rem; background: var(--md-sys-color-surface); padding: 0.65rem 0.9rem; }
-.provider-input:hover:not(:focus) { border-color: color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent); }
-.provider-input:focus { border-color: var(--md-sys-color-primary); box-shadow: 0 0 0 4px rgb(233 184 36 / 0.16); }
-.provider-choice { display: flex; align-items: center; min-width: 0; gap: 0.5rem; cursor: pointer; border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 22%, transparent); border-radius: 1rem; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); transition: border-color 0.15s, background 0.15s, box-shadow 0.2s, transform 0.2s var(--theme-ease-out); }
-.provider-choice:focus-within { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
-.provider-choice:hover { border-color: var(--md-sys-color-primary); transform: translateY(-1px); }
-.provider-choice-active { border-color: var(--md-sys-color-primary); background: var(--md-sys-color-surface-container); color: #7e5600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent); }
+.provider-input { border: 1px solid transparent; border-radius: 999px; background: var(--theme-fill); padding: 0.65rem 1rem; }
+.provider-input:hover:not(:focus) { background: var(--theme-fill-hover); }
+.provider-input:focus { outline: 2px solid var(--control-focus); outline-offset: 1px; }
+.provider-choice { display: flex; align-items: center; min-width: 0; gap: 0.5rem; cursor: pointer; border: 1px solid transparent; border-radius: 1rem; background: var(--theme-fill); color: var(--md-sys-color-on-surface); transition: border-color 0.15s, background 0.15s, box-shadow 0.2s, transform 0.2s var(--theme-ease-out); }
+.provider-choice:focus-within { outline: 2px solid var(--control-focus); outline-offset: 2px; }
+.provider-choice:hover { background: var(--theme-fill-hover); transform: translateY(-1px); }
+.provider-choice-active { border-color: transparent; background: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); box-shadow: none; }
 .provider-platform { min-height: 3.6rem; padding: 0.6rem 0.7rem; font-size: 0.8rem; }
 .provider-choice-icon { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 0.65rem; background: color-mix(in srgb, var(--md-sys-color-primary) 16%, var(--md-sys-color-surface)); color: #7e5600; }
 .provider-choice-active .provider-choice-icon { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }

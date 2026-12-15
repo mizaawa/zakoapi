@@ -145,10 +145,6 @@ const ratePillClass = computed(() => 'group-option-rate')
   font-variant-numeric: tabular-nums;
 }
 
-/* Highlighted options sit on the fill, so the rate steps up to paper. */
-:global(.select-option:is(:hover, .select-option-selected, .select-option-focused)) .group-option-rate {
-  background: var(--md-sys-color-surface);
-}
 
 /* Bold the group name inside GroupBadge when used in dropdown option */
 .groupOptionItemBadge :deep(span.truncate) {

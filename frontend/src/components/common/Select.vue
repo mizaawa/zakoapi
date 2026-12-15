@@ -113,8 +113,8 @@
                   v-if="isSelected(option)"
                   name="check"
                   size="sm"
-                  class="shrink-0 text-primary-500"
-                  :stroke-width="2"
+                  class="select-option-check shrink-0"
+                  :stroke-width="2.25"
                 />
               </slot>
             </div>
@@ -573,6 +573,10 @@ onUnmounted(() => {
   color: var(--md-sys-color-on-surface);
 }
 
+.select-dropdown-portal .select-option-check {
+  color: var(--md-sys-color-on-surface);
+}
+
 .select-dropdown-portal .select-option-disabled {
   @apply cursor-not-allowed opacity-50;
 }
@@ -581,9 +585,14 @@ onUnmounted(() => {
   @apply text-red-700 dark:text-red-300;
 }
 
+/* Group headers are small muted labels on the paper, not a coloured band. */
 .select-dropdown-portal .select-option-group {
-  @apply cursor-default select-none text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400;
-  background: var(--md-sys-color-surface-container);
+  @apply cursor-default select-none text-[11px] font-bold uppercase tracking-wider;
+  margin-top: 0.25rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.25rem;
+  background: transparent;
+  color: #83703f;
 }
 
 .select-dropdown-portal .select-option-label {
@@ -606,6 +615,6 @@ onUnmounted(() => {
 }
 
 .select-dropdown-portal .select-option-group:hover {
-  background: var(--md-sys-color-surface-container);
+  background: transparent;
 }
 </style>

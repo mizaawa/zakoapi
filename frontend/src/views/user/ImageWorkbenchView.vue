@@ -1073,9 +1073,9 @@ fieldset {
   color: var(--md-sys-color-on-surface-variant);
 }
 .custom-toggle.selected {
-  background: var(--md-sys-color-surface-container-high);
-  border-color: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-on-surface);
+  border-color: transparent;
+  color: var(--md-sys-color-surface);
 }
 .custom-ratio input {
   width: 52px;

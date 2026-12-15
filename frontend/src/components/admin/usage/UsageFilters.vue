@@ -702,6 +702,6 @@ defineExpose({ getUserSearchRevision, setUserKeyword })
 }
 
 .usage-filter-option:hover {
-  background: color-mix(in srgb, var(--md-sys-color-primary) 14%, var(--md-sys-color-surface));
+  background: var(--theme-fill);
 }
 </style>

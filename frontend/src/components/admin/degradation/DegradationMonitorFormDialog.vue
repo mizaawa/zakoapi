@@ -506,9 +506,9 @@ watch(() => form.group_id, (groupId) => {
 
 .dg-platform-option.is-active,
 .dg-protocol-option.is-active {
-  border-color: var(--md-sys-color-primary);
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
+  border-color: transparent;
+  background: var(--md-sys-color-on-surface);
+  color: var(--md-sys-color-surface);
   box-shadow: 0 4px 12px -8px rgb(151 104 0 / 0.55);
 }
 
