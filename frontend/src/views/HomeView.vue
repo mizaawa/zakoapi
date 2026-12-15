@@ -81,8 +81,8 @@
           <svg viewBox="0 0 1440 460" preserveAspectRatio="xMidYMid slice" fill="none">
             <g v-for="side in [0, 1]" :key="side" :transform="side ? 'translate(1440 455) scale(-1 -1)' : undefined">
               <path v-for="n in 9" :key="n" :d="`M-30 ${116 + 15*n} C125 ${65 + n*16} 108 ${323 + 5*n} 282 ${263 + n*8} S395 ${196 + n*12} 461 211`" stroke="currentColor" :opacity="0.43 - n*.032" />
-              <circle cx="212" cy="284" r="6" fill="#efba24" stroke="#fffbe8" stroke-width="3" />
-              <path d="M295 117q0 17 17 17-17 0-17 17 0-17-17-17 17 0 17-17" fill="#e8b531" />
+              <circle cx="212" cy="284" r="6" fill="#e9b824" stroke="#fffbe8" stroke-width="3" />
+              <path d="M295 117q0 17 17 17-17 0-17 17 0-17-17-17 17 0 17-17" fill="#d9ad3c" />
             </g>
           </svg>
         </div>
@@ -116,7 +116,7 @@
             <div class="track">
               <ul v-for="i in 2" :key="i" :aria-hidden="i === 2">
                 <li v-for="brand in providers" :key="brand.id">
-                  <ProviderIcon :provider="brand.id" :size="25" :style="{ color: brand.color }" />
+                  <ProviderIcon :provider="brand.id" :size="28" :style="{ color: brand.color }" />
                   {{ brand.name }}
                 </li>
               </ul>
@@ -277,19 +277,15 @@ onMounted(() => {
   color: var(--md-sys-color-on-surface);
 }
 /* ---------- Compact home ---------- */
+/* A warm, low-saturation glow sits behind the card; header and footer are
+   separated by spacing, not hairlines. */
 .compact-home-page {
   background:
-    radial-gradient(42rem 28rem at 50% 38%, rgb(255 231 138 / 0.55), transparent 70%),
+    radial-gradient(40rem 26rem at 50% 38%, rgb(241 226 174 / 0.5), transparent 70%),
     var(--md-sys-color-background);
 }
 
-.compact-header,
-.compact-footer {
-  border-color: var(--md-sys-color-outline);
-}
-
-.compact-header { border-bottom-width: 1px; }
-.compact-footer { border-top-width: 1px; color: var(--md-sys-color-on-surface-variant); }
+.compact-footer { color: var(--md-sys-color-on-surface-variant); }
 
 .compact-card {
   display: flex;
@@ -300,6 +296,7 @@ onMounted(() => {
   text-align: center;
 }
 
+/* Paper tile on a fill ring, lifted by the console's soft warm shadow. */
 .compact-logo {
   display: grid;
   width: 6rem;
@@ -309,8 +306,9 @@ onMounted(() => {
   border-radius: 2rem;
   background: var(--md-sys-color-surface);
   box-shadow:
-    0 0 0 6px rgb(255 243 189 / 0.9),
-    0 22px 40px -22px rgb(126 86 0 / 0.55);
+    0 0 0 6px var(--theme-fill),
+    0 1px 3px rgb(86 52 6 / 0.05),
+    0 24px 44px -22px rgb(86 52 6 / 0.36);
 }
 
 .compact-logo img {
@@ -349,81 +347,109 @@ onMounted(() => {
   transform: translateY(-2px);
 }
 
+/* Icon buttons share the control fill. */
 .compact-icon-button {
   display: inline-flex;
   width: 2.75rem;
   height: 2.75rem;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: 999px;
+  background: var(--theme-fill);
   color: var(--md-sys-color-on-surface-variant);
   transition: background-color 180ms ease, color 180ms ease;
 }
 
-.compact-icon-button:hover { background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); }
+.compact-icon-button:hover { background: var(--theme-fill-hover); color: var(--md-sys-color-on-surface); }
 
+/* Primary actions are an ink pill, as in the console. */
 .compact-primary-button {
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
   justify-content: center;
-  border-radius: 1rem;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  padding: 0.625rem 1.125rem;
+  border-radius: 999px;
+  background: var(--md-sys-color-on-surface);
+  color: var(--md-sys-color-surface);
   font-size: 0.875rem;
   font-weight: 600;
-  transition: opacity 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  transition: background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
 }
 
-.compact-primary-button { padding: 0.625rem 1.125rem; }
-.compact-primary-button:hover { opacity: 0.86; }
+.compact-primary-button:hover {
+  background: var(--theme-ink-hover);
+  box-shadow: 0 9px 22px -14px rgb(63 52 32 / 0.6);
+}
 
-/* A paper grid fades into the page; only the technical linework is decorative. */
+/* A faint paper grid and a warm glow fade into the page; only the technical
+   linework is decorative. */
 .hero { position: relative; isolation: isolate; text-align: center; padding: clamp(4rem, 7vw, 6.5rem) 1.25rem 3.5rem; }
 .hero::before, .hero-art { position: absolute; inset: 0; pointer-events: none; z-index: -1; }
-.hero::before { content: ''; background: linear-gradient(#ad832015 1px, transparent 1px), linear-gradient(90deg, #ad832015 1px, transparent 1px), radial-gradient(ellipse at 50% 25%, #ffe99573, transparent 64%); background-size: 44px 44px, 44px 44px, auto; background-position: center top; mask-image: linear-gradient(black, transparent 92%); }
-.hero-art { overflow: hidden; mask-image: linear-gradient(to right, black 5%, transparent 35% 65%, black 95%); color: #c89b23; }
+.hero::before { content: ''; background: linear-gradient(rgb(147 113 30 / .05) 1px, transparent 1px), linear-gradient(90deg, rgb(147 113 30 / .05) 1px, transparent 1px), radial-gradient(ellipse at 50% 24%, rgb(241 226 174 / .55), rgb(246 236 204 / .2) 42%, transparent 66%); background-size: 44px 44px, 44px 44px, auto; background-position: center top; mask-image: linear-gradient(black, transparent 92%); }
+.hero-art { overflow: hidden; mask-image: linear-gradient(to right, black 5%, transparent 35% 65%, black 95%); color: #bfa264; opacity: .85; }
 .hero-art svg { width: 100%; height: 82%; }
 .hero-inner { margin: auto; max-width: 58rem; overflow-wrap: anywhere; text-wrap: balance; }
-.eyebrow { display: inline-flex; align-items: center; gap: .45rem; max-width: 100%; font-size: .83rem; font-weight: 600; letter-spacing: .025em; color: #78540e; }
-.eyebrow :deep(svg) { color: #b57c00; flex: none; }
-/* The name reads as one word in ink fading to amber, set on a flat highlighter
-   stroke. Base styles are the finished state; motion only animates into it. */
+.eyebrow { display: inline-flex; align-items: center; gap: .45rem; max-width: 100%; font-size: .83rem; font-weight: 600; letter-spacing: .025em; color: #7e5600; }
+.eyebrow :deep(svg) { color: #976800; flex: none; }
+/* The name reads as one word in ink fading to gold ink, set on a soft,
+   low-opacity swash. Base styles are the finished state; motion only
+   animates into it. */
 .hero h1 { margin: .85rem auto 0; font-size: clamp(3.1rem, 7.6vw, 6.25rem); line-height: 1.12; letter-spacing: -.05em; font-weight: 850; color: var(--md-sys-color-on-surface); }
-.title-ink { padding: 0 .08em; background: linear-gradient(100deg, #ffe58a, #ffd35a) no-repeat 0 86% / 100% .3em; -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: .08em; }
+.title-ink { padding: 0 .08em; background: linear-gradient(90deg, rgb(236 210 130 / .5), rgb(241 226 174 / .55) 45%, rgb(241 226 174 / .12)) no-repeat 0 88% / 100% .2em; -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: .1em; }
 .title-word, .title-slot, .title-char { display: inline-block; }
-.title-slot { position: relative; color: color-mix(in oklab, #3f3420 calc(100% - var(--i) / var(--n) * 62%), #b06f00); }
+.title-slot { position: relative; color: color-mix(in oklab, #3f3420 calc(100% - var(--i) / var(--n) * 72%), #976800); }
 /* The caret lives on the untransformed slot so it stays crisp while the glyph pops. */
-.title-slot::after { content: ''; position: absolute; top: .16em; bottom: .12em; right: -.04em; width: .06em; border-radius: 1em; background: #e2a50b; opacity: 0; pointer-events: none; }
+.title-slot::after { content: ''; position: absolute; top: .16em; bottom: .12em; right: -.04em; width: .06em; border-radius: 1em; background: var(--md-sys-color-primary); opacity: 0; pointer-events: none; }
 .hero h2 { font-size: clamp(1.35rem, 3.1vw, 2.4rem); font-weight: 700; line-height: 1.35; margin: 1.15rem auto 0; letter-spacing: -.035em; }
 .description { color: var(--md-sys-color-on-surface-variant); font-size: clamp(.98rem, 1.5vw, 1.12rem); line-height: 1.85; max-width: 41rem; margin: .85rem auto 0; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: .85rem; justify-content: center; margin-top: 2rem; }
-.hero-actions a { border-radius: 5rem; display: inline-flex; gap: .6rem; align-items: center; justify-content: center; min-height: 3.15rem; padding: 0 1.7rem; font-size: .96rem; font-weight: 650; transition: transform .2s, box-shadow .2s; }
-.primary { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); box-shadow: inset 0 1px 1px #fff6, 0 7px 16px -8px #b47e0070; }
-.secondary { border: 1px solid #8263154d; background: var(--md-sys-color-surface); }
-.hero-actions a:hover { transform: translateY(-2px); box-shadow: 0 9px 22px -12px #775300aa; }
+.hero-actions a { border-radius: 999px; display: inline-flex; gap: .6rem; align-items: center; justify-content: center; min-height: 3.15rem; padding: 0 1.7rem; font-size: .96rem; font-weight: 650; transition: background-color .2s, transform .2s, box-shadow .2s; }
+/* Ink primary, fill secondary, no hairlines. */
+.primary { background: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); box-shadow: 0 1px 2px rgb(63 52 32 / .12), 0 10px 22px -14px rgb(63 52 32 / .55); }
+.primary:hover { background: var(--theme-ink-hover); box-shadow: 0 1px 2px rgb(63 52 32 / .12), 0 14px 26px -14px rgb(63 52 32 / .6); }
+.secondary { background: var(--theme-fill); color: var(--md-sys-color-on-surface); }
+.secondary:hover { background: var(--theme-fill-hover); }
+.hero-actions a:hover { transform: translateY(-2px); }
 .ecosystem { margin: clamp(3rem, 5vw, 4.5rem) auto 0; max-width: 58rem; }
-.strip { overflow: hidden; flex: 1; mask-image: linear-gradient(90deg, transparent, black 10% 90%, transparent); }
+/* Vertical padding leaves room for the pill shadows inside the clipped strip. */
+.strip { overflow: hidden; flex: 1; padding-block: .25rem .75rem; mask-image: linear-gradient(90deg, transparent, black 10% 90%, transparent); }
 .track, .track ul, .track li { display: flex; align-items: center; }
 /* Two identical lists sit side by side; shifting by exactly one list (-50%)
    lands the second copy where the first began, so the loop has no seam. Each
-   item carries its own trailing gap so both halves measure the same. */
+   item carries its own trailing gap so both halves measure the same. The strip
+   scrolls in every motion mode. */
 .track { width: max-content; animation: slide 36s linear infinite reverse; }
-.track li { flex: none; gap: .55rem; margin-right: 2.6rem; white-space: nowrap; color: #524933; font-size: 1.22rem; font-weight: 650; letter-spacing: -.035em; }
+/* AI platforms: large bare marks with their names, no pill, one size step
+   above the client pills below. */
+.track li { flex: none; gap: .65rem; margin-right: 2.8rem; white-space: nowrap; color: #524933; font-size: 1.22rem; font-weight: 650; letter-spacing: -.035em; }
 .content, .landing-page footer { width: min(calc(100% - 3rem), 69rem); margin-inline: auto; }
-.content > section { border-top: 1px solid #93711e36; padding-block: clamp(3rem, 5.5vw, 5rem); }
+/* Sections are split by spacing and a faint rule that fades at both ends. */
+.content > section, .landing-page footer { background: linear-gradient(90deg, transparent, rgb(147 113 30 / .14) 18% 82%, transparent) top / 100% 1px no-repeat; }
+.content > section { padding-block: clamp(3rem, 5.5vw, 5rem); }
 .comparison-section h2 { font-size: clamp(1.6rem, 3vw, 2rem); font-weight: 750; letter-spacing: -.04em; }
-.comparison { margin-top: 1.6rem; border-radius: 1.25rem; overflow: hidden; border: 1px solid #93711e36; }
-.comparison-table { width: 100%; text-align: left; background: var(--md-sys-color-surface); font-size: .93rem; }
-.comparison-table :is(th,td) { padding: 1rem 1.3rem; border-bottom: 1px solid #93711e20; }
+/* A paper panel like the console tables; "us" is the filled column. */
+.comparison { margin-top: 1.6rem; border-radius: 1.5rem; overflow: hidden; background: var(--md-sys-color-surface); box-shadow: var(--theme-elevation-1); }
+.comparison-table { width: 100%; text-align: left; font-size: .93rem; }
+.comparison-table :is(th,td) { padding: 1rem 1.3rem; border-bottom: 1px solid var(--theme-line); }
+.comparison-table tbody tr:last-child :is(th,td) { border-bottom: 0; }
+.comparison-table thead th { background: #fbf6e6; color: var(--md-sys-color-on-surface-variant); font-size: .8rem; font-weight: 650; letter-spacing: .02em; }
+.comparison-table tbody th { font-weight: 600; }
 .comparison-table td { color: var(--md-sys-color-on-surface-variant); }
-.comparison-table :deep(svg) { display: inline; width: 1rem; height: 1rem; vertical-align: middle; margin-right: .4rem; }
-.comparison-table .comparison-us { color: var(--md-sys-color-on-primary-container); background: #ffefac65; font-weight: 600; }
+.comparison-table .comparison-us { background: var(--theme-fill); color: #7e5600; font-weight: 600; }
+.comparison-table thead .comparison-us { background: var(--theme-fill-hover); }
+.comparison-mark { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; margin-right: .5rem; border-radius: 999px; vertical-align: -.28rem; }
+.comparison-mark :deep(svg) { width: .75rem; height: .75rem; }
+.comparison-mark.is-official { background: var(--theme-fill-hover); color: #857a60; }
+/* Gold marks the advantage as a small dot, never a large fill. */
+.comparison-mark.is-us { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-surface); }
 .landing-page footer, footer nav { display: flex; flex-wrap: wrap; gap: 1.3rem; }
-.landing-page footer { border-top: 1px solid #93711e36; padding: 1.6rem 0; justify-content: space-between; font-size: .87rem; color: var(--md-sys-color-on-surface-variant); }
-footer a:hover { text-decoration: underline; }
+.landing-page footer { padding: 1.6rem 0; justify-content: space-between; font-size: .87rem; color: var(--md-sys-color-on-surface-variant); }
+footer a { transition: color .18s; }
+footer a:hover { color: #7e5600; text-decoration: underline; text-decoration-color: rgb(126 86 0 / .4); text-underline-offset: .25em; }
 @keyframes slide { to { transform: translateX(-50%); } }
 @keyframes lift { from { opacity: 0; transform: translateY(1.3rem) scale(.975); } to { opacity: 1; transform: none; } }
+@keyframes lift-soft { from { opacity: 0; transform: translateY(.35rem); } to { opacity: 1; transform: none; } }
 /* Each character fades in while rising past its line and settling back. */
 @keyframes type-in {
   0% { opacity: 0; transform: translateY(.42em) scale(.55) rotate(-7deg); filter: blur(.1em); }
@@ -431,21 +457,30 @@ footer a:hover { text-decoration: underline; }
   80% { transform: translateY(.02em) scale(.985); }
   100% { opacity: 1; transform: none; filter: none; }
 }
+@keyframes type-in-soft {
+  0% { opacity: 0; transform: translateY(.1em); filter: blur(.06em); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
 @keyframes caret-pass { from, to { opacity: 1; } }
 @keyframes caret-blink { 0%, 48% { opacity: 1; } 52%, 100% { opacity: 0; } }
-@keyframes swash { from { background-size: 0% .3em; } }
-@media (prefers-reduced-motion: no-preference) {
-  .hero-inner > *, .compact-title, .compact-subtitle { animation: lift .74s cubic-bezier(.2,.8,.18,1) backwards; }
-  /* The title animates per character instead of lifting as a block. */
-  .hero h1 { animation: none; }
-  .title-char { animation: type-in .64s cubic-bezier(.22,1,.36,1) calc(.12s + var(--i) * var(--step)) both; }
-  .title-slot::after { animation: caret-pass var(--step) linear calc(.12s + var(--i) * var(--step)); }
-  .title-slot.is-last::after { animation: caret-blink .9s linear calc(.12s + var(--i) * var(--step)) 3; }
-  .title-ink { animation: swash .7s cubic-bezier(.65,0,.35,1) calc(.3s + var(--type-total)) both; }
-  .hero h2 { animation-delay: calc(.16s + var(--type-total) * .55); }
-  .compact-subtitle { animation-delay: .2s; }
-  .description { animation-delay: calc(.26s + var(--type-total) * .55); }
-  .hero-actions { animation-delay: calc(.34s + var(--type-total) * .55); }
+@keyframes swash { from { background-size: 0% .2em; } }
+/* Entrance motion runs in every mode. Under reduced motion the fades, typing
+   and swash stay and only the travel shrinks. */
+.hero-inner > *, .compact-title, .compact-subtitle { animation: lift .74s cubic-bezier(.2,.8,.18,1) backwards; }
+/* The title animates per character instead of lifting as a block. */
+.hero h1 { animation: none; }
+.title-char { animation: type-in .64s cubic-bezier(.22,1,.36,1) calc(.12s + var(--i) * var(--step)) both; }
+.title-slot::after { animation: caret-pass var(--step) linear calc(.12s + var(--i) * var(--step)); }
+.title-slot.is-last::after { animation: caret-blink .9s linear calc(.12s + var(--i) * var(--step)) 3; }
+.title-ink { animation: swash .7s cubic-bezier(.65,0,.35,1) calc(.3s + var(--type-total)) both; }
+.hero h2 { animation-delay: calc(.16s + var(--type-total) * .55); }
+.compact-subtitle { animation-delay: .2s; }
+.description { animation-delay: calc(.26s + var(--type-total) * .55); }
+.hero-actions { animation-delay: calc(.34s + var(--type-total) * .55); }
+@media (prefers-reduced-motion: reduce) {
+  .hero-inner > *, .compact-title, .compact-subtitle { animation-name: lift-soft; }
+  .title-char { animation-name: type-in-soft; }
+  .hero-actions a:hover, .compact-cta:hover { transform: translateY(-1px); }
 }
 @media (max-width: 640px) {
   .hero { padding: 3.5rem 1rem 2.5rem; }
@@ -454,8 +489,9 @@ footer a:hover { text-decoration: underline; }
   .content, .landing-page footer { width: calc(100% - 2rem); }
   .comparison-table { font-size: .83rem; table-layout: fixed; }
   .comparison-table :is(th,td) { padding: .85rem .65rem; overflow-wrap: anywhere; }
-  .comparison-table :deep(svg) { display: none; }
+  .comparison-mark { display: none; }
   .comparison-feature-head { width: 24%; }
-  .track li { font-size: 1.05rem; margin-right: 1.9rem; }
+  .track li { font-size: 1.1rem; margin-right: 2rem; }
+  .track li :deep(svg) { width: 24px; height: 24px; }
 }
 </style>

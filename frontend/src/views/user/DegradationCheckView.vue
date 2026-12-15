@@ -392,8 +392,8 @@ onBeforeUnmount(() => {
 .dg-state-spinner {
   width: 1.5rem;
   height: 1.5rem;
-  border: 2.5px solid rgb(233 184 36 / 0.3);
-  border-top-color: var(--md-sys-color-primary);
+  border: 2.5px solid var(--theme-spinner-track);
+  border-top-color: var(--theme-spinner-arc);
   border-radius: 999px;
   animation: dg-page-spin 0.9s linear infinite;
 }
@@ -450,7 +450,7 @@ onBeforeUnmount(() => {
   padding: 1rem;
   border-radius: 1.5rem;
   background: color-mix(in srgb, var(--md-sys-color-surface) 70%, var(--md-sys-color-surface-container));
-  box-shadow: var(--theme-elevation-1), inset 3px 0 0 rgb(var(--dg-accent) / 0.55);
+  box-shadow: var(--theme-elevation-1);
 }
 
 .dg-monitor-head {

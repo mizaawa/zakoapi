@@ -7,15 +7,15 @@
   >
     <div class="space-y-4">
       <!-- No Group Assigned Warning -->
-      <div v-if="!platform" class="flex items-start gap-3 p-4 rounded-lg bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800">
-        <svg class="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+      <div v-if="!platform" class="ukm-callout">
+        <svg class="ukm-callout-icon h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
         </svg>
         <div>
-          <p class="text-sm font-medium text-yellow-800 dark:text-yellow-200">
+          <p class="ukm-callout-title">
             {{ t('keys.useKeyModal.noGroupTitle') }}
           </p>
-          <p class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
+          <p class="ukm-callout-text mt-1">
             {{ t('keys.useKeyModal.noGroupDescription') }}
           </p>
         </div>
@@ -24,48 +24,40 @@
       <!-- Platform-specific content -->
       <template v-else>
         <!-- Description -->
-        <p class="text-sm text-gray-600 dark:text-gray-400">
+        <p class="ukm-lead">
           {{ platformDescription }}
         </p>
 
         <!-- Client Tabs -->
-        <div v-if="clientTabs.length" class="overflow-x-auto border-b border-gray-200 dark:border-dark-700">
-          <nav class="-mb-px flex min-w-max gap-4 sm:gap-6" aria-label="Client">
+        <div v-if="clientTabs.length" class="ukm-scroller overflow-x-auto">
+          <nav class="segment-group ukm-tabs min-w-max" aria-label="Client">
             <button
               v-for="tab in clientTabs"
               :key="tab.id"
               type="button"
+              class="ukm-tab"
+              :class="activeClientTab === tab.id ? 'segment-active' : 'segment-idle'"
+              :aria-pressed="activeClientTab === tab.id"
               @click="activeClientTab = tab.id"
-              :class="[
-                'whitespace-nowrap py-2.5 px-1 border-b-2 font-medium text-sm transition-colors',
-                activeClientTab === tab.id
-                  ? 'border-primary-500 text-primary-600 dark:text-primary-400'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
-              ]"
             >
-              <span class="flex items-center gap-2">
-                <component :is="tab.icon" class="w-4 h-4" />
-                {{ tab.label }}
-              </span>
+              <component :is="tab.icon" class="ukm-tab-icon" aria-hidden="true" />
+              {{ tab.label }}
             </button>
           </nav>
         </div>
 
         <!-- Codex Authentication Mode -->
-        <div
-          v-if="showCodexAuthMode"
-          class="rounded-lg border border-gray-200 p-3 dark:border-dark-700"
-        >
-          <div class="mb-2">
-            <p class="text-sm font-medium text-gray-900 dark:text-white">
+        <div v-if="showCodexAuthMode" class="ukm-auth">
+          <div>
+            <p class="ukm-auth-title">
               {{ t('keys.useKeyModal.openai.authModeTitle') }}
             </p>
-            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+            <p class="ukm-auth-desc">
               {{ t('keys.useKeyModal.openai.authModeDescription') }}
             </p>
           </div>
           <div
-            class="grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1 dark:bg-dark-700"
+            class="segment-group ukm-auth-toggle"
             role="radiogroup"
             :aria-label="t('keys.useKeyModal.openai.authModeTitle')"
           >
@@ -73,13 +65,9 @@
               type="button"
               role="radio"
               data-testid="codex-auth-mode-legacy"
+              class="ukm-tab"
+              :class="codexAuthMode === 'legacy' ? 'segment-active' : 'segment-idle'"
               :aria-checked="codexAuthMode === 'legacy'"
-              :class="[
-                'rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                codexAuthMode === 'legacy'
-                  ? 'bg-white text-primary-700 shadow-sm dark:bg-dark-800 dark:text-primary-300'
-                  : 'text-gray-600 hover:text-gray-900 dark:text-dark-300 dark:hover:text-white'
-              ]"
               @click="codexAuthMode = 'legacy'"
             >
               {{ t('keys.useKeyModal.openai.authModeLegacy') }}
@@ -88,13 +76,9 @@
               type="button"
               role="radio"
               data-testid="codex-auth-mode-api-key"
+              class="ukm-tab"
+              :class="codexAuthMode === 'api-key' ? 'segment-active' : 'segment-idle'"
               :aria-checked="codexAuthMode === 'api-key'"
-              :class="[
-                'rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                codexAuthMode === 'api-key'
-                  ? 'bg-white text-primary-700 shadow-sm dark:bg-dark-800 dark:text-primary-300'
-                  : 'text-gray-600 hover:text-gray-900 dark:text-dark-300 dark:hover:text-white'
-              ]"
               @click="codexAuthMode = 'api-key'"
             >
               {{ t('keys.useKeyModal.openai.authModeApiKey') }}
@@ -103,32 +87,27 @@
           <div
             v-if="codexAuthMode === 'api-key'"
             data-testid="codex-api-key-restart-notice"
-            class="mt-3 flex items-start gap-2 border-l-2 border-amber-400 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800 dark:border-amber-500 dark:bg-amber-950/30 dark:text-amber-200"
+            class="ukm-warning"
           >
-            <Icon name="exclamationCircle" size="sm" class="mt-0.5 flex-shrink-0" />
+            <Icon name="infoCircle" size="sm" class="ukm-warning-icon" />
             <p>{{ t('keys.useKeyModal.openai.authModeApiKeyRestartNotice') }}</p>
           </div>
         </div>
 
         <!-- OS/Shell Tabs -->
-        <div v-if="showShellTabs" class="overflow-x-auto border-b border-gray-200 dark:border-dark-700">
-          <nav class="-mb-px flex min-w-max gap-4" aria-label="Tabs">
+        <div v-if="showShellTabs" class="ukm-scroller overflow-x-auto">
+          <nav class="segment-group ukm-tabs is-small min-w-max" aria-label="Tabs">
             <button
               v-for="tab in currentTabs"
               :key="tab.id"
               type="button"
+              class="ukm-tab"
+              :class="activeTab === tab.id ? 'segment-active' : 'segment-idle'"
+              :aria-pressed="activeTab === tab.id"
               @click="activeTab = tab.id"
-              :class="[
-                'whitespace-nowrap py-2.5 px-1 border-b-2 font-medium text-sm transition-colors',
-                activeTab === tab.id
-                  ? 'border-primary-500 text-primary-600 dark:text-primary-400'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
-              ]"
             >
-              <span class="flex items-center gap-2">
-                <component :is="tab.icon" class="w-4 h-4" />
-                {{ tab.label }}
-              </span>
+              <component :is="tab.icon" class="ukm-tab-icon" aria-hidden="true" />
+              {{ tab.label }}
             </button>
           </nav>
         </div>
@@ -141,21 +120,19 @@
             class="relative"
           >
             <!-- File Hint (if exists) -->
-            <p v-if="file.hint" class="text-xs text-amber-600 dark:text-amber-400 mb-1.5 flex items-center gap-1">
-              <Icon name="exclamationCircle" size="sm" class="flex-shrink-0" />
-              {{ file.hint }}
+            <p v-if="file.hint" class="ukm-hint">
+              <Icon name="infoCircle" size="sm" class="ukm-hint-icon" />
+              <span>{{ file.hint }}</span>
             </p>
-            <div class="bg-gray-900 dark:bg-dark-900 rounded-xl overflow-hidden">
+            <div class="ukm-code">
               <!-- Code Header -->
-              <div class="flex items-center justify-between px-4 py-2 bg-gray-800 dark:bg-dark-800 border-b border-gray-700 dark:border-dark-700">
-                <span class="min-w-0 truncate text-xs text-gray-400 font-mono">{{ file.path }}</span>
+              <div class="ukm-code-head">
+                <span class="ukm-code-path">{{ file.path }}</span>
                 <button
                   type="button"
                   @click="copyContent(file.content, index)"
-                  class="flex flex-shrink-0 items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg transition-colors"
-                  :class="copiedIndex === index
-                    ? 'bg-green-500/20 text-green-400'
-                    : 'bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white'"
+                  class="ukm-copy"
+                  :class="{ 'is-copied': copiedIndex === index }"
                 >
                   <svg v-if="copiedIndex === index" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
@@ -167,15 +144,15 @@
                 </button>
               </div>
               <!-- Code Content -->
-              <pre class="p-4 text-sm font-mono text-gray-100 overflow-x-auto"><code v-if="file.highlighted" v-html="file.highlighted"></code><code v-else v-text="file.content"></code></pre>
+              <pre class="ukm-code-body"><code v-if="file.highlighted" v-html="file.highlighted"></code><code v-else v-text="file.content"></code></pre>
             </div>
           </div>
         </div>
 
         <!-- Usage Note -->
-        <div v-if="showPlatformNote" class="flex items-start gap-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800">
-          <Icon name="infoCircle" size="md" class="text-blue-500 flex-shrink-0 mt-0.5" />
-          <p class="text-sm text-blue-700 dark:text-blue-300">
+        <div v-if="showPlatformNote" class="ukm-note">
+          <Icon name="infoCircle" size="md" class="ukm-note-icon" />
+          <p>
             {{ platformNote }}
           </p>
         </div>
@@ -185,6 +162,7 @@
     <template #footer>
       <div class="flex justify-end">
         <button
+          type="button"
           @click="emit('close')"
           class="btn btn-secondary"
         >
@@ -472,11 +450,12 @@ const escapeHtml = (value: string) => value
 const wrapToken = (className: string, value: string) =>
   `<span class="${className}">${escapeHtml(value)}</span>`
 
-const keyword = (value: string) => wrapToken('text-emerald-300', value)
-const variable = (value: string) => wrapToken('text-sky-200', value)
-const operator = (value: string) => wrapToken('text-slate-400', value)
-const string = (value: string) => wrapToken('text-amber-200', value)
-const comment = (value: string) => wrapToken('text-slate-500', value)
+// Token colours live in the scoped styles below (.ukm-code-body :deep(.ukm-tok-*)).
+const keyword = (value: string) => wrapToken('ukm-tok-kw', value)
+const variable = (value: string) => wrapToken('ukm-tok-var', value)
+const operator = (value: string) => wrapToken('ukm-tok-op', value)
+const string = (value: string) => wrapToken('ukm-tok-str', value)
+const comment = (value: string) => wrapToken('ukm-tok-cmt', value)
 
 // Syntax highlighting helpers
 // Generate file configs based on platform and active tab
@@ -1437,3 +1416,254 @@ const copyContent = async (content: string, index: number) => {
   }
 }
 </script>
+
+<style scoped>
+.ukm-lead {
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ---------- Segmented tabs (client, OS, auth mode) ---------- */
+/* The track scrolls sideways on narrow screens instead of wrapping. */
+.ukm-scroller {
+  max-width: 100%;
+  scrollbar-width: none;
+}
+
+.ukm-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.ukm-tabs {
+  display: flex;
+  width: max-content;
+}
+
+.ukm-tab {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.4375rem 1rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 550;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.ukm-tab.segment-active {
+  font-weight: 600;
+}
+
+.ukm-tab-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.ukm-tabs.is-small .ukm-tab {
+  min-height: 1.875rem;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.8125rem;
+  font-size: 0.8125rem;
+}
+
+.ukm-tabs.is-small .ukm-tab-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* ---------- Codex auth mode ---------- */
+/* No outline around the group: the title, its description and the toggle
+ * stack with spacing alone. */
+.ukm-auth {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.ukm-auth-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+
+.ukm-auth-desc {
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.ukm-auth-toggle {
+  display: grid;
+  width: min(100%, 28rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ukm-auth-toggle .ukm-tab {
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+}
+
+.ukm-warning {
+  align-self: flex-start;
+}
+
+/* ---------- Warning, hints and notes ---------- */
+.ukm-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  color: #8a5300;
+  background: var(--theme-fill);
+}
+
+.ukm-warning-icon {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+  color: #976800;
+}
+
+.ukm-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  color: #8a5300;
+}
+
+.ukm-hint-icon {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+  color: #976800;
+}
+
+.ukm-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1.125rem;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  color: var(--md-sys-color-on-surface);
+  background: var(--theme-fill);
+}
+
+.ukm-note-icon {
+  flex-shrink: 0;
+  margin-top: 0.0625rem;
+  color: #976800;
+}
+
+.ukm-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: var(--theme-fill);
+}
+
+.ukm-callout-icon {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+  color: #976800;
+}
+
+.ukm-callout-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+
+.ukm-callout-text {
+  font-size: 0.875rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ---------- Config code block ---------- */
+/* Stays dark for long config files, in warm ink rather than cold grey. */
+.ukm-code {
+  overflow: hidden;
+  border-radius: 1.125rem;
+  background: #2f271a;
+}
+
+.ukm-code-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  background: #3f3420;
+}
+
+.ukm-code-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.75rem;
+  color: #d9ccaa;
+}
+
+.ukm-copy {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #fffef8;
+  background: rgb(255 254 248 / 0.12);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.ukm-copy:hover {
+  background: rgb(255 254 248 / 0.2);
+}
+
+.ukm-copy:focus-visible {
+  outline: 2px solid #e9b824;
+  outline-offset: 2px;
+}
+
+.ukm-copy.is-copied {
+  color: #f0c95a;
+  background: rgb(233 184 36 / 0.16);
+}
+
+.ukm-code-body {
+  overflow-x: auto;
+  padding: 1rem 1.125rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.375rem;
+  color: #f6efd8;
+  scrollbar-color: rgb(246 239 216 / 0.3) transparent;
+}
+
+/* Warm syntax tones; every one clears 4.5:1 on the #2f271a body. */
+.ukm-code-body :deep(.ukm-tok-kw) { color: #f0c95a; }
+.ukm-code-body :deep(.ukm-tok-var) { color: #a8d8b0; }
+.ukm-code-body :deep(.ukm-tok-op) { color: #b8aa86; }
+.ukm-code-body :deep(.ukm-tok-str) { color: #f3b98a; }
+.ukm-code-body :deep(.ukm-tok-cmt) { color: #a89b78; }
+</style>

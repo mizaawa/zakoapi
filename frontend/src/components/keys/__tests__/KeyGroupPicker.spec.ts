@@ -206,6 +206,32 @@ describe('KeyGroupPicker', () => {
     expect(row.get('.kgp-option-desc').text()).toBe('Line one\nLine two')
   })
 
+  it('marks only the selected row and its check, without a per-platform tint', () => {
+    const wrapper = mountPicker({ selectedId: 3 })
+    const selected = wrapper.get('[data-test="key-group-option-3"]')
+    const other = wrapper.get('[data-test="key-group-option-1"]')
+
+    expect(selected.classes()).toContain('is-selected')
+    expect(other.classes()).not.toContain('is-selected')
+    expect(other.get('.kgp-check').exists()).toBe(true)
+    // Brand colour reaches the glyph through --kgp-accent only.
+    expect(selected.attributes('style')).toContain('--kgp-accent')
+    expect(wrapper.findAll('.kgp-chip.is-active').map((chip) => chip.attributes('data-test')))
+      .toEqual(['key-group-platform-all'])
+  })
+
+  it('shows the search focus ring only once the keyboard moves focus', async () => {
+    const wrapper = mountPicker()
+    await flushPromises()
+    const panel = wrapper.get('.kgp-panel')
+
+    expect(panel.classes()).not.toContain('is-focus-visible')
+    await panel.trigger('keydown', { key: 'Tab' })
+    expect(panel.classes()).toContain('is-focus-visible')
+    await panel.trigger('pointerdown')
+    expect(panel.classes()).not.toContain('is-focus-visible')
+  })
+
   it('explains a blocked group in its row and never selects it', async () => {
     const wrapper = mountPicker({ options: [option(1, 'openai', { blocked: true, description: 'hidden' }), option(2, 'openai')] })
     const blocked = wrapper.get('[data-test="key-group-option-1"]')

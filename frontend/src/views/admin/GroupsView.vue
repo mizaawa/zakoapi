@@ -126,7 +126,7 @@
       </template>
 
       <template #table>
-        <div v-if="!loading && ((hasVisibleUsageSummaryConsumer && usageLoading) || (hasVisibleCapacityColumn && capacityLoading))" class="px-4 py-2">
+        <div v-if="!loading && ((hasVisibleUsageSummaryConsumer && usageLoading) || (hasVisibleCapacityColumn && capacityLoading))" class="groups-stats-loading">
           <PageLoader compact delayed :label="t(usageLoading && hasVisibleUsageSummaryConsumer ? 'admin.groups.columns.usage' : 'admin.groups.columns.capacity') + ' · ' + t('common.loading')" />
         </div>
         <DataTable
@@ -7105,22 +7105,45 @@ onUnmounted(() => {
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--md-sys-color-on-surface-variant);
-  background: #faf6e8;
+  background: var(--theme-fill);
   transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
 }
 
-.groups-platform-chip:hover {
+.groups-platform-chip:not(.is-active):hover {
   color: var(--md-sys-color-on-surface);
-  background: color-mix(in srgb, var(--chip-accent) 14%, var(--md-sys-color-surface));
+  background: var(--theme-fill-hover);
 }
 
+/* The chosen platform is an ink pill, like every other selected control. */
 .groups-platform-chip.is-active {
   font-weight: 650;
-  color: color-mix(in srgb, var(--chip-accent) 68%, #3f3420);
-  background: color-mix(in srgb, var(--chip-accent) 20%, var(--md-sys-color-surface));
+  color: var(--md-sys-color-surface);
+  background: var(--md-sys-color-on-surface);
 }
 
 /* ---------- Table cells ---------- */
+/* Usage and capacity refresh after the rows load; announce it with a small
+ * pill floating at the table's top-right instead of a strip above it. */
+.groups-stats-loading {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  height: 0;
+  justify-content: flex-end;
+  padding-right: 1rem;
+  overflow: visible;
+}
+
+.groups-stats-loading > :deep(.page-loader) {
+  flex-shrink: 0;
+  height: fit-content;
+  margin-top: 0.625rem;
+  padding: 0.375rem 0.875rem 0.375rem 0.5rem;
+  white-space: nowrap;
+  background: var(--md-sys-color-surface);
+  box-shadow: var(--theme-elevation-2);
+}
+
 .groups-live-header {
   display: inline-flex;
   align-items: center;

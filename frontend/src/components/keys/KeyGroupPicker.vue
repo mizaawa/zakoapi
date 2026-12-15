@@ -9,11 +9,13 @@
         <section
           ref="panelRef"
           class="kgp-panel sheet-panel"
-          :class="{ 'is-roomy': options.length > ROOMY_OPTION_COUNT }"
+          :class="{ 'is-roomy': options.length > ROOMY_OPTION_COUNT, 'is-focus-visible': focusByKeyboard }"
           role="dialog"
           aria-modal="true"
           :aria-labelledby="titleId"
           tabindex="-1"
+          @keydown.tab="focusByKeyboard = true"
+          @pointerdown="focusByKeyboard = false"
         >
           <SheetHandle @dismiss="close" />
           <header class="kgp-header">
@@ -239,6 +241,9 @@ const activeIndex = ref(-1)
 // The active row is only highlighted while the keyboard drives it; the
 // pointer already shows where it is.
 const keyboardMode = ref(false)
+// Text fields always match :focus-visible, so the search outline follows the
+// last Tab instead: a click or the automatic focus on open shows no ring.
+const focusByKeyboard = ref(false)
 const touchMode = ref(false)
 const shakingId = ref<number | null>(null)
 let shakeTimer: ReturnType<typeof setTimeout> | null = null
@@ -400,6 +405,15 @@ const onWindowKeydown = (event: KeyboardEvent) => {
   close()
 }
 
+// A trigger showing its keyboard ring means the picker was opened from the keyboard.
+const openedByKeyboard = (trigger: HTMLElement | null) => {
+  try {
+    return trigger?.matches(':focus-visible') ?? false
+  } catch {
+    return false
+  }
+}
+
 // The key dialog already locks the page; only the table's picker needs its own lock.
 const lockScroll = () => {
   if (ownsScrollLock || document.body.classList.contains('modal-open')) return
@@ -417,6 +431,7 @@ const open = () => {
   restoreFocusTo = document.activeElement instanceof HTMLElement ? document.activeElement : null
   touchMode.value = isMobileDevice()
   keyboardMode.value = false
+  focusByKeyboard.value = openedByKeyboard(restoreFocusTo)
   query.value = ''
   platform.value = 'all'
   activeIndex.value = visibleOptions.value.findIndex((option) => option.value === props.selectedId)
@@ -485,7 +500,7 @@ onBeforeUnmount(() => teardown(false))
   max-height: 100%;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 1.75rem;
+  border-radius: 1.5rem;
   outline: none;
   color: var(--md-sys-color-on-surface);
   background: var(--md-sys-color-surface);
@@ -531,23 +546,24 @@ onBeforeUnmount(() => teardown(false))
   align-items: center;
   justify-content: center;
   margin: -0.375rem -0.625rem 0 0;
-  border-radius: 0.875rem;
+  border-radius: 999px;
   color: var(--md-sys-color-on-surface-variant);
   transition: background-color 150ms ease, color 150ms ease;
 }
 
 .kgp-close:hover {
   color: var(--md-sys-color-on-surface);
-  background: var(--md-sys-color-surface-container);
+  background: var(--theme-fill);
 }
 
 /* ---------- Search + platform chips ---------- */
+/* No dividers: spacing alone separates the header, the tools and the list. */
 .kgp-tools {
   display: flex;
   flex-shrink: 0;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 0 1.5rem 1rem;
+  gap: 0.875rem;
+  padding: 0.25rem 1.5rem 0.875rem;
 }
 
 .kgp-search {
@@ -565,73 +581,87 @@ onBeforeUnmount(() => teardown(false))
 
 .kgp-search-input {
   width: 100%;
-  height: 2.875rem;
+  height: 2.75rem;
   padding: 0 2.75rem;
   border: 0;
-  border-radius: 1rem;
+  border-radius: 999px;
   font-size: 0.9375rem;
   color: var(--md-sys-color-on-surface);
-  background: var(--md-sys-color-surface-container);
-  box-shadow: inset 0 0 0 1px var(--select-line);
-  transition: background-color 160ms ease, box-shadow 160ms ease;
+  background: var(--theme-fill);
+  box-shadow: none;
+  transition: background-color 160ms ease;
 }
 
 .kgp-search-input::placeholder {
   color: var(--md-sys-color-placeholder);
 }
 
-.kgp-search-input:focus {
-  outline: 2px solid var(--select-focus);
-  outline-offset: 1px;
-  background: var(--md-sys-color-surface);
+@media (hover: hover) {
+  .kgp-search-input:hover:not(:focus) {
+    background: var(--theme-fill-hover);
+  }
+}
+
+/* A text field matches :focus-visible on every focus, so the ring is drawn
+ * only after the keyboard moved focus (see focusByKeyboard). */
+.kgp-search-input:focus,
+.kgp-search-input:focus-visible {
+  outline: none;
+}
+
+.kgp-panel.is-focus-visible .kgp-search-input:focus {
+  outline: 2px solid var(--control-focus);
+  outline-offset: 2px;
 }
 
 .kgp-search-clear {
   position: absolute;
-  right: 0.4375rem;
+  right: 0.375rem;
   display: inline-flex;
   width: 2rem;
   height: 2rem;
   align-items: center;
   justify-content: center;
-  border-radius: 0.75rem;
+  border-radius: 999px;
   color: var(--md-sys-color-on-surface-variant);
   transition: background-color 150ms ease, color 150ms ease;
 }
 
 .kgp-search-clear:hover {
   color: var(--md-sys-color-on-surface);
-  background: var(--md-sys-color-surface-container-high);
+  background: var(--theme-fill-hover);
 }
 
+/* Segmented-style filter row: idle chips sit on the fill, the active one is ink. */
 .kgp-platforms {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.375rem;
 }
 
-/* Each chip borrows its platform colour, like the admin group list. */
 .kgp-chip {
-  --chip-accent: var(--md-sys-color-primary);
+  --chip-accent: var(--md-sys-color-on-surface);
   display: inline-flex;
   height: 2.25rem;
   flex-shrink: 0;
   align-items: center;
   gap: 0.4375rem;
-  padding: 0 0.4375rem 0 0.875rem;
+  padding: 0 0.375rem 0 0.875rem;
   border-radius: 999px;
   white-space: nowrap;
   font-size: 0.8125rem;
-  font-weight: 550;
-  color: var(--md-sys-color-on-surface-variant);
-  background: #faf6e8;
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+  background: var(--theme-fill);
+  transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease;
 }
 
+/* The brand hue deepened with ink keeps the glyph above 3:1 on the fill. */
 .kgp-chip-icon {
-  color: var(--chip-accent);
+  color: color-mix(in srgb, var(--chip-accent) 65%, #3f3420);
 }
 
+/* Counts ride inside the chip as a small translucent pill on either tone. */
 .kgp-chip-count {
   display: inline-flex;
   min-width: 1.375rem;
@@ -643,19 +673,27 @@ onBeforeUnmount(() => teardown(false))
   font-size: 0.6875rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  background: rgb(255 255 255 / 0.85);
+  color: var(--md-sys-color-on-surface-variant);
+  background: rgb(255 254 248 / 0.75);
 }
 
-.kgp-chip:hover:not(:disabled) {
-  color: var(--md-sys-color-on-surface);
-  background: color-mix(in srgb, var(--chip-accent) 14%, var(--md-sys-color-surface));
+.kgp-chip:hover:not(:disabled, .is-active) {
+  background: var(--theme-fill-hover);
 }
 
 .kgp-chip.is-active {
-  font-weight: 650;
-  color: color-mix(in srgb, var(--chip-accent) 68%, #3f3420);
-  background: color-mix(in srgb, var(--chip-accent) 18%, var(--md-sys-color-surface));
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--chip-accent) 60%, transparent);
+  color: var(--md-sys-color-surface);
+  background: var(--md-sys-color-on-surface);
+}
+
+.kgp-chip.is-active .kgp-chip-count {
+  color: var(--md-sys-color-surface);
+  background: rgb(255 254 248 / 0.16);
+}
+
+/* On ink the brand glyph keeps its hue, lifted so it stays visible. */
+.kgp-chip.is-active .kgp-chip-icon {
+  color: color-mix(in srgb, var(--chip-accent) 55%, #fffef8);
 }
 
 .kgp-chip:disabled {
@@ -667,8 +705,8 @@ onBeforeUnmount(() => teardown(false))
 .kgp-search-clear:focus-visible,
 .kgp-chip:focus-visible,
 .kgp-empty-reset:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgb(233 184 36 / 0.5);
+  outline: 2px solid var(--control-focus);
+  outline-offset: 2px;
 }
 
 /* ---------- Group list ---------- */
@@ -678,14 +716,17 @@ onBeforeUnmount(() => teardown(false))
   flex: 1 1 auto;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0.375rem 0.875rem 1rem;
-  border-top: 1px solid rgb(215 193 106 / 0.3);
+  padding: 0.125rem 0.875rem 1rem;
   scrollbar-width: thin;
-  scrollbar-color: rgb(215 193 106 / 0.75) transparent;
+  scrollbar-color: var(--scroll-thumb) transparent;
 }
 
+/* Rows rest on paper with no platform tint; only the glyph carries the brand.
+ * Pills inside a row sit on the fill, and lift to paper once the row itself
+ * takes the fill (hover, keyboard focus, selection). */
 .kgp-option {
-  --kgp-accent: var(--md-sys-color-primary);
+  --kgp-accent: var(--md-sys-color-on-surface);
+  --kgp-pill: var(--theme-fill);
   position: relative;
   display: grid;
   width: 100%;
@@ -695,13 +736,14 @@ onBeforeUnmount(() => teardown(false))
     'icon desc side check';
   align-items: start;
   column-gap: 0.875rem;
-  margin-top: 0.375rem;
-  padding: 0.875rem 1rem;
-  border-radius: 1.125rem;
+  margin-top: 0.25rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 1rem;
   text-align: left;
   cursor: pointer;
+  background: var(--md-sys-color-surface);
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 140ms ease, box-shadow 140ms ease;
+  transition: background-color 140ms ease;
 }
 
 .kgp-option-icon {
@@ -712,8 +754,9 @@ onBeforeUnmount(() => teardown(false))
   align-items: center;
   justify-content: center;
   border-radius: 0.875rem;
-  color: var(--kgp-accent);
-  background: color-mix(in srgb, var(--kgp-accent) 13%, #fff);
+  /* Deepened with ink so orange and green glyphs clear 3:1 on the fill. */
+  color: color-mix(in srgb, var(--kgp-accent) 65%, #3f3420);
+  background: var(--kgp-pill);
 }
 
 .kgp-option-title {
@@ -730,7 +773,8 @@ onBeforeUnmount(() => teardown(false))
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: 0.9375rem;
-  font-weight: 650;
+  /* CJK system fonts snap 550+ to bold, which would blur the selected row's 650. */
+  font-weight: 500;
   line-height: 1.375rem;
   color: var(--md-sys-color-on-surface);
 }
@@ -743,13 +787,13 @@ onBeforeUnmount(() => teardown(false))
   font-size: 0.6875rem;
   font-weight: 650;
   line-height: 1.125rem;
-  color: color-mix(in srgb, var(--kgp-accent) 70%, #3f3420);
-  background: color-mix(in srgb, var(--kgp-accent) 14%, #fff);
+  color: #7e5600;
+  background: var(--kgp-pill);
 }
 
+/* Unavailable stays red so it reads as a stop, on the same quiet pill. */
 .kgp-tag-blocked {
-  color: #b91c1c;
-  background: #fee2e2;
+  color: var(--monitor-down-ink);
 }
 
 .kgp-option-desc {
@@ -767,7 +811,7 @@ onBeforeUnmount(() => teardown(false))
 }
 
 .kgp-option-blocked-hint {
-  color: #b91c1c;
+  color: var(--monitor-down-ink);
 }
 
 .kgp-option-side {
@@ -788,19 +832,19 @@ onBeforeUnmount(() => teardown(false))
   font-size: 0.8125rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: color-mix(in srgb, var(--kgp-accent) 72%, #3f3420);
-  background: color-mix(in srgb, var(--kgp-accent) 12%, #fff);
+  color: #7e5600;
+  background: var(--kgp-pill);
 }
 
+/* The struck list rate stays muted but readable next to the user's own rate. */
 .kgp-rate-old {
   font-weight: 500;
-  opacity: 0.55;
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .kgp-rate-label {
   font-size: 0.6875rem;
   font-weight: 600;
-  opacity: 0.8;
 }
 
 .kgp-peak {
@@ -809,8 +853,8 @@ onBeforeUnmount(() => teardown(false))
   white-space: nowrap;
   font-size: 0.6875rem;
   font-weight: 600;
-  color: #92400e;
-  background: #fef3c7;
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--kgp-pill);
 }
 
 .kgp-check {
@@ -820,47 +864,46 @@ onBeforeUnmount(() => teardown(false))
   grid-area: check;
   align-items: center;
   justify-content: center;
-  margin-top: 0.1875rem;
+  margin-top: 0.5625rem;
   border-radius: 999px;
   color: transparent;
-  box-shadow: inset 0 0 0 1.5px rgb(215 193 106 / 0.75);
+  box-shadow: inset 0 0 0 1.5px #d8cba4;
   transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 
 @media (hover: hover) {
-  .kgp-option:hover:not(.is-blocked, .is-selected) {
-    background: var(--select-hover);
-  }
   .kgp-option:hover:not(.is-blocked) {
-    background: color-mix(in srgb, var(--kgp-accent) 7%, var(--md-sys-color-surface));
+    --kgp-pill: var(--md-sys-color-surface);
+    background: var(--theme-fill);
   }
 }
 
 .kgp-list.is-keyboard .kgp-option.is-active {
-  outline: 2px solid var(--select-focus);
+  --kgp-pill: var(--md-sys-color-surface);
+  outline: 2px solid var(--control-focus);
   outline-offset: -2px;
-  background: color-mix(in srgb, var(--kgp-accent) 8%, var(--md-sys-color-surface));
+  background: var(--theme-fill);
 }
 
 .kgp-option:active:not(.is-blocked) {
-  background: color-mix(in srgb, var(--kgp-accent) 13%, var(--md-sys-color-surface));
+  --kgp-pill: var(--md-sys-color-surface);
+  background: var(--theme-fill-hover);
 }
 
 .kgp-option.is-selected {
-  background: color-mix(in srgb, var(--kgp-accent) 11%, var(--md-sys-color-surface));
+  --kgp-pill: var(--md-sys-color-surface);
+  background: var(--theme-fill);
+}
+
+.kgp-option.is-selected .kgp-option-name {
+  font-weight: 650;
+  color: var(--md-sys-color-on-surface);
 }
 
 .kgp-option.is-selected .kgp-check {
-  color: #fff;
-  background: var(--kgp-accent);
+  color: var(--md-sys-color-surface);
+  background: var(--md-sys-color-on-surface);
   box-shadow: none;
-}
-
-/* The tinted row would swallow the tinted pills, so lift them onto white. */
-.kgp-option.is-selected .kgp-option-icon,
-.kgp-option.is-selected .kgp-rate,
-.kgp-option.is-selected .kgp-tag:not(.kgp-tag-blocked) {
-  background: rgb(255 255 255 / 0.9);
 }
 
 .kgp-option.is-blocked {
@@ -918,13 +961,13 @@ onBeforeUnmount(() => teardown(false))
   border-radius: 999px;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #7e5600;
-  background: #f8f1db;
+  color: var(--md-sys-color-on-surface);
+  background: var(--theme-fill);
   transition: background-color 150ms ease;
 }
 
 .kgp-empty-reset:hover {
-  background: #f1e6c4;
+  background: var(--theme-fill-hover);
 }
 
 /* ---------- Enter / leave ---------- */

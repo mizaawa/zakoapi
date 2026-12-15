@@ -290,4 +290,19 @@ describe('HomeView landing header', () => {
     expect(avatar.find('img').exists()).toBe(false)
     expect(avatar.text()).toBe('M')
   })
+
+  it('lifts the sticky header with a shadow only after the page scrolls', async () => {
+    const header = mountHome().get('[data-testid="public-header"]')
+    expect(header.classes()).not.toContain('is-scrolled')
+
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 120 })
+    window.dispatchEvent(new Event('scroll'))
+    await flushPromises()
+    expect(header.classes()).toContain('is-scrolled')
+
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })
+    window.dispatchEvent(new Event('scroll'))
+    await flushPromises()
+    expect(header.classes()).not.toContain('is-scrolled')
+  })
 })

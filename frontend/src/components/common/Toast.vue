@@ -94,11 +94,13 @@ const lockHeight = (el: Element) => {
 }
 </script>
 
+
 <style scoped>
-/* Top-centre on phones (clear of the thumb), top-right on wider screens. */
+/* Phones: a full-width sheet under the status bar. Wider screens: a stack in
+ * the top-right corner. Cards are paper on a warm drop, with no outline. */
 .toast-viewport {
   position: fixed;
-  top: max(0.75rem, env(safe-area-inset-top));
+  top: max(0.75rem, calc(env(safe-area-inset-top) + 0.5rem));
   right: 0.75rem;
   left: 0.75rem;
   z-index: 9999;
@@ -108,35 +110,33 @@ const lockHeight = (el: Element) => {
 .toast-stack {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
 }
 
 .toast-card {
   --toast-accent: #e9b824;
   --toast-ink: #7e5600;
-  --toast-wash: #f8f1db;
+  --toast-wash: #f6efd8;
   position: relative;
   display: flex;
-  width: min(24rem, 100%);
+  width: 100%;
   align-items: flex-start;
   gap: 0.75rem;
   overflow: hidden;
-  margin-bottom: 0.625rem;
-  padding: 0.875rem 0.75rem 0.9375rem 0.875rem;
-  border-radius: 1.25rem;
-  background: var(--md-sys-color-surface);
+  margin-bottom: 0.5rem;
+  padding: 0.75rem 0.625rem 0.875rem 0.75rem;
+  border-radius: 1rem;
+  background: #fffef8;
   color: var(--md-sys-color-on-surface);
   pointer-events: auto;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.85),
-    0 0 0 1px rgb(215 193 106 / 0.28),
-    0 1rem 2.25rem -0.75rem rgb(63 52 32 / 0.3),
-    0 0.25rem 0.75rem rgb(63 52 32 / 0.06);
+    0 2px 6px rgb(86 52 6 / 0.06),
+    0 18px 40px -20px rgb(86 52 6 / 0.38);
 }
 
 .toast-tone-success {
   --toast-accent: #5c9865;
-  --toast-ink: #2e5038;
+  --toast-ink: #386344;
   --toast-wash: #e4f0df;
 }
 
@@ -155,7 +155,7 @@ const lockHeight = (el: Element) => {
 .toast-tone-info {
   --toast-accent: #e9b824;
   --toast-ink: #7e5600;
-  --toast-wash: #f8f1db;
+  --toast-wash: #f6efd8;
 }
 
 .toast-icon {
@@ -171,8 +171,8 @@ const lockHeight = (el: Element) => {
 }
 
 .toast-icon svg {
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 1.0625rem;
+  height: 1.0625rem;
 }
 
 .toast-body {
@@ -183,14 +183,15 @@ const lockHeight = (el: Element) => {
 
 .toast-title {
   font-size: 0.875rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.25rem;
   color: var(--md-sys-color-on-surface);
 }
 
+/* A message without a title is the toast's only line, so it keeps the ink. */
 .toast-message {
   font-size: 0.875rem;
-  font-weight: 550;
+  font-weight: 500;
   line-height: 1.375rem;
   overflow-wrap: anywhere;
   color: var(--md-sys-color-on-surface);
@@ -201,7 +202,7 @@ const lockHeight = (el: Element) => {
   font-size: 0.8125rem;
   line-height: 1.25rem;
   overflow-wrap: anywhere;
-  color: var(--md-sys-color-on-surface-variant);
+  color: #6b6045;
 }
 
 .toast-close {
@@ -213,29 +214,37 @@ const lockHeight = (el: Element) => {
   justify-content: center;
   margin-top: 0.125rem;
   border-radius: 999px;
-  color: var(--md-sys-color-on-surface-variant);
+  background: transparent;
+  color: #6b6045;
   transition: background-color 150ms ease, color 150ms ease;
 }
 
-.toast-close:hover,
-.toast-close:focus-visible {
-  background: var(--toast-wash);
-  color: var(--toast-ink);
+.toast-close:hover {
+  background: var(--theme-fill);
+  color: var(--md-sys-color-on-surface);
 }
 
+.toast-close:focus-visible {
+  outline: 2px solid var(--control-focus);
+  outline-offset: 1px;
+  background: var(--theme-fill);
+  color: var(--md-sys-color-on-surface);
+}
+
+/* Time left before it closes on its own; pauses while hovered or focused. */
 .toast-progress-track {
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
-  height: 3px;
-  background: color-mix(in srgb, var(--toast-accent) 14%, transparent);
+  height: 2px;
 }
 
 .toast-progress {
   display: block;
   height: 100%;
   background: var(--toast-accent);
+  opacity: 0.45;
   transform-origin: left center;
   animation-name: toast-progress-shrink;
   animation-timing-function: linear;
@@ -255,32 +264,32 @@ const lockHeight = (el: Element) => {
 .toast-check {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: toast-check-draw 360ms 160ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  animation: toast-check-draw 320ms 140ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
 }
 
 @keyframes toast-check-draw {
   to { stroke-dashoffset: 0; }
 }
 
-/* Enter: drop in with a small spring. Leave: lift away while the stack closes the gap. */
+/* Enter: fade in while sliding down 10px. Leave: fade out, then the stack
+ * closes the gap. */
 .toast-enter-active {
   transition:
-    transform 420ms cubic-bezier(0.34, 1.4, 0.64, 1),
-    opacity 220ms ease-out;
+    opacity 220ms ease-out,
+    transform 220ms var(--theme-ease-out);
 }
 
 .toast-leave-active {
   transition:
-    transform 200ms ease-in,
-    opacity 160ms ease-in,
-    max-height 240ms var(--theme-ease-out) 80ms,
-    margin-bottom 240ms var(--theme-ease-out) 80ms,
-    padding 240ms var(--theme-ease-out) 80ms;
+    opacity 180ms ease-in,
+    max-height 220ms var(--theme-ease-out) 120ms,
+    margin-bottom 220ms var(--theme-ease-out) 120ms,
+    padding 220ms var(--theme-ease-out) 120ms;
 }
 
 .toast-enter-from {
   opacity: 0;
-  transform: translateY(-0.875rem) scale(0.94);
+  transform: translateY(-10px);
 }
 
 .toast-leave-to {
@@ -289,11 +298,10 @@ const lockHeight = (el: Element) => {
   padding-top: 0;
   padding-bottom: 0;
   opacity: 0;
-  transform: translateY(-0.5rem) scale(0.96);
 }
 
 .toast-move {
-  transition: transform 320ms var(--theme-ease-out);
+  transition: transform 240ms var(--theme-ease-out);
 }
 
 @media (min-width: 640px) {
@@ -301,47 +309,42 @@ const lockHeight = (el: Element) => {
     top: 1rem;
     right: 1rem;
     left: auto;
-    width: 24rem;
-  }
-
-  .toast-stack {
-    align-items: stretch;
+    width: 22rem;
   }
 
   .toast-card {
-    width: 100%;
-  }
-
-  .toast-enter-from {
-    transform: translateX(1.5rem) scale(0.96);
-  }
-
-  .toast-leave-to {
-    transform: translateX(1.25rem) scale(0.98);
+    border-radius: 1.125rem;
   }
 }
 
+/* Reduced motion keeps the fades and shortens the slide to 4px. The countdown
+ * line keeps running because it shows how long the toast stays. */
 @media (prefers-reduced-motion: reduce) {
-  .toast-enter-active,
-  .toast-leave-active,
-  .toast-move {
-    transition: opacity 150ms linear;
+  .toast-enter-active {
+    transition:
+      opacity 220ms ease-out,
+      transform 220ms ease-out;
   }
 
-  .toast-enter-from,
-  .toast-leave-to {
-    transform: none;
+  .toast-enter-from {
+    transform: translateY(-4px);
+  }
+
+  .toast-leave-active {
+    transition:
+      opacity 180ms ease-in,
+      max-height 150ms ease-out 120ms,
+      margin-bottom 150ms ease-out 120ms,
+      padding 150ms ease-out 120ms;
+  }
+
+  .toast-move {
+    transition: transform 150ms ease-out;
   }
 
   .toast-check {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-
-  .toast-progress {
-    animation: none;
-    transform: scaleX(0.5);
-    opacity: 0.4;
+    animation-duration: 200ms;
+    animation-delay: 80ms;
   }
 }
 </style>

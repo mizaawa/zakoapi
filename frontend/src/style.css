@@ -46,6 +46,9 @@
     --theme-fill: #f6efd8;
     --theme-fill-hover: #f1e6c4;
     --theme-ink-hover: #57472a;
+    /* Loading rings: an ink arc on a pale track; on ink buttons, paper on paper. */
+    --theme-spinner-track: rgb(63 52 32 / 0.12);
+    --theme-spinner-arc: #3f3420;
     --theme-highlight: 0 0 0 0 transparent;
     --theme-elevation-1: 0 1px 2px rgb(86 52 6 / 0.04), 0 10px 30px -18px rgb(86 52 6 / 0.2);
     --theme-elevation-2: 0 1px 3px rgb(86 52 6 / 0.05), 0 18px 38px -20px rgb(86 52 6 / 0.3);
@@ -957,8 +960,18 @@
   }
 
   /* ============ 下拉菜单 ============ */
+  /* Select triggers, date pickers and plain selects are full pills, the same
+   * shape as the segmented controls they sit next to. */
   .select-trigger {
-    @apply flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-left text-sm transition-colors;
+    @apply flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-full px-4 py-2.5 text-left text-sm transition-colors;
+  }
+
+  select, select.input {
+    border-radius: 999px;
+  }
+
+  select[multiple], select[size]:not([size='1']) {
+    border-radius: 1rem;
   }
 
   .select-trigger, .menu-trigger,
@@ -989,10 +1002,11 @@
     box-shadow: none;
   }
 
-  :is(.select-trigger, .menu-trigger)[aria-expanded='true'] {
+  /* An open trigger just deepens its fill; the outline is kept for keyboard
+   * focus so a pill does not grow a heavy ring on every click. */
+  :is(.select-trigger, .menu-trigger)[aria-expanded='true']:not(:focus-visible) {
     background-color: var(--control-hover);
-    outline: 2px solid var(--select-focus);
-    outline-offset: 1px;
+    outline: none;
     box-shadow: none;
   }
 
@@ -1030,9 +1044,10 @@
     .select-option:hover:where(:not([aria-disabled='true'])) { background: var(--select-hover); }
   }
   .select-option-focused { background: var(--select-hover); }
+  /* Keyboard-highlighted option: the hover fill plus a small gold marker. */
   .select-dropdown-portal:focus-visible .select-option-focused,
   .select-dropdown-portal:has(.select-search-input:focus-visible) .select-option-focused {
-    box-shadow: inset 0 0 0 1px var(--select-focus);
+    box-shadow: inset 3px 0 0 var(--md-sys-color-primary);
   }
 
   @media (max-width: 639px), (pointer: coarse) {
@@ -1332,8 +1347,32 @@
 
   /* ============ 加载状态 ============ */
   .spinner {
-    @apply h-5 w-5 rounded-full border-2 border-current border-t-transparent;
-    @apply animate-spin;
+    @apply h-5 w-5 rounded-full border-2 animate-spin;
+    border-color: var(--theme-spinner-track);
+    border-top-color: var(--theme-spinner-arc);
+  }
+
+  /* Every border-built loading ring shares one look, whatever colour utility a
+   * page wrote: a pale track with an ink arc. Rings on ink or coloured buttons
+   * (border-white) become a paper arc on a translucent paper track. */
+  .animate-spin:is([class*='border-2'], [class*='border-4'], [class*='border-b-2'], [class*='border-t-2'], [class*='border-[3px]'], [class*='border-[2.5px]']):not([class*='border-white']) {
+    border-color: var(--theme-spinner-track) !important;
+    border-top-color: var(--theme-spinner-arc) !important;
+  }
+
+  /* Bottom-only rings (border-b-2) draw their arc on the bottom edge. */
+  .animate-spin[class*='border-b-2']:not([class*='border-white']) {
+    border-bottom-color: var(--theme-spinner-arc) !important;
+  }
+
+  .animate-spin:is([class*='border-2'], [class*='border-4'], [class*='border-b-2']):is([class*='border-white']) {
+    border-color: rgb(255 254 248 / 0.28) !important;
+    border-top-color: #fffef8 !important;
+  }
+
+  /* Icon spinners (refresh and loader glyphs) take the muted gold-brown ink. */
+  svg.animate-spin:is([class*='text-primary-'], [class*='text-blue-'], [class*='text-sky-'], [class*='text-green-'], [class*='text-emerald-'], [class*='text-yellow-'], [class*='text-amber-']) {
+    color: #8a7442 !important;
   }
 
   .skeleton {

@@ -181,7 +181,7 @@ button { font-weight: 600; color: var(--md-sys-color-on-primary-container); padd
 button:hover, .state button { background: var(--md-sys-color-surface-container); }
 .group-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; }
 .state { min-height: 15rem; flex-direction: column; justify-content: center; gap: 1rem; font-size: .93rem; }
-.spinner { width: 1.75rem; height: 1.75rem; border: 3px solid var(--md-sys-color-surface-container); border-top-color: #b68100; border-radius: 50%; animation: spin .8s linear infinite; }
+.spinner { width: 1.75rem; height: 1.75rem; border: 3px solid var(--theme-spinner-track); border-top-color: var(--theme-spinner-arc); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes arrive { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: no-preference) { .intro h1 { animation: arrive .55s ease-out backwards; } .intro p { animation: arrive .55s .1s ease-out backwards; } }

@@ -60,6 +60,7 @@ func TestUICountryPolicyHostScopeBrandingAndCache(t *testing.T) {
 		require.Contains(t, blocked.Body.String(), `<span>重试</span>`)
 		require.Contains(t, blocked.Body.String(), `<form method="post" action="">`)
 		require.Contains(t, blocked.Body.String(), `--background:#fffbe8`)
+		require.Contains(t, blocked.Body.String(), `<div class="notice is-country">`)
 		require.Contains(t, blocked.Body.String(), `prefers-reduced-motion:reduce`)
 		require.NotContains(t, blocked.Body.String(), "window.__APP_CONFIG__")
 		require.NotContains(t, blocked.Body.String(), "<script")
@@ -197,6 +198,8 @@ func TestUICountryNoticeShowsDetectedRegionOnlyWhenBlocked(t *testing.T) {
 	require.Equal(t, http.StatusServiceUnavailable, unavailable.Code)
 	require.NotContains(t, unavailable.Body.String(), `class="detected"`)
 	require.Contains(t, unavailable.Body.String(), "检测暂不可用")
+	require.Contains(t, unavailable.Body.String(), `<span class="status-chip is-quiet">`)
+	require.Contains(t, unavailable.Body.String(), `<div class="notice is-retry">`)
 }
 
 func TestUIUnavailableNoticeReloadsTheSamePage(t *testing.T) {

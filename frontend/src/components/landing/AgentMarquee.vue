@@ -55,27 +55,29 @@ const allNames = [...primaryAgents, ...secondaryAgents].map(agent => agent.name)
 </script>
 
 <style scoped>
-.agents { margin: clamp(2.2rem, 4vw, 3rem) auto 0; max-width: 64rem; display: grid; gap: .7rem; }
-.agents-title { margin-bottom: .35rem; font-size: .8rem; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; color: #8a7442; }
-.lane { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent); }
-/* Two identical lists; shifting one list width (-50%) loops without a seam. */
+/* A little narrower than the 58rem AI platform strip above, centred under it. */
+.agents { margin: clamp(2.2rem, 4vw, 3rem) auto 0; max-width: 52rem; display: grid; }
+.agents-title { margin-bottom: .35rem; font-size: .8rem; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; color: #7e5600; }
+/* Vertical padding keeps the pill shadows inside the clipped lane. */
+.lane { overflow: hidden; padding-block: .15rem .75rem; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent); }
+/* Two identical lists; shifting one list width (-50%) loops without a seam.
+   The lanes scroll in every motion mode. */
 .lane-track, .lane-track ul, .lane-track li { display: flex; align-items: center; }
 .lane-track { width: max-content; animation: lane-slide var(--duration) linear infinite; }
 .lane-track.reverse { animation-direction: reverse; }
-.lane-track li { flex: none; white-space: nowrap; font-weight: 650; letter-spacing: -.02em; color: #524933; }
+/* Both rows sit on the same paper pill; the primary row is one size up. */
+.lane-track li { flex: none; white-space: nowrap; border-radius: 999px; background: var(--md-sys-color-surface); box-shadow: 0 1px 2px rgb(86 52 6 / .05), 0 6px 16px -10px rgb(86 52 6 / .3); font-weight: 600; letter-spacing: -.015em; color: var(--md-sys-color-on-surface); }
 .lane-track svg { flex: none; }
 
-.is-primary .lane-track li { gap: .55rem; margin-right: 2.4rem; font-size: 1.12rem; }
-.is-primary svg { width: 1.35rem; height: 1.35rem; }
+/* Both client rows share one pill size; they differ only in speed and direction. */
+.lane-track li { gap: .5rem; margin-right: .75rem; padding: .48rem 1rem; font-size: .95rem; }
+.lane-track svg { width: 1.15rem; height: 1.15rem; }
 
-.is-secondary .lane-track li { gap: .45rem; margin-right: .7rem; padding: .42rem .9rem; border-radius: 99rem; background: var(--md-sys-color-surface); border: 1px solid #8263152e; font-size: .9rem; }
-.is-secondary svg { width: 1.05rem; height: 1.05rem; }
 
 
 @keyframes lane-slide { to { transform: translateX(-50%); } }
 
 @media (max-width: 640px) {
-  .is-primary .lane-track li { font-size: 1rem; margin-right: 1.8rem; }
-  .is-secondary .lane-track li { font-size: .82rem; padding: .36rem .75rem; }
+  .lane-track li { font-size: .86rem; padding: .4rem .85rem; }
 }
 </style>

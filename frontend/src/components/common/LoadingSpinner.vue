@@ -39,7 +39,7 @@ const sizeClasses = computed(() => {
 
 const colorClass = computed(() => {
   const colors: Record<SpinnerColor, string> = {
-    primary: 'text-primary-500',
+    primary: 'spinner-ink',
     secondary: 'text-gray-500 dark:text-dark-400',
     white: 'text-white',
     gray: 'text-gray-400 dark:text-dark-500'
@@ -51,5 +51,11 @@ const colorClass = computed(() => {
 <style scoped>
 .spinner {
   @apply inline-block rounded-full border-solid border-current border-r-transparent;
+}
+
+/* Default ring: ink arc on the shared pale track. */
+.spinner.spinner-ink {
+  border-color: var(--theme-spinner-track);
+  border-top-color: var(--theme-spinner-arc);
 }
 </style>

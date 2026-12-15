@@ -41,11 +41,12 @@ const { t } = useI18n()
   animation-delay: 250ms;
 }
 
+/* In-card variant: a quiet fill pill that sits inside a panel. */
 .page-loader.is-compact {
   gap: 0.5rem;
-  padding: 0.375rem 0.75rem 0.375rem 0.5rem;
+  padding: 0.3125rem 0.75rem 0.3125rem 0.4375rem;
   box-shadow: none;
-  background: #fffbe8;
+  background: var(--theme-fill);
   font-size: 0.75rem;
 }
 
@@ -64,14 +65,14 @@ const { t } = useI18n()
   height: 1.25rem;
 }
 
-/* A honey arc sweeping round a pale track, with a soft garden-green core. */
+/* An ink arc sweeping round the shared pale track, with a small gold core. */
 .page-loader-ring {
   position: absolute;
   inset: 0;
   border-radius: 999px;
   background:
-    conic-gradient(from 0deg, rgb(233 184 36 / 0) 0deg, #e9b824 260deg, #c99a12 330deg, rgb(233 184 36 / 0) 360deg),
-    rgb(233 184 36 / 0.16);
+    conic-gradient(from 0deg, rgb(63 52 32 / 0) 0deg, rgb(63 52 32 / 0.55) 200deg, var(--theme-spinner-arc) 330deg, rgb(63 52 32 / 0) 360deg),
+    var(--theme-spinner-track);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
   animation: page-loader-spin 0.9s linear infinite;
@@ -81,7 +82,7 @@ const { t } = useI18n()
   width: 0.4375rem;
   height: 0.4375rem;
   border-radius: 999px;
-  background: #79b37b;
+  background: var(--md-sys-color-primary);
   animation: page-loader-pulse 1.2s ease-in-out infinite;
 }
 
@@ -115,14 +116,21 @@ const { t } = useI18n()
   }
 }
 
+/* Reduced motion: keep the fade and the spinning ring (it shows state), drop
+ * the slide and the pulsing core. */
 @media (prefers-reduced-motion: reduce) {
   .page-loader {
-    animation: none;
+    animation-name: page-loader-fade;
   }
 
-  .page-loader-ring,
   .page-loader-core {
     animation: none;
+  }
+}
+
+@keyframes page-loader-fade {
+  from {
+    opacity: 0;
   }
 }
 </style>

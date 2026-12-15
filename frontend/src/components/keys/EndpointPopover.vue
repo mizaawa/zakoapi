@@ -73,7 +73,10 @@ onBeforeUnmount(() => {
     >
       <div class="endpoint-head">
         <span class="endpoint-name">{{ item.name }}</span>
-        <span v-if="item.isDefault" class="endpoint-default">{{ t('keys.endpoints.default') }}</span>
+        <span v-if="item.isDefault" class="endpoint-default">
+          <span class="endpoint-default-dot" aria-hidden="true"></span>
+          {{ t('keys.endpoints.default') }}
+        </span>
       </div>
 
       <!-- Phones show the whole URL, wrapped anywhere, so a long hostname can never widen the page. -->
@@ -150,15 +153,15 @@ onBeforeUnmount(() => {
     'note note';
   align-items: center;
   gap: 0.25rem 0.5rem;
-  padding: 0.5rem 0.5rem 0.5625rem 0.75rem;
-  border-radius: 0.875rem;
-  background: #fffbe8;
+  padding: 0.5rem 0.5rem 0.625rem 0.875rem;
+  border-radius: 1.125rem;
+  background: var(--theme-fill);
   transition: background-color 160ms ease;
 }
 
 .endpoint-item:hover,
 .endpoint-item:focus-within {
-  background: #f8f1db;
+  background: var(--theme-fill-hover);
 }
 
 .endpoint-head {
@@ -178,15 +181,23 @@ onBeforeUnmount(() => {
   color: var(--md-sys-color-on-surface);
 }
 
+/* The default endpoint is marked by a small gold dot beside ink text. */
 .endpoint-default {
+  display: inline-flex;
   flex-shrink: 0;
-  padding: 0 0.375rem;
-  border-radius: 0.375rem;
-  background: #f8f1db;
-  font-size: 0.625rem;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.6875rem;
   font-weight: 650;
   line-height: 1.125rem;
-  color: #7e5600;
+  color: var(--md-sys-color-on-surface);
+}
+
+.endpoint-default-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: #e9b824;
 }
 
 .endpoint-url {
@@ -198,17 +209,22 @@ onBeforeUnmount(() => {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.75rem;
   line-height: 1.125rem;
-  color: #5b5238;
-  text-decoration-color: rgb(155 140 98 / 0.6);
+  border-radius: 0.375rem;
+  color: var(--md-sys-color-on-surface-variant);
+  text-decoration-color: rgb(107 96 69 / 0.55);
   text-decoration-style: dashed;
   text-underline-offset: 3px;
 }
 
 .endpoint-url:hover,
 .endpoint-url:focus-visible {
-  color: #7e5600;
+  color: var(--md-sys-color-on-surface);
   text-decoration-line: underline;
-  outline: none;
+}
+
+.endpoint-url:focus-visible {
+  outline: 2px solid var(--control-focus);
+  outline-offset: 2px;
 }
 
 .endpoint-actions {
@@ -224,23 +240,26 @@ onBeforeUnmount(() => {
   height: 1.75rem;
   align-items: center;
   justify-content: center;
-  border-radius: 0.5rem;
-  color: #9b8c62;
+  border-radius: 999px;
+  color: var(--md-sys-color-on-surface-variant);
+  background: transparent;
   transition: background-color 160ms ease, color 160ms ease;
 }
 
+/* Quiet icon buttons: the row already wears the fill, so hover lifts to paper. */
 .endpoint-action:hover,
 .endpoint-action:focus-visible {
-  background: rgb(255 254 248 / 0.85);
-  color: #7e5600;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
 }
 
-.endpoint-action.is-speed:hover {
-  color: #b45309;
+.endpoint-action:focus-visible {
+  outline: 2px solid var(--control-focus);
+  outline-offset: 1px;
 }
 
 .endpoint-action.is-done {
-  color: #386344;
+  color: #7e5600;
 }
 
 .endpoint-note {
@@ -271,16 +290,10 @@ onBeforeUnmount(() => {
     border-radius: 999px;
   }
 
+  /* No hairline between name and URL; the gap separates them. */
   .endpoint-head {
     flex-shrink: 0;
-  }
-
-  .endpoint-head::after {
-    content: '';
-    width: 1px;
-    height: 0.875rem;
-    margin-left: 0.125rem;
-    background: rgb(215 193 106 / 0.6);
+    margin-right: 0.125rem;
   }
 
   .endpoint-url {
@@ -302,10 +315,10 @@ onBeforeUnmount(() => {
     z-index: 20;
     width: max-content;
     max-width: min(26rem, calc(100vw - 4rem));
-    padding: 0.625rem 0.75rem;
-    border-radius: 0.875rem;
+    padding: 0.75rem 0.875rem;
+    border-radius: 1.125rem;
     background: var(--md-sys-color-surface);
-    box-shadow: var(--theme-highlight), var(--theme-elevation-3);
+    box-shadow: var(--theme-elevation-3);
     pointer-events: none;
   }
 
@@ -327,15 +340,16 @@ onBeforeUnmount(() => {
     margin-top: 0.25rem;
     font-size: 0.75rem;
     line-height: 1.25rem;
-    color: #5b5238;
+    color: var(--md-sys-color-on-surface-variant);
   }
 
   .endpoint-tip-hint {
     display: flex;
     align-items: center;
     gap: 0.375rem;
-    margin-top: 0.375rem;
+    margin-top: 0.5rem;
     font-size: 0.6875rem;
+    font-weight: 600;
     color: #7e5600;
   }
 

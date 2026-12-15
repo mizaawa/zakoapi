@@ -325,9 +325,9 @@ onUnmounted(() => {
 <style scoped>
 .select-dropdown {
   @apply absolute z-[100] mt-2 w-full bg-white dark:bg-dark-800 border-gray-200 dark:border-dark-700 shadow-black/10 dark:shadow-black/30;
-  @apply rounded-xl;
-  border: 1px solid var(--select-line);
-  box-shadow: var(--theme-elevation-2);
+  border-radius: 1.125rem;
+  border: 1px solid transparent;
+  box-shadow: var(--theme-elevation-3);
   @apply overflow-hidden;
 }
 

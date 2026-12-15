@@ -132,8 +132,13 @@ describe('UseKeyModal', () => {
     expect(parsedSettings.env.ANTHROPIC_MODEL).toBe('grok-4.5')
     expect(wrapper.text()).toContain('keys.useKeyModal.claudeSettingsHint')
     expect(wrapper.text()).toContain('keys.useKeyModal.grok.claudeNote')
-    expect(wrapper.find('nav[aria-label="Client"]').classes()).toContain('min-w-max')
+    expect(wrapper.find('nav[aria-label="Client"]').classes()).toEqual(expect.arrayContaining(['segment-group', 'min-w-max']))
     expect(wrapper.find('nav[aria-label="Client"]').element.parentElement?.classList.contains('overflow-x-auto')).toBe(true)
+    expect(claudeTab!.classes()).toContain('segment-active')
+    expect(claudeTab!.attributes('aria-pressed')).toBe('true')
+    const idleClient = wrapper.findAll('nav[aria-label="Client"] button').find((button) => button !== claudeTab)
+    expect(idleClient?.classes()).toContain('segment-idle')
+    expect(wrapper.find('nav[aria-label="Tabs"]').classes()).toEqual(expect.arrayContaining(['segment-group', 'is-small']))
 
     const cmdTab = wrapper.findAll('button').find(
       (button) => button.text().trim() === 'Windows CMD'
@@ -313,6 +318,9 @@ describe('UseKeyModal', () => {
     expect(restartNotice.text()).toContain(
       'keys.useKeyModal.openai.authModeApiKeyRestartNotice'
     )
+    expect(restartNotice.classes()).toContain('ukm-warning')
+    expect(apiKeyMode.classes()).toContain('segment-active')
+    expect(wrapper.get('[data-testid="codex-auth-mode-legacy"]').classes()).toContain('segment-idle')
 
     await wrapper.get('[data-testid="codex-auth-mode-legacy"]').trigger('click')
     await nextTick()
@@ -492,6 +500,31 @@ describe('UseKeyModal', () => {
       }
     }
     wrapper.unmount()
+  })
+
+  it('highlights Gemini env exports with the warm code tokens and keeps the copied text plain', async () => {
+    copyToClipboardMock.mockClear()
+    const wrapper = mount(UseKeyModal, {
+      props: { show: true, apiKey: 'sk-gem', baseUrl: 'https://example.com/v1', platform: 'gemini' },
+      global: {
+        stubs: {
+          BaseDialog: { template: '<div><slot /><slot name="footer" /></div>' },
+          Icon: { template: '<span />' }
+        }
+      }
+    })
+
+    const code = wrapper.get('.ukm-code-body code')
+    expect(code.find('.ukm-tok-kw').text()).toBe('export')
+    expect(code.find('.ukm-tok-var').text()).toBe('GOOGLE_GEMINI_BASE_URL')
+    expect(code.find('.ukm-tok-cmt').exists()).toBe(true)
+
+    await wrapper.get('.ukm-copy').trigger('click')
+    expect(copyToClipboardMock).toHaveBeenCalledWith(
+      expect.stringContaining('export GEMINI_API_KEY="sk-gem"'),
+      'keys.copied'
+    )
+    expect(copyToClipboardMock.mock.calls[0][0]).not.toContain('<span')
   })
 
   it('renders GPT-5.4 mini entry in OpenCode config', async () => {

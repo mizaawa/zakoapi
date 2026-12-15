@@ -89,24 +89,36 @@ h2 { font-size: clamp(1.6rem, 3vw, 2rem); font-weight: 750; letter-spacing: -.04
 ol { margin-top: 2rem; counter-reset: step; }
 li { position: relative; padding: 0 0 1.75rem 3rem; counter-increment: step; }
 li:last-child { padding-bottom: 0; }
-li:not(:last-child)::after { content: ''; position: absolute; left: .94rem; top: 2.3rem; bottom: .4rem; border-left: 1px dashed var(--md-sys-color-outline); }
-li::before { content: counter(step); position: absolute; left: 0; top: -.12rem; display: grid; place-items: center; border: 1px solid #c48d2340; width: 2rem; height: 2rem; border-radius: 50%; background: var(--md-sys-color-surface-container); font: 700 .9rem ui-monospace, monospace; }
+li:not(:last-child)::after { content: ''; position: absolute; left: .94rem; top: 2.3rem; bottom: .4rem; border-left: 1px dashed rgb(147 113 30 / .3); }
+/* Step numbers sit on a filled dot in gold ink. */
+li::before { content: counter(step); position: absolute; left: 0; top: -.12rem; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--theme-fill); color: #7e5600; font: 700 .9rem ui-monospace, monospace; }
 li a, strong { font-size: 1.05rem; font-weight: 700; }
-li a:hover { text-decoration: underline; text-underline-offset: .3rem; }
+li a { transition: color .18s; }
+li a:hover { color: #7e5600; text-decoration: underline; text-decoration-color: rgb(126 86 0 / .4); text-underline-offset: .3rem; }
+li a span { color: #976800; }
 p { font-size: .9rem; line-height: 1.7; color: var(--md-sys-color-on-surface-variant); margin-top: .35rem; }
-button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; transition: background .18s, color .18s; }
-.base { margin-top: .65rem; max-width: 100%; background: var(--md-sys-color-surface); border: 1px solid #92743945; padding: .54rem .7rem; font-size: .8rem; border-radius: .65rem; text-align: left; }
+button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; transition: background-color .18s, color .18s; }
+/* The endpoint copies on click; it shares the control fill. */
+.base { margin-top: .65rem; max-width: 100%; background: var(--theme-fill); padding: .54rem .95rem; font-size: .8rem; border-radius: 999px; text-align: left; color: var(--md-sys-color-on-surface); }
 .base code { overflow-wrap: anywhere; }
-.base:hover { border-color: var(--md-sys-color-primary); }
-.terminal-container { min-width: 0; background: var(--md-sys-color-surface); padding: .55rem; border: 1px solid #80612430; box-shadow: 0 18px 36px -24px #56340647; border-radius: 1.45rem; }
+.base:hover { background: var(--theme-fill-hover); }
+.base :deep(svg) { color: #976800; }
+.terminal-container { min-width: 0; background: var(--md-sys-color-surface); padding: .55rem; box-shadow: var(--theme-elevation-2); border-radius: 1.5rem; }
 .protocols, .code-header, .code-header div { display: flex; align-items: center; gap: .3rem; }
 .protocols { padding: .2rem .25rem .75rem; flex-wrap: wrap; }
-.protocols button { border-radius: 2rem; padding: .65rem 1rem; font-size: .88rem; font-weight: 600; }
-.protocols button:hover, .protocols button[aria-pressed=true] { background: var(--md-sys-color-surface-container); }
-.code-panel { border-radius: 1rem; overflow: hidden; background: #29271f; color: #fff6da; }
-.code-header { padding: .55rem .8rem; justify-content: space-between; border-bottom: 1px solid #ffffff20; }
-.code-header button { color: #d0cbbd; font-size: .79rem; padding: .5rem .7rem; border-radius: .45rem; }
-.code-header button:hover, .code-header [aria-pressed=true] { color: #ffe583; background: #fff9dc15; }
+.protocols button { border-radius: 999px; padding: .65rem 1rem; font-size: .88rem; font-weight: 600; color: var(--md-sys-color-on-surface-variant); }
+.protocols button:hover { background: var(--theme-fill); color: var(--md-sys-color-on-surface); }
+/* The chosen protocol is an ink pill, as in the console's segmented controls. */
+.protocols button[aria-pressed=true] { background: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); }
+/* A warm ink code panel; the header is set apart by tone, not a rule. */
+.code-panel { border-radius: 1.1rem; overflow: hidden; background: #2a2419; color: #f6efd8; }
+.code-header { padding: .5rem .7rem; justify-content: space-between; background: #342c1f; }
+.code-header button { color: #d0cbbd; font-size: .79rem; padding: .45rem .8rem; border-radius: 999px; }
+.code-header button:hover { color: #f6efd8; background: rgb(255 254 248 / .08); }
+.code-header [aria-pressed=true], .code-header [aria-pressed=true]:hover { color: var(--md-sys-color-on-surface); background: var(--theme-fill); }
+/* The shared dark focus ring is too faint on ink, so focus turns gold here. */
+.code-panel :focus-visible { outline-color: var(--md-sys-color-primary); }
+pre:focus-visible { outline-offset: -2px; }
 pre { margin: 0; min-height: 17rem; overflow: auto; padding: 1.35rem; font: .82rem/1.8 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 800px) { .start { grid-template-columns: minmax(0, 1fr); scroll-margin-top: 8rem; } }
 @media (max-width: 480px) { .protocols { gap: .1rem; } .protocols button { gap: .3rem; padding: .55rem .45rem; font-size: .77rem; } pre { padding: 1rem; font-size: .75rem; } .code-header button { padding: .45rem; } }

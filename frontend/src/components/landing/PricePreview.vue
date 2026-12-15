@@ -60,12 +60,16 @@ onMounted(async () => {
 h2 { font-size: clamp(1.6rem, 3vw, 2rem); font-weight: 750; letter-spacing: -.04em; }
 p, small, td:nth-child(2) { color: var(--md-sys-color-on-surface-variant); }
 p { margin-top: .35rem; font-size: .9rem; }
-a { display: inline-flex; gap: .5rem; align-items: center; border-bottom: 1px solid var(--md-sys-color-outline); padding-bottom: .25rem; font-weight: 600; font-size: .9rem; }
-table { width: 100%; text-align: left; margin-top: 1.4rem; font-size: .92rem; font-variant-numeric: tabular-nums; }
-tr { border-bottom: 1px solid #92742b30; }
-td, th { padding: .95rem .5rem; overflow-wrap: anywhere; }
-thead { color: var(--md-sys-color-on-surface-variant); font-size: .8rem; }
+/* A quiet gold-ink link; the underline appears on hover. */
+a { display: inline-flex; gap: .5rem; align-items: center; padding: .25rem 0; font-weight: 600; font-size: .9rem; color: #7e5600; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: .3em; transition: color .18s, text-decoration-color .18s; }
+a:hover { color: #634400; text-decoration-color: rgb(126 86 0 / .45); }
+/* A paper panel like the console tables. Separate borders let the corners round. */
+table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; margin-top: 1.4rem; font-size: .92rem; font-variant-numeric: tabular-nums; background: var(--md-sys-color-surface); border-radius: 1.5rem; overflow: hidden; box-shadow: var(--theme-elevation-1); }
+tbody tr:not(:last-child) > * { border-bottom: 1px solid var(--theme-line); }
+td, th { padding: .95rem 1.3rem; overflow-wrap: anywhere; }
+thead th { background: #fbf6e6; color: var(--md-sys-color-on-surface-variant); font-size: .8rem; font-weight: 650; letter-spacing: .02em; }
+tbody th { font-weight: 600; }
 tr > :nth-last-child(-n+2) { text-align: right; }
 small { display: none; }
-@media (max-width: 620px) { table { table-layout: fixed; font-size: .82rem; } th:first-child { width: 46%; } tr > :nth-child(2) { display: none; } small { display: block; font-weight: 400; } }
+@media (max-width: 620px) { table { table-layout: fixed; font-size: .82rem; } td, th { padding: .85rem .75rem; } th:first-child { width: 46%; } tr > :nth-child(2) { display: none; } small { display: block; font-weight: 400; } }
 </style>

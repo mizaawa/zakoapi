@@ -325,7 +325,7 @@ onUnmounted(() => {
 <style scoped>
 .date-picker-trigger {
   @apply flex items-center gap-2;
-  @apply rounded-xl px-3 py-2 text-sm;
+  @apply rounded-full px-3.5 py-2 text-sm;
   @apply transition-all duration-200;
   @apply cursor-pointer;
   border-color: transparent;

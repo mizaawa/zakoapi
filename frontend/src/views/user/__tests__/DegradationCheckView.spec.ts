@@ -179,3 +179,12 @@ describe('DegradationCheckView', () => {
     expect(empty.find('[data-testid="degradation-empty"]').exists()).toBe(true)
   })
 })
+
+describe('DegradationCheckView styles', () => {
+  it('separates group cards by fill and shadow, with no coloured side bar', async () => {
+    const { default: source } = await import('../DegradationCheckView.vue?raw')
+    const block = source.match(/\n\.dg-monitor\s*\{([^}]+)\}/)?.[1] ?? ''
+    expect(block).toContain('box-shadow: var(--theme-elevation-1);')
+    expect(source).not.toMatch(/inset [2-4]px 0 0/)
+  })
+})

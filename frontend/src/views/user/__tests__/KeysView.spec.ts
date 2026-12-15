@@ -800,7 +800,8 @@ describe('user KeysView', () => {
 
     expect(wrapper.find('[data-test="key-group-picker"]').exists()).toBe(false)
     expect(field.attributes('aria-expanded')).toBe('false')
-    expect(field.getComponent(GroupBadge).props('name')).toBe('Claude Max')
+    expect(field.get('.kgf-name').text()).toBe('Claude Max')
+    expect(field.find('[data-test="key-group-field-glyph"]').exists()).toBe(true)
     expect(updateKey).not.toHaveBeenCalled()
   })
 

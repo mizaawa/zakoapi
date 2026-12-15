@@ -1,5 +1,5 @@
 <template>
-  <header class="public-header">
+  <header class="public-header" :class="{ 'is-scrolled': scrolled }" data-testid="public-header">
     <nav>
       <RouterLink to="/home" class="brand" :aria-label="siteName">
         <img :src="logo || '/logo.svg'" alt="" width="36" height="36" />
@@ -29,7 +29,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { useEventListener } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useAppStore, useAuthStore } from '@/stores'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
@@ -50,24 +51,36 @@ const destination = computed(() => {
   return props.plaza ? { path: '/login', query: { redirect: '/model-plaza' } } : '/login'
 })
 const { src: avatar, onError } = useAvatarImage(() => auth.user?.avatar_url)
+
+// The bar has no hairline; it gains a soft shadow once content passes under it.
+const scrolled = ref(false)
+const syncScrolled = () => { scrolled.value = window.scrollY > 4 }
+useEventListener(window, 'scroll', syncScrolled, { passive: true })
+syncScrolled()
 </script>
 
 <style scoped>
-.public-header { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--md-sys-color-background) 88%, transparent); backdrop-filter: blur(18px); border-bottom: 1px solid #84611420; }
+/* Sticky translucent bar: no hairline, a soft shadow appears on scroll. */
+.public-header { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--md-sys-color-background) 86%, transparent); backdrop-filter: blur(18px) saturate(1.1); box-shadow: 0 0 0 transparent; transition: box-shadow .25s ease, background-color .25s ease; }
+.public-header.is-scrolled { background: color-mix(in srgb, var(--md-sys-color-background) 80%, transparent); box-shadow: 0 1px 2px rgb(86 52 6 / .04), 0 12px 28px -20px rgb(86 52 6 / .32); }
 nav { margin: auto; max-width: 76rem; padding: 0 1.5rem; min-height: 4.5rem; display: flex; align-items: center; gap: 2.5rem; }
 .brand, .tools, .destinations, .account, .source { display: flex; align-items: center; }
 .brand { gap: .65rem; min-width: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -.03em; }
 .brand img { flex: none; height: 2.25rem; object-fit: contain; border-radius: .7rem; }
 .brand span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .destinations { gap: 1.65rem; font-size: .92rem; font-weight: 550; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; }
+.destinations a { transition: color .18s; }
 .destinations [aria-current], .destinations a:hover { color: var(--md-sys-color-on-surface); }
-.destinations [aria-current] { text-decoration: underline solid var(--md-sys-color-primary) 3px; text-underline-offset: .55rem; }
+/* The current page is marked by a short gold underline, an accent only. */
+.destinations [aria-current] { text-decoration: underline solid var(--md-sys-color-primary) 2px; text-underline-offset: .55rem; }
 .tools { gap: .6rem; flex: none; margin-left: auto; }
-.source { padding: .5rem; border-radius: 50%; }
-.source:hover { background: var(--md-sys-color-surface-container); }
-.account { font-size: .875rem; font-weight: 650; gap: .45rem; border-radius: 3rem; padding: .6rem 1.1rem; color: var(--md-sys-color-surface); background: var(--md-sys-color-on-surface); transition: background .2s; }
-.account:hover { background: #634f2c; }
-.avatar { margin: -.2rem 0 -.2rem -.55rem; display: grid; place-items: center; height: 1.7rem; width: 1.7rem; overflow: hidden; border-radius: 50%; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+/* Icon buttons share the control fill, like the locale switcher beside it. */
+.source { justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; background: var(--theme-fill); color: var(--md-sys-color-on-surface-variant); transition: background-color .18s, color .18s; }
+.source:hover { background: var(--theme-fill-hover); color: var(--md-sys-color-on-surface); }
+/* Dashboard / login is the ink primary pill. */
+.account { font-size: .875rem; font-weight: 650; gap: .45rem; border-radius: 999px; padding: .6rem 1.1rem; color: var(--md-sys-color-surface); background: var(--md-sys-color-on-surface); box-shadow: 0 1px 2px rgb(63 52 32 / .12); transition: background-color .2s, box-shadow .2s; }
+.account:hover { background: var(--theme-ink-hover); box-shadow: 0 1px 2px rgb(63 52 32 / .12), 0 9px 22px -14px rgb(63 52 32 / .6); }
+.avatar { margin: -.2rem 0 -.2rem -.55rem; display: grid; place-items: center; height: 1.7rem; width: 1.7rem; overflow: hidden; border-radius: 50%; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-surface); font-weight: 700; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 @media (max-width: 760px) {
   nav { padding: .7rem 1rem; flex-wrap: wrap; gap: .7rem; }

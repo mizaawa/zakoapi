@@ -215,10 +215,9 @@ const gOpts = computed(() => [
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  padding: 0.0625rem 0.5rem;
-  border: 1px solid rgb(233 184 36 / 0.45);
+  padding: 0.125rem 0.5625rem;
   border-radius: 999px;
-  background: #f8f1db;
+  background: var(--theme-fill);
   color: #7e5600;
   font-size: 0.6875rem;
   font-weight: 700;
@@ -227,10 +226,14 @@ const gOpts = computed(() => [
   white-space: nowrap;
 }
 
+/* A highlighted option sits on the fill, so its rate steps up to paper. */
+:global(.select-option:is(:hover, .select-option-selected, .select-option-focused)) .account-group-rate {
+  background: var(--md-sys-color-surface);
+}
+
 .account-group-rate--warning {
-  border-color: #fca5a5;
-  background: #fee2e2;
-  color: #b91c1c;
+  background: #fde4e4;
+  color: #a1202f;
 }
 
 .account-group-check {

@@ -547,11 +547,12 @@ onUnmounted(() => {
 
 <style>
 .select-dropdown-portal {
-  @apply flex w-max min-w-[200px] flex-col overflow-hidden rounded-xl shadow-black/10 dark:shadow-black/30;
+  @apply flex w-max min-w-[200px] flex-col overflow-hidden shadow-black/10 dark:shadow-black/30;
   border: 1px solid transparent;
+  border-radius: 1.125rem;
   background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
-  box-shadow: var(--theme-elevation-2);
+  box-shadow: var(--theme-elevation-3);
   outline: none;
   pointer-events: auto !important;
 }
@@ -563,11 +564,12 @@ onUnmounted(() => {
 }
 
 .select-dropdown-portal .select-options {
-  @apply relative min-h-0 max-h-80 overflow-y-auto overscroll-contain p-1;
+  @apply relative min-h-0 max-h-80 overflow-y-auto overscroll-contain p-1.5;
 }
 
 .select-dropdown-portal .select-option {
-  @apply flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors;
+  @apply flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm transition-colors;
+  border-radius: 0.75rem;
   color: var(--md-sys-color-on-surface);
 }
 

@@ -134,26 +134,22 @@ const peakRateTitle = computed(() => {
 })
 
 // Rate pill color matches platform badge color
-const ratePillClass = computed(() => {
-  switch (props.platform) {
-    case 'anthropic':
-      return 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400'
-    case 'openai':
-      return 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400'
-    case 'gemini':
-      return 'bg-sky-50 text-sky-700 dark:bg-sky-900/20 dark:text-sky-400'
-    case 'grok':
-      return 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200'
-    case 'custom':
-    case 'composite':
-      return 'bg-pink-50 text-pink-700 dark:bg-pink-900/20 dark:text-pink-400'
-    default: // antigravity and others
-      return 'bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-400'
-  }
-})
+// One quiet fill pill for every platform; the platform glyph carries identity.
+const ratePillClass = computed(() => 'group-option-rate')
 </script>
 
 <style scoped>
+.group-option-rate {
+  background: var(--theme-fill);
+  color: #7e5600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Highlighted options sit on the fill, so the rate steps up to paper. */
+:global(.select-option:is(:hover, .select-option-selected, .select-option-focused)) .group-option-rate {
+  background: var(--md-sys-color-surface);
+}
+
 /* Bold the group name inside GroupBadge when used in dropdown option */
 .groupOptionItemBadge :deep(span.truncate) {
   font-weight: 600;

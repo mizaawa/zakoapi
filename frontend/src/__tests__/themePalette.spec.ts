@@ -184,4 +184,35 @@ describe('light-only Monet palette', () => {
     expect(toneAccent('info')).toBe(getVariable(root, '--md-sys-color-primary').toLowerCase())
     expect(toastSource).not.toContain('#39c5bb')
   })
+
+  it('draws toasts as paper cards with readable tone badges and no outline or side bar', () => {
+    const card = getBlock('.toast-card', toastSource)
+    expect(card).toContain('background: #fffef8')
+    expect(card).toContain('0 2px 6px rgb(86 52 6 / 0.06)')
+    expect(card).toContain('0 18px 40px -20px rgb(86 52 6 / 0.38)')
+    expect(card).not.toMatch(/inset|0 0 0 1px|border(-left)?:|outline:/)
+    expect(toastSource).not.toMatch(/border-left|inset [2-4]px 0 0/)
+
+    for (const [tone, wash, ink] of [
+      ['success', '#e4f0df', '#386344'], ['error', '#fde4e4', '#a1202f'],
+      ['warning', '#fdf0cf', '#8a5300'], ['info', '#f6efd8', '#7e5600']
+    ]) {
+      const block = getBlock(`.toast-tone-${tone}`, toastSource)
+      expect(block).toContain(`--toast-wash: ${wash}`)
+      expect(block).toContain(`--toast-ink: ${ink}`)
+      expect(contrastRatio(ink, wash)).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(getBlock('.toast-message-muted', toastSource)).toContain('color: #6b6045')
+    expect(contrastRatio('#6b6045', '#fffef8')).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('keeps toast fades and a short slide under reduced motion', () => {
+    const start = toastSource.indexOf('@media (prefers-reduced-motion: reduce)')
+    expect(start).toBeGreaterThan(-1)
+    const block = toastSource.slice(start)
+    expect(block).toContain('opacity 220ms')
+    expect(block).toContain('opacity 180ms')
+    expect(block).toContain('translateY(-4px)')
+    expect(block).not.toMatch(/transform: none|animation: none/)
+  })
 })

@@ -66,4 +66,19 @@ describe('EndpointPopover', () => {
     expect(wrapper.text()).toContain('已复制到剪贴板')
     expect(wrapper.find('button[aria-label="已复制到剪贴板"]').exists()).toBe(true)
   })
+
+  it('只给默认端点加金色圆点标记', () => {
+    const wrapper = mount(EndpointPopover, {
+      props: {
+        apiBaseUrl: 'https://default.example.com/v1',
+        customEndpoints: [{ name: '备用线路', endpoint: 'https://backup.example.com/v1', description: '' }],
+      },
+    })
+
+    const items = wrapper.findAll('.endpoint-item')
+    expect(items).toHaveLength(2)
+    expect(items[0].get('.endpoint-default').text()).toBe('默认')
+    expect(items[0].find('.endpoint-default-dot').exists()).toBe(true)
+    expect(items[1].find('.endpoint-default').exists()).toBe(false)
+  })
 })
