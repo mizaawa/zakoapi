@@ -119,7 +119,7 @@ export default {
           title: 'Model Plaza',
           description: 'A public page showcasing available models and pricing by group. Disabled by default.',
           enabled: 'Enable Model Plaza',
-          enabledHint: 'When enabled, the user sidebar shows a Model Plaza entry that opens the standalone /model-plaza page in a new tab.',
+          enabledHint: 'When enabled, the Model Plaza link in the user sidebar opens /model-plaza in the current tab.',
           requireAuth: 'Require sign-in to access',
           requireAuthHint: 'When on, anonymous visitors are redirected to the login page; when off, the page is public and anonymous visitors only see non-exclusive groups.',
           priceDescription: 'Pricing notes (Markdown)',

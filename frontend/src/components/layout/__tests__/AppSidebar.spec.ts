@@ -406,16 +406,19 @@ describe('Model Plaza navigation', () => {
     expect(subscriptionsIndex).toBeGreaterThan(modelPlazaIndex)
   })
 
-  it('shows a router-base-aware new-tab link only while the model plaza is enabled', async () => {
-    const { nav, app } = await renderSidebar({ role: 'user' })
+  it('opens Model Plaza in the current tab and only shows the link when enabled', async () => {
+    const { nav, app, router } = await renderSidebar({ role: 'user' })
     expect(nav.text()).not.toContain('nav.modelPlaza')
 
     app.$patch({ cachedPublicSettings: { model_plaza_enabled: true } })
     await nextTick()
     const link = nav.get<HTMLAnchorElement>('a[href="/console/model-plaza"]')
     expect(link.text()).toBe('nav.modelPlaza')
-    expect(link.element.target).toBe('_blank')
-    expect(Array.from(link.element.relList)).toEqual(expect.arrayContaining(['noopener', 'noreferrer']))
+    expect(link.attributes('target')).toBeUndefined()
+
+    await link.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/model-plaza')
 
     app.$patch({ cachedPublicSettings: { model_plaza_enabled: false } })
     await nextTick()
