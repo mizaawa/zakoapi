@@ -144,6 +144,48 @@ func TestAPIKeyImageResponseModelAuditBypass(t *testing.T) {
 	}
 }
 
+func TestImageStreamFirstOutputTiming(t *testing.T) {
+	const metadata = ": ping\n\nevent: response.created\ndata: {\"type\":\"response.created\"}\n\n"
+	const partial = `{"type":"image_generation.partial_image","b64_json":"YWJj"}`
+	const completed = `{"type":"image_generation.completed","b64_json":"YWJj"}`
+	const oauthPartial = `{"type":"response.image_generation_call.partial_image","partial_image_b64":"YWJj"}`
+	const oauthCompleted = `{"type":"response.completed","response":{"output":[{"type":"image_generation_call","result":"YWJj"}]}}`
+	for _, tc := range []struct {
+		name, payload          string
+		oauth, output, wantErr bool
+		images                 int
+	}{
+		{"heartbeat and metadata", "[DONE]", false, false, false, 0},
+		{"empty preview", `{"type":"image_edit.partial_image","b64_json":""}`, false, false, false, 0},
+		{"preview only", partial, false, true, false, 0},
+		{"complete image", completed, false, true, false, 1},
+		{"OAuth metadata only", "[DONE]", true, false, true, 0},
+		{"OAuth interrupted after preview", oauthPartial, true, true, true, 0},
+		{"OAuth complete image", oauthCompleted, true, true, false, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, _ := customTransparentTestContext("/v1/images/generations", nil)
+			svc := &OpenAIGatewayService{cfg: &config.Config{}}
+			resp := modelAuditUpstreamResponse("text/event-stream", metadata+"data: "+tc.payload+"\n\n")
+			var images int
+			var first *int
+			var err error
+			if tc.oauth {
+				_, images, _, first, err = svc.handleOpenAIImagesOAuthStreamingResponse(resp, c, time.Now(), "b64_json", "image_generation", "image")
+			} else {
+				_, images, _, first, err = svc.handleOpenAIImagesStreamingResponse(resp, c, time.Now(), "image")
+			}
+			if tc.wantErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+			}
+			require.Equal(t, tc.output, first != nil)
+			require.Equal(t, tc.images, images)
+		})
+	}
+}
+
 func TestMediaTaskResponseModelAuditBypassRetainsReceipt(t *testing.T) {
 	const raw = `{"id":"task-1","status":"queued","model":"provider","data":{"model":"provider"}}`
 	for _, enabled := range []bool{false, true} {

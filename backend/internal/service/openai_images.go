@@ -953,6 +953,18 @@ func (s *OpenAIGatewayService) handleOpenAIImagesNonStreamingResponse(resp *http
 	return usage, extractOpenAIImageCountFromJSONBytes(body), collectOpenAIResponseImageOutputSizesFromJSONBytes(body), nil
 }
 
+// Partial images are visible output, but must not increment the billable image count.
+func hasPartialImageOutput(data []byte) bool {
+	switch gjson.GetBytes(data, "type").String() {
+	case "image_generation.partial_image", "image_edit.partial_image":
+		return gjson.ValidBytes(data) && (nonEmptyJSONString(gjson.GetBytes(data, "b64_json")) || nonEmptyJSONString(gjson.GetBytes(data, "url")))
+	case "response.image_generation_call.partial_image":
+		return gjson.ValidBytes(data) && nonEmptyJSONString(gjson.GetBytes(data, "partial_image_b64"))
+	default:
+		return false
+	}
+}
+
 func (s *OpenAIGatewayService) handleOpenAIImagesStreamingResponse(
 	resp *http.Response,
 	c *gin.Context,
@@ -990,6 +1002,10 @@ func (s *OpenAIGatewayService) handleOpenAIImagesStreamingResponse(
 		fallbackBytes = 0
 		mergeOpenAIUsage(&usage, dataBytes)
 		imageCounter.AddSSEData(dataBytes)
+		if firstTokenMs == nil && (imageCounter.Count() > 0 || hasPartialImageOutput(dataBytes)) {
+			ms := int(time.Since(startTime).Milliseconds())
+			firstTokenMs = &ms
+		}
 	}
 
 	writeClient := func(line []byte) {
@@ -1021,10 +1037,6 @@ func (s *OpenAIGatewayService) handleOpenAIImagesStreamingResponse(
 	processLine := func(line []byte) error {
 		if len(line) == 0 {
 			return nil
-		}
-		if firstTokenMs == nil {
-			ms := int(time.Since(startTime).Milliseconds())
-			firstTokenMs = &ms
 		}
 		trimmedLine := strings.TrimRight(string(line), "\r\n")
 		// A provider can return plain JSON under an event-stream content type.
@@ -1093,6 +1105,10 @@ func (s *OpenAIGatewayService) handleOpenAIImagesStreamingResponse(
 		}
 		mergeOpenAIUsage(&usage, body)
 		imageCounter.AddJSONResponse(body)
+		if firstTokenMs == nil && imageCounter.Count() > 0 {
+			ms := int(time.Since(startTime).Milliseconds())
+			firstTokenMs = &ms
+		}
 	}
 
 	streamInterval := s.openAIImageStreamDataInterval()

@@ -1453,13 +1453,15 @@ func (s *OpenAIGatewayService) handleOpenAIImagesOAuthStreamingResponse(
 	processDataDone := false
 	writerSizeBeforeResponse := OpenAIImagesJSONKeepaliveAdjustedWrittenSize(c)
 
-	processData := func(dataBytes []byte) {
-		if processDataDone || processDataErr != nil {
-			return
-		}
+	markFirstImage := func() {
 		if firstTokenMs == nil {
 			ms := int(time.Since(startTime).Milliseconds())
 			firstTokenMs = &ms
+		}
+	}
+	processData := func(dataBytes []byte) {
+		if processDataDone || processDataErr != nil {
+			return
 		}
 		s.parseOpenAIImagesSSEUsageBytes(dataBytes, &usage)
 		if !gjson.ValidBytes(dataBytes) {
@@ -1480,6 +1482,7 @@ func (s *OpenAIGatewayService) handleOpenAIImagesOAuthStreamingResponse(
 			if b64 == "" {
 				return
 			}
+			markFirstImage()
 			eventName := streamPrefix + ".partial_image"
 			partialMeta := streamMeta
 			mergeOpenAIResponsesImageMeta(&partialMeta, openAIResponsesImageResult{
@@ -1507,6 +1510,7 @@ func (s *OpenAIGatewayService) handleOpenAIImagesOAuthStreamingResponse(
 			if !ok {
 				return
 			}
+			markFirstImage()
 			mergeOpenAIResponsesImageMeta(&streamMeta, img)
 			mergeOpenAIResponsesImageMeta(&img, streamMeta)
 			key := openAIResponsesImageResultKey(itemID, img)
@@ -1548,6 +1552,7 @@ func (s *OpenAIGatewayService) handleOpenAIImagesOAuthStreamingResponse(
 				processDataDone = true
 				return
 			}
+			markFirstImage()
 			eventName := streamPrefix + ".completed"
 			for _, img := range finalResults {
 				key := openAIResponsesImageResultKey("", img)

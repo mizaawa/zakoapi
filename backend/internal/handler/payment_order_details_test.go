@@ -52,7 +52,8 @@ func TestPaymentOrderDetailsExposeOnlyOwnerBoundSafeLinks(t *testing.T) {
 		SetProviderSnapshot(map[string]any{"config": map[string]any{"pkey": "PRIVATE-TEST-KEY"}}).
 		Save(ctx)
 	require.NoError(t, err)
-	config := service.NewPaymentConfigService(client, repository.NewSettingRepository(client), nil)
+	settings := repository.NewSettingRepository(client)
+	config := service.NewPaymentConfigService(client, settings, nil)
 	payments := service.NewPaymentService(client, payment.NewRegistry(), nil, nil, nil, config, nil, nil, nil)
 	h := NewPaymentHandler(payments, config)
 	var subjectID int64
@@ -107,7 +108,12 @@ func TestPaymentOrderDetailsExposeOnlyOwnerBoundSafeLinks(t *testing.T) {
 	subjectID = 0
 	anonymous := request(http.MethodGet, path, "")
 	require.Equal(t, http.StatusUnauthorized, anonymous.Code, anonymous.Body.String())
-	public := request(http.MethodPost, "/payment/public/orders/verify", `{"out_trade_no":"bound-order-42"}`)
+	const verifyPath = "/payment/public/orders/verify"
+	const verifyOrder = `{"out_trade_no":"bound-order-42"}`
+	disabled := request(http.MethodPost, verifyPath, verifyOrder)
+	require.Equal(t, http.StatusNotFound, disabled.Code, disabled.Body.String())
+	require.NoError(t, settings.Set(ctx, service.SettingPaymentEnabled, "true"))
+	public := request(http.MethodPost, verifyPath, verifyOrder)
 	require.Equal(t, http.StatusOK, public.Code, public.Body.String())
 	require.NotContains(t, decodeData(public), "pay_url")
 	require.NotContains(t, decodeData(public), "qr_code")
