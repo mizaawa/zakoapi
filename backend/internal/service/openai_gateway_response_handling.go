@@ -267,11 +267,13 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 				}
 			}
 		}
-		if eventHasModelOutput && firstTokenMs == nil {
+		if completedSemanticEvent {
 			firstOutputScanGuard.Store(false)
+			stopFirstOutputTimer()
+		}
+		if eventHasModelOutput && firstTokenMs == nil {
 			ms := int(time.Since(startTime).Milliseconds())
 			firstTokenMs = &ms
-			stopFirstOutputTimer()
 		}
 		eventStartsClientOutput = false
 		eventHasModelOutput = false

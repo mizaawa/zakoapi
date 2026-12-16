@@ -491,11 +491,11 @@
                 <b v-if="hasRecordedDuration(row.duration_ms)" :class="LATENCY_TEXT_CLASSES[durationSeverity(row.duration_ms)]">{{ formatDuration(row.duration_ms) }}</b>
                 <span v-else class="text-gray-400">{{ t('usage.performanceNotRecorded') }}</span>
               </span>
-              <span v-if="getEndToEndOutputSpeed(row) !== null" :title="t('usage.outputDeliverySpeedHint')">
+              <span v-if="getEndToEndOutputSpeed(row) !== null" data-testid="output-delivery-speed-card" :title="t('usage.outputDeliverySpeedHint')">
                 {{ t('usage.outputSpeedOverall') }}
                 <b class="text-sky-600">{{ getEndToEndOutputSpeed(row)?.toFixed(1) }}</b> tok/s
               </span>
-              <span v-if="getSteadyOutputSpeed(row) !== null" :title="t('usage.outputSpeedAfterFirstHint')">
+              <span v-if="getSteadyOutputSpeed(row) !== null" data-testid="output-delivery-speed-after-first-card" :title="t('usage.outputSpeedAfterFirstHint')">
                 {{ t('usage.outputSpeedAfterFirst') }}
                 <b class="text-sky-600">{{ getSteadyOutputSpeed(row)?.toFixed(1) }}</b> tok/s
               </span>

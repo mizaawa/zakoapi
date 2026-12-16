@@ -70,7 +70,18 @@ export function getSteadyOutputSpeedUnavailableReason(usage: OutputSpeedUsage): 
   if (isNonTextUsage(usage)) return 'usage.performanceNotApplicable'
   const tokens = usage.output_tokens
   if (tokens != null && Number.isFinite(tokens) && tokens <= 0) return 'usage.performanceNoOutput'
-  if (getRemainingGenerationMs(usage) == null) return 'usage.performanceNotRecorded'
+  if (getRemainingGenerationMs(usage) == null) {
+    const firstToken = usage.first_token_ms
+    const duration = usage.duration_ms
+    if (
+      firstToken != null && Number.isFinite(firstToken) &&
+      duration != null && Number.isFinite(duration) && duration > 0 &&
+      firstToken >= duration
+    ) {
+      return 'usage.performanceInsufficient'
+    }
+    return 'usage.performanceNotRecorded'
+  }
   if (getTokensAfterFirst(usage) == null) return 'usage.performanceInsufficient'
   return null
 }
