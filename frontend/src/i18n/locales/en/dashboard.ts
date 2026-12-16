@@ -484,7 +484,7 @@ export default {
     outputDeliverySpeedHint: 'Output tokens / recorded total duration (including first-token latency), in tokens per second',
     outputSpeedOverall: 'Overall',
     outputSpeedAfterFirst: 'After first',
-    outputSpeedAfterFirstHint: 'Tokens generated after the first token / time remaining once it arrived, in tokens per second',
+    outputSpeedAfterFirstHint: 'Estimated tokens/s: (recorded output tokens − 1) / (total seconds − seconds to first output at the gateway).',
     performanceNotRecorded: 'Not recorded',
     performanceNotApplicable: 'N/A',
     performanceNoOutput: 'No output',

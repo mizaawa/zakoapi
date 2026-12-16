@@ -245,15 +245,6 @@ func TestHelperFunctionsCoverage(t *testing.T) {
 	require.True(t, isDisconnectError(errors.New("broken pipe")))
 	require.False(t, isDisconnectError(errors.New("unrelated")))
 
-	require.True(t, isTokenEvent("response.output_text.delta"))
-	require.True(t, isTokenEvent("response.output_audio.delta"))
-	require.True(t, isTokenEvent("response.function_call_arguments.delta"))
-	require.False(t, isTokenEvent("response.completed"))
-	require.False(t, isTokenEvent("response.done"))
-	require.False(t, isTokenEvent("response.output_item.done"))
-	require.False(t, isTokenEvent(""))
-	require.False(t, isTokenEvent("response.created"))
-
 	require.Equal(t, 2*time.Second, minDuration(2*time.Second, 5*time.Second))
 	require.Equal(t, 2*time.Second, minDuration(5*time.Second, 2*time.Second))
 	require.Equal(t, 5*time.Second, minDuration(0, 5*time.Second))
@@ -608,14 +599,50 @@ func TestIsDisconnectErrorCoverage_CloseStatusesAndMessageBranches(t *testing.T)
 	require.False(t, isDisconnectError(errors.New("   ")))
 }
 
-func TestIsTokenEventCoverageBranches(t *testing.T) {
-	t.Parallel()
+func TestRelayFirstTokenPerClientTurn(t *testing.T) {
+	state := &relayState{}
+	start := time.Unix(100, 0)
+	now := start
+	frame := func(ms int, data string) observedUpstreamEvent {
+		now = start.Add(time.Duration(ms) * time.Millisecond)
+		return observeUpstreamMessage(state, []byte(data), start, func() time.Time { return now }, nil)
+	}
+	state.startClientTurn(start)
+	frame(80, `{"type":"response.created","response":{"id":"resp_1"}}`)
+	frame(90, `{"type":"response.output_text.delta","delta":""}`)
+	frame(100, `{"type":"response.output_text.annotation.added"}`)
+	frame(110, `{"type":"response.unknown.delta","delta":"status"}`)
+	frame(120, `{"type":"response.output_text.delta","delta":{}}`)
+	frame(130, `{"type":"response.output_text.done","text":"summary"}`)
+	frame(150, `{"type":"response.output_text.delta","delta":" "}`)
+	frame(180, `{"type":"response.output_text.delta","response_id":"resp_1","delta":"hi"}`)
+	one := frame(250, `{"type":"response.completed","response":{"id":"resp_1"}}`)
+	require.Equal(t, 250*time.Millisecond, one.duration)
+	require.NotNil(t, one.firstToken)
+	require.Equal(t, 150, *one.firstToken)
 
-	require.False(t, isTokenEvent("response.in_progress"))
-	require.False(t, isTokenEvent("response.output_item.added"))
-	require.True(t, isTokenEvent("response.output_audio.delta"))
-	require.False(t, isTokenEvent("response.output"))
-	require.False(t, isTokenEvent("response.done"))
+	// A second turn over the same socket can omit IDs on every delta.
+	state.startClientTurn(start.Add(time.Second))
+	frame(1010, `{"type":"response.created","response":{"id":"resp_2"}}`)
+	frame(1020, `{"type":"response.custom_tool_call_input.delta","delta":"a"}`)
+	two := frame(1120, `{"type":"response.completed","response":{"id":"resp_2"}}`)
+	require.Equal(t, 120*time.Millisecond, two.duration)
+	require.NotNil(t, two.firstToken)
+	require.Equal(t, 20, *two.firstToken)
+
+	state.startClientTurn(start.Add(2 * time.Second))
+	frame(2000, `{"type":"response.output_audio.delta","delta":"abc"}`)
+	three := frame(2080, `{"type":"response.completed","response":{"id":"resp_3"}}`)
+	require.Equal(t, 80*time.Millisecond, three.duration)
+	require.NotNil(t, three.firstToken)
+	require.Zero(t, *three.firstToken)
+
+	state.startClientTurn(start.Add(3 * time.Second))
+	four := frame(3050, `{"type":"response.completed","response":{"id":"resp_4"}}`)
+	require.Equal(t, 50*time.Millisecond, four.duration)
+	require.Nil(t, four.firstToken)
+	require.NotNil(t, state.firstTokenMs)
+	require.Equal(t, 150, *state.firstTokenMs)
 }
 
 func TestShouldParseUsageTerminalEvents(t *testing.T) {
@@ -700,7 +727,7 @@ func TestObserveUpstreamMessage_ResponseModelIsTurnLocalAndTerminalWins(t *testi
 	require.Equal(t, "gpt-5.4", firstTurn.ResponseModel)
 	require.True(t, firstTurn.ResponseModelConflict)
 
-	state.startClientTurn()
+	state.startClientTurn(time.Now())
 	observeUpstreamMessage(
 		state,
 		[]byte(`{"type":"response.created","response":{"id":"resp_2","model":"gpt-5.3"}}`),
@@ -847,7 +874,7 @@ func TestRelayState_StartClientTurnDropsPreviousTurnUsage(t *testing.T) {
 		},
 	}
 
-	state.startClientTurn()
+	state.startClientTurn(time.Now())
 
 	require.Equal(t, Usage{}, state.turnUsage)
 	require.Nil(t, state.pendingBareError)
@@ -912,7 +939,7 @@ func TestRelayState_ConcurrentTransitionsAreSerialized(t *testing.T) {
 	go func() {
 		defer wg.Done()
 		for i := 0; i < iterations; i++ {
-			state.startClientTurn()
+			state.startClientTurn(time.Now())
 		}
 	}()
 	go func() {

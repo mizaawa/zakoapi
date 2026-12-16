@@ -13,6 +13,8 @@ import (
 
 	coderws "github.com/coder/websocket"
 	"github.com/tidwall/gjson"
+
+	"github.com/Wei-Shaw/sub2api/internal/pkg/openai_compat"
 )
 
 const (
@@ -75,6 +77,7 @@ type RelayOptions struct {
 	UpstreamDrainTimeout            time.Duration
 	FirstMessageType                coderws.MessageType
 	FirstMessageSent                bool
+	FirstMessageStartedAt           time.Time // Start of the first upstream write when sent by the adapter.
 	StartClientAfterFirstDownstream bool
 	OnUsageParseFailure             func(eventType string, usageRaw string)
 	OnTurnComplete                  func(turn RelayTurnResult)
@@ -202,9 +205,12 @@ func Relay(
 		firstMessageType = coderws.MessageText
 	}
 	startAt := nowFn()
+	if options.FirstMessageSent && !options.FirstMessageStartedAt.IsZero() && options.FirstMessageStartedAt.Before(startAt) {
+		startAt = options.FirstMessageStartedAt
+	}
 	state := &relayState{requestModel: result.RequestModel}
 	if isResponseCreateMessage(firstMessageType, firstClientMessage) {
-		state.startClientTurn()
+		state.startClientTurn(startAt)
 	}
 	onTrace := options.OnTrace
 
@@ -228,7 +234,7 @@ func Relay(
 			// all per-turn terminal/lifecycle markers before forwarding it;
 			// otherwise a provider that omits response IDs on the next turn would
 			// have its first terminal event mistaken for a duplicate.
-			state.startClientTurn()
+			state.startClientTurn(nowFn())
 			state.setRequestModel(strings.TrimSpace(gjson.GetBytes(payload, "model").String()))
 		}
 		return writeUpstream(msgType, payload)
@@ -769,18 +775,6 @@ func observeUpstreamMessageLocked(
 		state.observeResponseLifecycle(responseID)
 	}
 
-	if state.firstTokenMs == nil && isTokenEvent(eventType) {
-		ms := int(now.Sub(startAt).Milliseconds())
-		if ms >= 0 {
-			state.firstTokenMs = &ms
-		}
-		if state.activeTurn != nil && state.activeTurn.firstTokenMs == nil {
-			tms := int(now.Sub(state.activeTurn.startAt).Milliseconds())
-			if tms >= 0 {
-				state.activeTurn.firstTokenMs = &tms
-			}
-		}
-	}
 	terminal := isTerminalEvent(eventType)
 	duplicateTerminal := false
 	if terminal && eventType != "error" {
@@ -860,17 +854,22 @@ func observeUpstreamMessageLocked(
 		observed.duplicateTerminal = true
 		return observed
 	}
-	var turnTiming *relayTurnTiming
+	turnTiming := state.activeTurn
 	if responseID != "" {
 		turnTiming = openAIWSRelayGetOrInitTurnTiming(state, responseID, now)
-		if turnTiming != nil && turnTiming.firstTokenMs == nil && isTokenEvent(eventType) {
-			ms := int(now.Sub(turnTiming.startAt).Milliseconds())
-			if ms >= 0 {
-				turnTiming.firstTokenMs = &ms
-			}
+	}
+	// ID-less deltas are common. Measure every turn independently of the
+	// connection's first token, including when the ID arrives only at the end.
+	needsTurnToken := turnTiming != nil && turnTiming.firstTokenMs == nil
+	if (state.firstTokenMs == nil || needsTurnToken) && openai_compat.ResponsesEventCarriesOutput(eventType, message) {
+		if state.firstTokenMs == nil && !now.Before(startAt) {
+			ms := int(now.Sub(startAt).Milliseconds())
+			state.firstTokenMs = &ms
 		}
-	} else {
-		turnTiming = state.activeTurn
+		if needsTurnToken && !now.Before(turnTiming.startAt) {
+			ms := int(now.Sub(turnTiming.startAt).Milliseconds())
+			turnTiming.firstTokenMs = &ms
+		}
 	}
 	observeRelayTurnResponseModel(turnTiming, firstRelayResponseModel(message), terminal)
 	if !terminal {
@@ -1115,7 +1114,12 @@ func openAIWSRelayGetOrInitTurnTiming(state *relayState, responseID string, now 
 	}
 	timing, ok := state.turnTimingByID[responseID]
 	if !ok || timing == nil || timing.startAt.IsZero() {
-		timing = &relayTurnTiming{startAt: now}
+		// Bind the client-side start (and any early delta) to the first ID.
+		if len(state.turnTimingByID) == 0 && state.activeTurn != nil {
+			timing = state.activeTurn
+		} else {
+			timing = &relayTurnTiming{startAt: now}
+		}
 		state.turnTimingByID[responseID] = timing
 		state.activeTurn = timing
 		return timing
@@ -1502,19 +1506,12 @@ func isResponseCreateMessage(msgType coderws.MessageType, payload []byte) bool {
 // startClientTurn clears markers that belong to the previous Responses WS
 // turn. Completed response IDs remain in their bounded replay cache so a late
 // frame from an older turn cannot be billed again.
-func (s *relayState) startClientTurn() {
+func (s *relayState) startClientTurn(startAt time.Time) {
 	if s == nil {
 		return
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.startClientTurnLocked()
-}
-
-func (s *relayState) startClientTurnLocked() {
-	if s == nil {
-		return
-	}
 	// A client response.create is the authoritative billing boundary. Any
 	// snapshot or deferred bare error from the previous turn must be discarded;
 	// otherwise the next terminal event could settle stale usage into the new
@@ -1525,7 +1522,7 @@ func (s *relayState) startClientTurnLocked() {
 	// an interrupted/late previous response so its terminal frame cannot be
 	// attached to the new turn after the boundary.
 	s.turnTimingByID = nil
-	s.activeTurn = nil
+	s.activeTurn = &relayTurnTiming{startAt: startAt}
 	s.lifecycleMu.Lock()
 	s.lifecycleStarted = false
 	s.lifecycleResponseID = ""
@@ -1612,10 +1609,6 @@ func shouldParseUsage(eventType string) bool {
 	// non-delta response event (for example response.in_progress). Those values
 	// are snapshots and are merged into turnUsage without being billed yet.
 	return strings.HasPrefix(eventType, "response.") && !strings.HasSuffix(eventType, ".delta")
-}
-
-func isTokenEvent(eventType string) bool {
-	return strings.HasSuffix(strings.TrimSpace(eventType), ".delta")
 }
 
 func minDuration(a, b time.Duration) time.Duration {

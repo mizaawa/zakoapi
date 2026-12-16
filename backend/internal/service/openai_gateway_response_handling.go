@@ -231,7 +231,7 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 	var streamEarlyErr error
 	eventInProgress := false
 	eventStartsClientOutput := false
-	eventHasModelOutput := false
+	var eventFirstTokenMs *int
 	eventShouldFlush := false
 	handlePendingWriteError := func(err error) {
 		if firstOutputStage != nil && firstTokenMs == nil && !firstOutputStage.closed {
@@ -271,12 +271,11 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 			firstOutputScanGuard.Store(false)
 			stopFirstOutputTimer()
 		}
-		if eventHasModelOutput && firstTokenMs == nil {
-			ms := int(time.Since(startTime).Milliseconds())
-			firstTokenMs = &ms
+		if eventFirstTokenMs != nil {
+			firstTokenMs = eventFirstTokenMs
 		}
 		eventStartsClientOutput = false
-		eventHasModelOutput = false
+		eventFirstTokenMs = nil
 		eventShouldFlush = false
 	}
 	sendErrorEvent := func(reason string) {
@@ -551,7 +550,12 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 			if guardFirstOutput {
 				eventStartsClientOutput = eventStartsClientOutput || startsClientOutput
 			}
-			eventHasModelOutput = eventHasModelOutput || streamPayloadCarriesModelOutput(dataBytes)
+			// Timestamp receipt, not the downstream flush. Guarded streams publish
+			// this sample only after the complete SSE event has been accepted.
+			if firstTokenMs == nil && eventFirstTokenMs == nil && streamPayloadCarriesModelOutput(dataBytes) {
+				ms := int(time.Since(startTime).Milliseconds())
+				eventFirstTokenMs = &ms
+			}
 
 			// 写入客户端（客户端断开后继续 drain 上游）
 			if !clientDisconnected {
@@ -571,9 +575,9 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 			}
 
 			// Record first token time
-			if !guardFirstOutput && firstTokenMs == nil && streamPayloadCarriesModelOutput(dataBytes) {
-				ms := int(time.Since(startTime).Milliseconds())
-				firstTokenMs = &ms
+			if !guardFirstOutput && eventFirstTokenMs != nil {
+				firstTokenMs = eventFirstTokenMs
+				eventFirstTokenMs = nil
 				stopFirstOutputTimer()
 			}
 			s.parseSSEUsageBytes(dataBytes, usage)

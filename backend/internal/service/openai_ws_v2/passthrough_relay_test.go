@@ -885,6 +885,34 @@ func (c *errorOnWriteFrameConn) Close() error {
 	return nil
 }
 
+func TestRunEntry_PreSentFirstFrameIncludesWriteTime(t *testing.T) {
+	start := time.Unix(100, 0)
+	upstream := newPassthroughTestFrameConn([]passthroughTestFrame{
+		{msgType: coderws.MessageText, payload: []byte(`{"type":"response.output_text.delta","delta":"hello"}`)},
+		{msgType: coderws.MessageText, payload: []byte(`{"type":"response.completed","response":{"id":"resp_pre"}}`)},
+	}, true)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	var turn RelayTurnResult
+	result, exit := RunEntry(EntryInput{
+		Ctx:                ctx,
+		ClientConn:         newPassthroughTestFrameConn(nil, false),
+		UpstreamConn:       upstream,
+		FirstClientMessage: []byte(`{"type":"response.create","model":"test"}`),
+		Options: RelayOptions{
+			FirstMessageSent:      true,
+			FirstMessageStartedAt: start,
+			Now:                   func() time.Time { return start.Add(80 * time.Millisecond) },
+			OnTurnComplete:        func(current RelayTurnResult) { turn = current },
+		},
+	})
+	require.Nil(t, exit)
+	require.Equal(t, 80*time.Millisecond, turn.Duration)
+	require.NotNil(t, turn.FirstTokenMs)
+	require.Equal(t, 80, *turn.FirstTokenMs)
+	require.Equal(t, turn.Duration, result.Duration)
+}
+
 func TestRelay_OnTurnComplete_RealOpenAIStream_FirstTokenMs(t *testing.T) {
 	t.Parallel()
 

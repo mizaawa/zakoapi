@@ -7,6 +7,7 @@ import (
 	"github.com/tidwall/gjson"
 
 	"github.com/Wei-Shaw/sub2api/internal/pkg/apicompat"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/openai_compat"
 )
 
 // The usage log stores first_token_ms as the moment the first *output token*
@@ -23,14 +24,20 @@ import (
 // every upstream protocol the gateway forwards.
 func streamPayloadCarriesModelOutput(data []byte) bool {
 	trimmed := bytes.TrimSpace(data)
-	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("[DONE]")) || !gjson.ValidBytes(trimmed) {
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("[DONE]")) {
+		return false
+	}
+	kind := strings.TrimSpace(gjson.GetBytes(trimmed, "type").String())
+	if strings.HasPrefix(kind, "response.") {
+		return openai_compat.ResponsesEventCarriesOutput(kind, trimmed)
+	}
+	if !gjson.ValidBytes(trimmed) {
 		return false
 	}
 	root := gjson.ParseBytes(trimmed)
 
-	kind := root.Get("type").String()
-	switch {
-	case kind == "content_block_start":
+	switch kind {
+	case "content_block_start":
 		block := root.Get("content_block")
 		return block.Get("type").String() == "tool_use" ||
 			block.Get("type").String() == "server_tool_use" ||
@@ -38,47 +45,57 @@ func streamPayloadCarriesModelOutput(data []byte) bool {
 			nonEmptyJSONString(block.Get("text")) ||
 			nonEmptyJSONString(block.Get("thinking")) ||
 			nonEmptyJSONString(block.Get("source.data"))
-	case kind == "content_block_delta":
+	case "content_block_delta":
 		return nonEmptyJSONString(root.Get("delta.text")) ||
 			nonEmptyJSONString(root.Get("delta.thinking")) ||
 			nonEmptyJSONString(root.Get("delta.partial_json"))
-	case strings.HasPrefix(kind, "response."):
-		switch kind {
-		case "response.output_text.delta", "response.output_audio.delta",
-			"response.reasoning_text.delta", "response.reasoning_summary_text.delta",
-			"response.function_call_arguments.delta", "response.refusal.delta":
-			return nonEmptyJSONString(root.Get("delta"))
-		}
-		return false
-	case kind == "message_start", kind == "message_delta", kind == "message_stop",
-		kind == "ping", kind == "error":
+	case "message_start", "message_delta", "message_stop", "ping", "error":
 		return false
 	}
 
-	// Gemini generateContent chunk.
-	if parts := root.Get("candidates.0.content.parts"); parts.Exists() {
-		for _, part := range parts.Array() {
+	// Usage is per request, not just the first candidate, choice or tool.
+	for _, candidate := range streamArrayItems(root.Get("candidates")) {
+		for _, part := range streamArrayItems(candidate.Get("content.parts")) {
 			if nonEmptyJSONString(part.Get("text")) ||
 				nonEmptyJSONString(part.Get("functionCall.name")) ||
 				nonEmptyJSONString(part.Get("inlineData.data")) ||
 				nonEmptyJSONString(part.Get("executableCode.code")) ||
-				nonEmptyJSONString(part.Get("codeExecutionResult.outcome")) {
+				nonEmptyJSONString(part.Get("codeExecutionResult.outcome")) ||
+				nonEmptyJSONString(part.Get("codeExecutionResult.output")) {
 				return true
 			}
 		}
-		return false
 	}
 
-	// OpenAI chat-completions chunk, including OpenAI-compatible resellers.
-	delta := root.Get("choices.0.delta")
-	if delta.Exists() {
-		return nonEmptyJSONString(delta.Get("content")) ||
+	for _, choice := range streamArrayItems(root.Get("choices")) {
+		delta := choice.Get("delta")
+		if nonEmptyJSONString(delta.Get("content")) ||
 			nonEmptyJSONString(delta.Get("reasoning_content")) ||
 			nonEmptyJSONString(delta.Get("reasoning")) ||
-			nonEmptyJSONString(delta.Get("tool_calls.0.function.arguments")) ||
-			nonEmptyJSONString(delta.Get("tool_calls.0.function.name"))
+			nonEmptyJSONString(delta.Get("refusal")) ||
+			nonEmptyJSONString(delta.Get("audio.transcript")) ||
+			nonEmptyJSONString(delta.Get("audio.data")) ||
+			nonEmptyJSONString(delta.Get("function_call.name")) ||
+			nonEmptyJSONString(delta.Get("function_call.arguments")) {
+			return true
+		}
+		for _, call := range streamArrayItems(delta.Get("tool_calls")) {
+			if nonEmptyJSONString(call.Get("function.name")) || nonEmptyJSONString(call.Get("function.arguments")) ||
+				nonEmptyJSONString(call.Get("custom.name")) || nonEmptyJSONString(call.Get("custom.input")) {
+				return true
+			}
+		}
 	}
 	return false
+}
+
+// gjson.Array also wraps a single object as an array. Only walk actual
+// protocol lists; malformed placeholders must not start the clock.
+func streamArrayItems(value gjson.Result) []gjson.Result {
+	if !value.IsArray() {
+		return nil
+	}
+	return value.Array()
 }
 
 // nonEmptyJSONString reports whether a field is a non-empty JSON string. gjson's

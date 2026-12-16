@@ -29,6 +29,7 @@ describe('end-to-end output delivery speed', () => {
     { image_output_tokens: 200 },
     { billing_mode: 'image' },
     { billing_mode: 'video' },
+    { billing_mode: 'video_per_request' },
     { request_type: 'live' },
     { request_type: 'cyber' },
   ])('marks non-text usage as inapplicable: %j', (fields) => {
@@ -44,6 +45,13 @@ describe('end-to-end output delivery speed', () => {
 })
 
 describe('output speed after the first token', () => {
+  it.each(['stream', 'ws_v2', 'sync', undefined])('uses recorded timing, not the transport (%s)', (request_type) => {
+    const usage = { request_type, output_tokens: 21, duration_ms: 1250, first_token_ms: 250 }
+    expect(getEndToEndOutputSpeed(usage)).toBeCloseTo(16.8)
+    expect(getSteadyOutputSpeed(usage)).toBe(20)
+    expect(getSteadyOutputSpeed({ ...usage, first_token_ms: null })).toBeNull()
+  })
+
   it('excludes the first token and the first-token wait from the rate', () => {
     const usage = { output_tokens: 1218, duration_ms: 25690, first_token_ms: 10620 }
     expect(getSteadyOutputSpeed(usage)).toBeCloseTo(80.7565, 3)
@@ -82,6 +90,7 @@ describe('output speed after the first token', () => {
     { image_output_tokens: 200 },
     { billing_mode: 'image' },
     { billing_mode: 'video' },
+    { billing_mode: 'video_per_request' },
     { request_type: 'live' },
     { request_type: 'cyber' },
   ])('marks non-text usage as inapplicable: %j', (fields) => {

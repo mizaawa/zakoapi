@@ -489,7 +489,7 @@ export default {
     outputDeliverySpeedHint: '输出 Token / 已记录的总耗时（包含首字等待），单位：Token/秒',
     outputSpeedOverall: '全程',
     outputSpeedAfterFirst: '首字后',
-    outputSpeedAfterFirstHint: '首字到达后生成的输出 Token / 首字到达后的剩余耗时，单位：Token/秒',
+    outputSpeedAfterFirstHint: '估算值：（记录的输出 Token 数 − 1）÷（总耗时 − 首字等待时间），单位：Token/秒。首字按网关收到首个有效输出事件计。',
     performanceNotRecorded: '未记录',
     performanceNotApplicable: '不适用',
     performanceNoOutput: '无输出',

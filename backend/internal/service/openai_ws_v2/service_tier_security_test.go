@@ -15,7 +15,7 @@ func TestRelayServiceTierComesFromTerminalAndResetsPerTurn(t *testing.T) {
 	var turn RelayTurnResult
 	emitTurnComplete(func(result RelayTurnResult) { turn = result }, state, first)
 	require.Equal(t, "default", turn.ServiceTier)
-	state.startClientTurn()
+	state.startClientTurn(time.Now())
 	second := observeUpstreamMessage(state, []byte(`{"type":"response.completed","response":{"id":"resp_2","usage":{"input_tokens":1}}}`), start, time.Now, nil)
 	emitTurnComplete(func(result RelayTurnResult) { turn = result }, state, second)
 	require.Empty(t, turn.ServiceTier)
