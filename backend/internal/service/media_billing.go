@@ -426,22 +426,31 @@ func (s *OpenAIGatewayService) SetMediaBillingAPIKeyService(keys *APIKeyService)
 }
 
 func (s *OpenAIGatewayService) ReconcileMediaTask(ctx context.Context, taskID string, userID, keyID int64, body []byte) (bool, error) {
+	handled, _, err := s.ReconcileMediaTaskWithModel(ctx, taskID, userID, keyID, body)
+	return handled, err
+}
+
+// ReconcileMediaTaskWithModel also returns the original public name for status
+// requests, which have no model in their URL. Reuse the owner-scoped receipt;
+// validation and settlement must always see the unmodified provider response.
+func (s *OpenAIGatewayService) ReconcileMediaTaskWithModel(ctx context.Context, taskID string, userID, keyID int64, body []byte) (bool, string, error) {
 	repo, ok := s.usageBillingRepo.(MediaBillingRepository)
 	if !ok {
-		return false, nil
+		return false, "", nil
 	}
 	r, err := repo.FindMediaTask(ctx, taskID, userID, keyID)
 	if err != nil || r == nil {
-		return false, err
+		return false, "", err
 	}
 	expected := taskID
 	if r.Endpoint.IsSeedance() {
 		expected = strings.TrimPrefix(expected, "seedance:")
 	}
 	if err := validateVideoTaskResponse(body, expected, r.MediaProtocol); err != nil {
-		return true, err
+		return true, "", err
 	}
-	return true, s.settleMediaStatus(ctx, r, body)
+	requestedModel := firstNonEmpty(r.Quote.Usage.RequestedModel, r.Quote.Usage.Model)
+	return true, requestedModel, s.settleMediaStatus(ctx, r, body)
 }
 
 func (s *OpenAIGatewayService) settleMediaStatus(ctx context.Context, r *MediaBillingReservation, body []byte) error {

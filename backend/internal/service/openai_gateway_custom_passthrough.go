@@ -2,7 +2,7 @@ package service
 
 // Custom API-key accounts are deliberately boring: the gateway authenticates
 // and schedules the request, then forwards the payload to the configured
-// OpenAI-compatible endpoint without changing its protocol or model fields.
+// OpenAI-compatible endpoint without converting protocols.
 
 import (
 	"bufio"
@@ -31,8 +31,8 @@ const (
 // forwardCustomTransparent dispatches OpenAI-compatible requests without
 // protocol conversion. Account-level model mapping and, for streaming Chat
 // Completions, stream_options.include_usage (needed to bill the request) are
-// the only body rewrites; all other request fields and the upstream response
-// remain transparent.
+// request-side adjustments. Only client-facing model fields are eligible for
+// response rewriting, after provider usage and identity have been observed.
 func (s *OpenAIGatewayService) forwardCustomTransparent(
 	ctx context.Context,
 	c *gin.Context,
@@ -182,14 +182,25 @@ func (s *OpenAIGatewayService) forwardCustomTransparent(
 		return nil, s.handleCustomRawErrorResponse(ctx, resp, c, account, body, responseBody)
 	}
 
+	responseModel := downstreamResponseModelSeed(ginRequestContext(c), s.settingService, model)
+	rewrite := func(payload []byte) []byte {
+		switch endpoint {
+		case customMessagesEndpoint:
+			return rewriteResponseModelFields(payload, responseModel, "model", "message.model")
+		case customResponsesEndpoint:
+			return rewriteResponseModelFields(payload, responseModel, "model", "response.model")
+		default:
+			return rewriteResponseModelFields(payload, responseModel, "model")
+		}
+	}
 	var usage OpenAIUsage
 	responseID := ""
 	clientDisconnected := false
 	firstTokenMs := (*int)(nil)
 	if stream {
-		usage, responseID, firstTokenMs, clientDisconnected, err = s.forwardCustomStreamResponse(ctx, c, resp, startTime, account)
+		usage, responseID, firstTokenMs, clientDisconnected, err = s.forwardCustomStreamResponse(c, resp, startTime, account, rewrite)
 	} else {
-		usage, responseID, err = s.forwardCustomBufferedResponse(ctx, c, resp, account)
+		usage, responseID, err = s.forwardCustomBufferedResponse(c, resp, account, rewrite)
 	}
 	// Preserve the partial usage receipt when a streamed response is interrupted.
 	// Only Responses IDs are valid HTTP continuation ownership keys. Anthropic
@@ -447,7 +458,7 @@ func observeCustomPayload(c *gin.Context, payload []byte, usage *OpenAIUsage, re
 }
 
 func (s *OpenAIGatewayService) forwardCustomBufferedResponse(
-	ctx context.Context, c *gin.Context, resp *http.Response, account *Account,
+	c *gin.Context, resp *http.Response, account *Account, rewrite func([]byte) []byte,
 ) (OpenAIUsage, string, error) {
 	body, err := ReadUpstreamResponseBody(resp.Body, s.cfg, c, openAITooLargeError)
 	if err != nil {
@@ -458,12 +469,14 @@ func (s *OpenAIGatewayService) forwardCustomBufferedResponse(
 	observe := func(payload []byte) { observeCustomPayload(c, payload, &usage, &responseID) }
 	if bodyHasSSEFraming(body) {
 		var output bytes.Buffer
-		err = relayCustomSSE(bytes.NewReader(body), s.cfg, account, observe, func(frame []byte) { _, _ = output.Write(frame) })
+		err = relayCustomSSE(bytes.NewReader(body), s.cfg, account, rewrite, observe, func(frame []byte) { _, _ = output.Write(frame) })
 		body = output.Bytes()
 	} else {
 		observe(body)
 		if upstreamErrorPayload(body, "") {
 			body = sanitizeUpstreamClientErrorBody(body, account)
+		} else {
+			body = rewrite(body)
 		}
 	}
 	if c != nil {
@@ -475,10 +488,10 @@ func (s *OpenAIGatewayService) forwardCustomBufferedResponse(
 	return usage, responseID, err
 }
 
-// Observe complete SSE events before emitting; preserve successful frames and
+// Observe complete SSE events before rewriting them for the client and
 // return a metering receipt even when the upstream stream is interrupted.
 func (s *OpenAIGatewayService) forwardCustomStreamResponse(
-	ctx context.Context, c *gin.Context, resp *http.Response, startTime time.Time, account *Account,
+	c *gin.Context, resp *http.Response, startTime time.Time, account *Account, rewrite func([]byte) []byte,
 ) (OpenAIUsage, string, *int, bool, error) {
 	reader := bufio.NewReader(resp.Body)
 	first, peekErr := reader.Peek(1)
@@ -488,7 +501,7 @@ func (s *OpenAIGatewayService) forwardCustomStreamResponse(
 	if !strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "text/event-stream") && len(first) > 0 && (first[0] == '{' || first[0] == '[') {
 		copyResp := *resp
 		copyResp.Body = io.NopCloser(reader)
-		usage, id, err := s.forwardCustomBufferedResponse(ctx, c, &copyResp, account)
+		usage, id, err := s.forwardCustomBufferedResponse(c, &copyResp, account, rewrite)
 		return usage, id, nil, false, err
 	}
 	var usage OpenAIUsage
@@ -503,7 +516,7 @@ func (s *OpenAIGatewayService) forwardCustomStreamResponse(
 		c.Writer.WriteHeader(resp.StatusCode)
 	}
 	flusher, _ := writerFlusher(c)
-	err := relayCustomSSE(reader, s.cfg, account, func(payload []byte) {
+	err := relayCustomSSE(reader, s.cfg, account, rewrite, func(payload []byte) {
 		observeCustomPayload(c, payload, &usage, &responseID)
 		if firstTokenMs == nil && streamPayloadCarriesModelOutput(payload) {
 			ms := int(time.Since(startTime).Milliseconds())

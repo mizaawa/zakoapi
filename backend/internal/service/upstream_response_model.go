@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"encoding/json"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -32,9 +31,9 @@ func downstreamResponseModel(ctx context.Context, settingService *SettingService
 	return strings.TrimSpace(upstreamModel)
 }
 
-// downstreamResponseModelSeed is used by streaming protocol converters. An
-// empty seed lets the converter adopt the model declared by the first upstream
-// event; a requested-model seed intentionally masks that declaration.
+// downstreamResponseModelSeed returns an optional client-only override. An empty
+// seed preserves upstream declarations, including runtime versions that differ
+// from the routed model. Resolve it once, before processing a stream.
 func downstreamResponseModelSeed(ctx context.Context, settingService *SettingService, requestedModel string) string {
 	if responseModelAuditBypassOn(ctx, settingService) {
 		return downstreamRequestedModel(ctx, requestedModel)
@@ -93,36 +92,30 @@ func rewriteAnthropicResponseModel(body []byte, model string) []byte {
 	return updated
 }
 
-// rewriteGeminiResponseModel changes only client-visible Gemini modelVersion
-// fields. Callers observe the original payload before invoking this helper so
-// internal routing and audit data continue to reflect the upstream model.
-func rewriteGeminiResponseModel(body []byte, model string) []byte {
-	if len(body) == 0 || strings.TrimSpace(model) == "" {
+// rewriteResponseModelFields changes only existing protocol fields, never model
+// names inside generated content or tool arguments. Keep the original bytes for
+// observers and billing, and preserve unrelated fields (including large IDs).
+func rewriteResponseModelFields(body []byte, model string, paths ...string) []byte {
+	if strings.TrimSpace(model) == "" || !gjson.ValidBytes(body) {
 		return body
 	}
-	var payload map[string]any
-	if err := json.Unmarshal(body, &payload); err != nil {
-		return body
-	}
-	changed := false
-	if _, ok := payload["modelVersion"]; ok {
-		payload["modelVersion"] = model
-		changed = true
-	}
-	if response, ok := payload["response"].(map[string]any); ok {
-		if _, exists := response["modelVersion"]; exists {
-			response["modelVersion"] = model
-			changed = true
+	updated := body
+	for _, path := range paths {
+		current := gjson.GetBytes(updated, path)
+		if current.Type != gjson.String || current.String() == model {
+			continue
 		}
+		next, err := sjson.SetBytes(updated, path, model)
+		if err != nil {
+			return body
+		}
+		updated = next
 	}
-	if !changed {
-		return body
-	}
-	rewritten, err := json.Marshal(payload)
-	if err != nil {
-		return body
-	}
-	return rewritten
+	return updated
+}
+
+func rewriteGeminiResponseModel(body []byte, model string) []byte {
+	return rewriteResponseModelFields(body, model, "modelVersion", "response.modelVersion")
 }
 
 const (

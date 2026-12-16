@@ -1094,9 +1094,9 @@ func (s *OpenAIGatewayService) ForwardGrokMedia(
 	}
 	if account.Platform == PlatformCustom && IsSoraVideoBridge(ctx) &&
 		(endpoint == GrokMediaEndpointVideoStatus || endpoint == GrokMediaEndpointVideosGenerations && usage.ResponseID != "") {
-		if model, ok := RequestedPublicModelFromContext(ctx); ok {
-			soraBridgeRequest.Model = model
-		}
+		// Build the bridge from the provider declaration. Apply any public name
+		// only when publishing the buffered response after settlement.
+		soraBridgeRequest.Model = firstNonEmpty(gjson.GetBytes(respBody, "model").String(), upstreamModel, soraBridgeRequest.Model)
 		respBody, err = normalizeSoraBridgeVideoResponse(account, endpoint, firstNonEmpty(usage.ResponseID, requestID), soraBridgeRequest, respBody)
 		if err != nil {
 			return nil, err
@@ -1126,8 +1126,14 @@ func (s *OpenAIGatewayService) ForwardGrokMedia(
 		result.BufferedResponseBody = append([]byte(nil), respBody...)
 		return result, nil
 	}
-	writeGrokMediaResponse(c, resp, respBody, s.responseHeaderFilter)
+	writeGrokMediaResponse(c, resp, s.clientMediaResponse(c, respBody, requestModel), s.responseHeaderFilter)
 	return result, nil
+}
+
+// clientMediaResponse never changes the settlement receipt or generated content.
+func (s *OpenAIGatewayService) clientMediaResponse(c *gin.Context, body []byte, requestModel string) []byte {
+	model := downstreamResponseModelSeed(ginRequestContext(c), s.settingService, requestModel)
+	return rewriteResponseModelFields(body, model, "model", "data.model", "response.model")
 }
 
 // WriteBufferedGrokMediaResponse publishes a video creation success only after
@@ -1140,7 +1146,7 @@ func (s *OpenAIGatewayService) WriteBufferedGrokMediaResponse(c *gin.Context, re
 		c,
 		result.BufferedResponseStatus,
 		result.BufferedResponseHeaders,
-		result.BufferedResponseBody,
+		s.clientMediaResponse(c, result.BufferedResponseBody, result.Model),
 	)
 }
 

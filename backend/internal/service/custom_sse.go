@@ -23,9 +23,9 @@ func upstreamErrorPayload(payload []byte, event string) bool {
 	return gjson.GetBytes(payload, "error").Type != gjson.Null || gjson.GetBytes(payload, "response.error").Type != gjson.Null
 }
 
-// Keep successful SSE frames byte-for-byte. Classify complete events before
+// Preserve SSE framing and classify complete events before
 // writing any part: an error (or its usage) can span several physical lines.
-func relayCustomSSE(src io.Reader, cfg *config.Config, account *Account, observe, emit func([]byte)) error {
+func relayCustomSSE(src io.Reader, cfg *config.Config, account *Account, rewrite func([]byte) []byte, observe, emit func([]byte)) error {
 	limit := defaultMaxLineSize
 	if cfg != nil && cfg.Gateway.MaxLineSize > 0 {
 		limit = cfg.Gateway.MaxLineSize
@@ -53,8 +53,10 @@ func relayCustomSSE(src io.Reader, cfg *config.Config, account *Account, observe
 			_, _ = raw.WriteString("data: ")
 			_ = json.Compact(&raw, sanitizeUpstreamClientErrorBody(payload, account))
 			_, _ = raw.WriteString("\n\n")
+			emit(raw.Bytes())
+		} else {
+			emit(replaceSSEFrameData(raw.Bytes(), payload, rewrite(payload)))
 		}
-		emit(raw.Bytes())
 		raw.Reset()
 	}
 	for scanner.Scan() {
@@ -76,4 +78,30 @@ func relayCustomSSE(src io.Reader, cfg *config.Config, account *Account, observe
 		flush()
 	}
 	return nil
+}
+
+// Replacing a JSON string cannot add physical line breaks. Redistribute the
+// updated data across the original fields, preserving comments, IDs and CRLF.
+func replaceSSEFrameData(raw, original, updated []byte) []byte {
+	if bytes.Equal(original, updated) {
+		return raw
+	}
+	var out bytes.Buffer
+	out.Grow(len(raw) - len(original) + len(updated))
+	for len(raw) > 0 {
+		n, line, _ := scanSSELinesPreservingEndings(raw, true)
+		raw = raw[n:]
+		content := trimSSELineEnding(line)
+		if !bytes.HasPrefix(content, []byte("data:")) {
+			out.Write(line)
+			continue
+		}
+		data := bytes.TrimLeft(content[len("data:"):], " \t")
+		part, rest, _ := bytes.Cut(updated, []byte("\n"))
+		out.Write(content[:len(content)-len(data)])
+		out.Write(part)
+		out.Write(line[len(content):])
+		updated = rest
+	}
+	return out.Bytes()
 }

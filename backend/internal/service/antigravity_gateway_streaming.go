@@ -119,9 +119,9 @@ func handleStreamReadError(err error, clientDisconnected bool, prefix string) (d
 }
 
 func (s *AntigravityGatewayService) handleGeminiStreamingResponse(c *gin.Context, resp *http.Response, startTime time.Time, modelOverride ...string) (*antigravityStreamResult, error) {
-	responseModel, mappedModel := "", ""
-	if len(modelOverride) >= 2 {
-		responseModel, mappedModel = modelOverride[0], modelOverride[1]
+	responseModel := ""
+	if len(modelOverride) > 0 {
+		responseModel = modelOverride[0]
 	}
 	if upstreamResponseModelObserverFromContext(c) == nil {
 		beginUpstreamResponseModelObservation(c)
@@ -286,7 +286,7 @@ func (s *AntigravityGatewayService) handleGeminiStreamingResponse(c *gin.Context
 						}
 					}
 				}
-				if responseModel != mappedModel {
+				if responseModel != "" {
 					payload = string(rewriteGeminiResponseModel([]byte(payload), responseModel))
 				}
 
@@ -333,9 +333,9 @@ func (s *AntigravityGatewayService) handleGeminiStreamingResponse(c *gin.Context
 // handleGeminiStreamToNonStreaming 读取上游流式响应，合并为非流式响应返回给客户端
 // Gemini 流式响应是增量的，需要累积所有 chunk 的内容
 func (s *AntigravityGatewayService) handleGeminiStreamToNonStreaming(c *gin.Context, resp *http.Response, startTime time.Time, modelOverride ...string) (*antigravityStreamResult, error) {
-	responseModel, mappedModel := "", ""
-	if len(modelOverride) >= 2 {
-		responseModel, mappedModel = modelOverride[0], modelOverride[1]
+	responseModel := ""
+	if len(modelOverride) > 0 {
+		responseModel = modelOverride[0]
 	}
 	if upstreamResponseModelObserverFromContext(c) == nil {
 		beginUpstreamResponseModelObservation(c)
@@ -522,7 +522,7 @@ returnResponse:
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal response: %w", err)
 	}
-	if responseModel != mappedModel {
+	if responseModel != "" {
 		respBody = rewriteGeminiResponseModel(respBody, responseModel)
 	}
 	c.Data(http.StatusOK, "application/json", respBody)

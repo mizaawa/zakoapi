@@ -110,9 +110,8 @@ func prepareSeedanceCreate(account *Account, body []byte) (*preparedMediaRequest
 	return &preparedMediaRequest{body: body, contentType: "application/json", requestModel: model, upstreamModel: info.Model, info: info}, nil
 }
 
-// ForwardSeedance preserves the native Ark response and only rewrites model
-// for an account-level model mapping. Async creation is buffered so the handler
-// can bind the task before exposing success.
+// ForwardSeedance buffers native Ark receipts for binding and settlement. Only
+// the published client response is eligible for a public model override.
 func (s *OpenAIGatewayService) ForwardSeedance(
 	ctx context.Context,
 	c *gin.Context,
@@ -239,6 +238,6 @@ func (s *OpenAIGatewayService) ForwardSeedance(
 		result.BufferedResponseBody = append([]byte(nil), responseBody...)
 		return result, nil
 	}
-	writeGrokMediaResponse(c, resp, responseBody, s.responseHeaderFilter)
+	writeGrokMediaResponse(c, resp, s.clientMediaResponse(c, responseBody, requestModel), s.responseHeaderFilter)
 	return result, nil
 }

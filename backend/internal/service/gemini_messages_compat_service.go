@@ -1207,7 +1207,7 @@ func (s *GeminiMessagesCompatService) ForwardNative(ctx context.Context, c *gin.
 	if account.Type == AccountTypeAPIKey || account.Type == AccountTypeServiceAccount {
 		mappedModel = account.GetMappedModel(originalModel)
 	}
-	responseModel := s.clientResponseModel(ctx, originalModel, mappedModel)
+	responseModel := downstreamResponseModelSeed(ctx, s.settingService, originalModel)
 
 	proxyURL := ""
 	if account.ProxyID != nil && account.Proxy != nil {
@@ -1680,7 +1680,7 @@ func (s *GeminiMessagesCompatService) ForwardNative(ctx context.Context, c *gin.
 	var responseErr error
 	if stream {
 		// Preserve metered usage when the upstream stream ends with a read error.
-		streamRes, err := s.handleNativeStreamingResponse(c, resp, startTime, isOAuth, responseModel, mappedModel)
+		streamRes, err := s.handleNativeStreamingResponse(c, resp, startTime, isOAuth, responseModel)
 		if err != nil && (streamRes == nil || !streamRes.usage.hasObservedTokens()) {
 			return nil, err
 		}
@@ -1695,13 +1695,13 @@ func (s *GeminiMessagesCompatService) ForwardNative(ctx context.Context, c *gin.
 			}
 			b, _ := json.Marshal(collected)
 			upstreamResponseModelObserverFromContext(c).ObserveGemini(b)
-			if responseModel != mappedModel {
+			if responseModel != "" {
 				b = rewriteGeminiResponseModel(b, responseModel)
 			}
 			c.Data(http.StatusOK, "application/json", b)
 			usage = usageObj
 		} else {
-			usageResp, err := s.handleNativeNonStreamingResponse(c, resp, isOAuth, responseModel, mappedModel)
+			usageResp, err := s.handleNativeNonStreamingResponse(c, resp, isOAuth, responseModel)
 			if err != nil {
 				return nil, err
 			}
@@ -2207,6 +2207,10 @@ func (s *GeminiMessagesCompatService) handleStreamingResponse(c *gin.Context, re
 			continue
 		}
 
+		if firstTokenMs == nil && streamPayloadCarriesModelOutput(unwrappedBytes) {
+			ms := int(time.Since(startTime).Milliseconds())
+			firstTokenMs = &ms
+		}
 		if fr := extractGeminiFinishReason(geminiResp); fr != "" {
 			finishReason = fr
 		}
@@ -2256,10 +2260,6 @@ func (s *GeminiMessagesCompatService) handleStreamingResponse(c *gin.Context, re
 					})
 				}
 
-				if firstTokenMs == nil {
-					ms := int(time.Since(startTime).Milliseconds())
-					firstTokenMs = &ms
-				}
 				writeSSE(c.Writer, "content_block_delta", map[string]any{
 					"type":  "content_block_delta",
 					"index": openBlockIndex,
@@ -2306,11 +2306,6 @@ func (s *GeminiMessagesCompatService) handleStreamingResponse(c *gin.Context, re
 					openToolName = name
 					nextBlockIndex++
 					sawToolUse = true
-
-					if firstTokenMs == nil {
-						ms := int(time.Since(startTime).Milliseconds())
-						firstTokenMs = &ms
-					}
 
 					writeSSE(c.Writer, "content_block_start", map[string]any{
 						"type":  "content_block_start",
@@ -2688,9 +2683,9 @@ type UpstreamHTTPResult struct {
 }
 
 func (s *GeminiMessagesCompatService) handleNativeNonStreamingResponse(c *gin.Context, resp *http.Response, isOAuth bool, modelOverride ...string) (*ClaudeUsage, error) {
-	responseModel, mappedModel := "", ""
-	if len(modelOverride) >= 2 {
-		responseModel, mappedModel = modelOverride[0], modelOverride[1]
+	responseModel := ""
+	if len(modelOverride) > 0 {
+		responseModel = modelOverride[0]
 	}
 	if s.cfg != nil && s.cfg.Gateway.GeminiDebugResponseHeaders {
 		logger.LegacyPrintf("service.gemini_messages_compat", "[GeminiAPI] ========== Response Headers ==========")
@@ -2725,7 +2720,7 @@ func (s *GeminiMessagesCompatService) handleNativeNonStreamingResponse(c *gin.Co
 	if contentType == "" {
 		contentType = "application/json"
 	}
-	if responseModel != mappedModel {
+	if responseModel != "" {
 		respBody = rewriteGeminiResponseModel(respBody, responseModel)
 	}
 	c.Data(resp.StatusCode, contentType, respBody)
@@ -2737,9 +2732,9 @@ func (s *GeminiMessagesCompatService) handleNativeNonStreamingResponse(c *gin.Co
 }
 
 func (s *GeminiMessagesCompatService) handleNativeStreamingResponse(c *gin.Context, resp *http.Response, startTime time.Time, isOAuth bool, modelOverride ...string) (*geminiNativeStreamResult, error) {
-	responseModel, mappedModel := "", ""
-	if len(modelOverride) >= 2 {
-		responseModel, mappedModel = modelOverride[0], modelOverride[1]
+	responseModel := ""
+	if len(modelOverride) > 0 {
+		responseModel = modelOverride[0]
 	}
 	if s.cfg != nil && s.cfg.Gateway.GeminiDebugResponseHeaders {
 		logger.LegacyPrintf("service.gemini_messages_compat", "[GeminiAPI] ========== Streaming Response Headers ==========")
@@ -2830,7 +2825,7 @@ func (s *GeminiMessagesCompatService) handleNativeStreamingResponse(c *gin.Conte
 						usage = u
 					}
 					observer.ObserveGemini(rawBytes)
-					if responseModel != mappedModel {
+					if responseModel != "" {
 						rewritten := rewriteGeminiResponseModel(rawBytes, responseModel)
 						rawToWrite = string(rewritten)
 						if !isOAuth {

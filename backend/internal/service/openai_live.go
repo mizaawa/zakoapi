@@ -520,6 +520,7 @@ func (s *OpenAIGatewayService) ProxyLiveSideband(
 	}
 	defer func() { _ = upstream.Close() }()
 	downstream.SetReadLimit(openAIWSMessageReadLimitBytes)
+	responseModel := downstreamResponseModelSeed(ctx, s.settingService, record.Model)
 
 	proxyCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -544,7 +545,8 @@ func (s *OpenAIGatewayService) ProxyLiveSideband(
 				errCh <- liveSidebandReadError(readErr)
 				return
 			}
-			if writeErr := downstream.Write(proxyCtx, messageType, payload); writeErr != nil {
+			clientPayload := liveClientPayload(messageType, payload, responseModel)
+			if writeErr := downstream.Write(proxyCtx, messageType, clientPayload); writeErr != nil {
 				errCh <- writeErr
 				return
 			}
@@ -567,6 +569,13 @@ func (s *OpenAIGatewayService) ProxyLiveSideband(
 	}
 	go s.observeLiveCall(record)
 	return runErr
+}
+
+func liveClientPayload(messageType coderws.MessageType, payload []byte, responseModel string) []byte {
+	if messageType != coderws.MessageText {
+		return payload
+	}
+	return rewriteResponseModelFields(payload, responseModel, "model", "session.model", "response.model")
 }
 
 // liveSessionEnded 判断控制连接的退出原因是否意味着会话已终结（应 finalize：写

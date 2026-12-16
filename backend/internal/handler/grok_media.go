@@ -567,7 +567,7 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 
 		h.gatewayService.ReportOpenAIAccountScheduleResult(account.ID, grokMediaScheduleModel(account, routingModel, result), true, nil)
 		if endpoint == service.GrokMediaEndpointVideoStatus || endpoint == service.SeedanceEndpointStatus {
-			handled, settleErr := h.gatewayService.ReconcileMediaTask(requestCtx, requestID, subject.UserID, apiKey.ID, result.BufferedResponseBody)
+			handled, requestedModel, settleErr := h.gatewayService.ReconcileMediaTaskWithModel(requestCtx, requestID, subject.UserID, apiKey.ID, result.BufferedResponseBody)
 			if settleErr != nil {
 				h.errorResponse(c, http.StatusBadGateway, "billing_error", "Video settlement is pending; retry the status request")
 				return
@@ -590,6 +590,9 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 					h.apiKeyService.InvalidateAuthCacheByKey(refundCtx, apiKey.Key)
 				}
 				refundCancel()
+			}
+			if requestedModel != "" {
+				c.Request = c.Request.WithContext(service.WithRequestedPublicModel(c.Request.Context(), requestedModel))
 			}
 			if !h.gatewayService.WriteBufferedGrokMediaResponse(c, result) {
 				h.errorResponse(c, http.StatusBadGateway, "upstream_error", "Failed to write video task response")
