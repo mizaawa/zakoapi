@@ -4,6 +4,7 @@ package middleware
 import (
 	"crypto/subtle"
 	"errors"
+	"net/http"
 	"strings"
 
 	"github.com/Wei-Shaw/sub2api/internal/service"
@@ -140,6 +141,11 @@ func validateAdminAPIKey(
 	admin, err := userService.GetFirstAdmin(c.Request.Context())
 	if err != nil {
 		AbortWithError(c, 500, "INTERNAL_ERROR", "No admin user found")
+		return false
+	}
+
+	if admin == nil || !admin.IsActive() || !admin.IsAdmin() {
+		AbortWithError(c, http.StatusForbidden, "FORBIDDEN", "Admin access required")
 		return false
 	}
 

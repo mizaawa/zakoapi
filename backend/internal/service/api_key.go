@@ -30,9 +30,13 @@ func IsWindowExpired(windowStart *time.Time, duration time.Duration) bool {
 }
 
 type APIKey struct {
+	// Only set on a per-request copy after verifying the signed probe. This is
+	// not a database, authentication snapshot, or client-controlled field.
+	monitorAttested bool
+
 	ID          int64
 	UserID      int64
-	Key         string
+	Key         string `json:"-"`
 	Name        string
 	Purpose     string
 	GroupID     *int64
@@ -84,6 +88,10 @@ type APIKey struct {
 // than by the ordinary user/admin API-key management surface.
 func (k *APIKey) IsManaged() bool {
 	return k != nil && k.Purpose == APIKeyPurposeChannelMonitor
+}
+
+func (k *APIKey) IsAttestedMonitor() bool {
+	return k.IsManaged() && k.monitorAttested
 }
 
 func (k *APIKey) IsActive() bool {

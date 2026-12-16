@@ -32,7 +32,7 @@ bash start-private.sh
 
 起動スクリプトはローカルの `.env` と Compose ファイルを読み込み、GHCR にログインしてサービスを起動します。データはローカルの `data`、`postgres_data`、`redis_data` に保存されます。
 
-コンテナが正常になったら `http://SERVER_IP:8080` を開きます。`.env` の `ADMIN_EMAIL` または `ADMIN_PASSWORD` が空の場合は、アプリケーションログで自動生成された管理者メールアドレス（ログインユーザー名）とパスワードを確認してください。
+コンテナが正常になったら `http://SERVER_IP:8080` を開きます。`.env` の `ADMIN_EMAIL` または `ADMIN_PASSWORD` が空の場合は、コンテナ内の `/app/data/.initial-admin-*`（権限 `0600`）で自動生成された項目を確認し、安全に保管してからファイルを削除してください。認証情報はログには出力されません。
 
 ### 手動デプロイ
 

@@ -433,7 +433,8 @@ func TestBootstrapAdminUserRejectsInvalidCredentialsWithoutInsert(t *testing.T) 
 }
 
 func TestBootstrapAdminUserCreatesAdminWithGeneratedCredentials(t *testing.T) {
-	t.Parallel()
+	dir := t.TempDir()
+	t.Setenv("DATA_DIR", dir)
 
 	db, mock, err := sqlmock.New()
 	if err != nil {
@@ -459,7 +460,41 @@ func TestBootstrapAdminUserCreatesAdminWithGeneratedCredentials(t *testing.T) {
 	if len(cfg.Admin.Password) != 32 {
 		t.Fatalf("admin password length = %d, want generated 32", len(cfg.Admin.Password))
 	}
+	files, err := filepath.Glob(filepath.Join(dir, ".initial-admin-*"))
+	if err != nil || len(files) != 1 {
+		t.Fatalf("expected one private credential file: %v", err)
+	}
+	info, err := os.Stat(files[0])
+	if err != nil || info.Mode().Perm() != 0600 {
+		t.Fatal("initial credentials must be owner-only")
+	}
+	data, err := os.ReadFile(files[0])
+	if err != nil || string(data) != "ADMIN_EMAIL="+cfg.Admin.Email+"\nADMIN_PASSWORD="+cfg.Admin.Password+"\n" {
+		t.Fatal("missing generated credentials")
+	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("database expectations not met: %v", err)
+	}
+}
+
+func TestBootstrapAdminDiscardsCredentialsOnInsertFailure(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("DATA_DIR", dir)
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	expectAdminBootstrapCounts(mock, 0, 0)
+	mock.ExpectExec("INSERT INTO users").WillReturnError(context.Canceled)
+	if created, _, err := bootstrapAdminUser(context.Background(), db, &SetupConfig{}); created || err == nil {
+		t.Fatal("admin creation must fail with the insert")
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) != 0 {
+		t.Fatal("failed bootstrap left credentials behind")
 	}
 }

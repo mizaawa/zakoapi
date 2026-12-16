@@ -32,6 +32,15 @@ type apiKeyCache struct {
 	rdb *redis.Client
 }
 
+var _ service.MonitorNonceStore = (*apiKeyCache)(nil)
+
+func (c *apiKeyCache) ConsumeMonitorNonce(ctx context.Context, nonce string, ttl time.Duration) (bool, error) {
+	if c == nil || c.rdb == nil {
+		return false, service.ErrChannelMonitorAttestationUnavailable
+	}
+	return c.rdb.SetNX(ctx, "apikey:monitor:nonce:"+nonce, "1", ttl).Result()
+}
+
 func NewAPIKeyCache(rdb *redis.Client) service.APIKeyCache {
 	return &apiKeyCache{rdb: rdb}
 }

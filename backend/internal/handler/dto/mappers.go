@@ -46,8 +46,10 @@ func UserFromService(u *service.User) *User {
 	if len(u.APIKeys) > 0 {
 		out.APIKeys = make([]APIKey, 0, len(u.APIKeys))
 		for i := range u.APIKeys {
-			k := u.APIKeys[i]
-			out.APIKeys = append(out.APIKeys, *APIKeyFromService(&k))
+			k := &u.APIKeys[i]
+			if k.UserID == u.ID && k.Purpose == "" {
+				out.APIKeys = append(out.APIKeys, *APIKeyFromService(k))
+			}
 		}
 	}
 	if len(u.Subscriptions) > 0 {
@@ -78,6 +80,19 @@ func UserFromServiceAdmin(u *service.User) *AdminUser {
 	}
 }
 
+// OwnedAPIKeyFromService is the only mapper that returns a usable key. Caller
+// identity must come from the authenticated subject, never from the key itself.
+func OwnedAPIKeyFromService(k *service.APIKey, subjectID int64) *APIKey {
+	if k == nil || subjectID <= 0 || k.UserID != subjectID || k.Purpose != "" {
+		return nil
+	}
+	out := APIKeyFromService(k)
+	out.Key = k.Key
+	return out
+}
+
+// APIKeyFromService is also used by admin and nested user responses. Those
+// views need an identifier, not a transferable bearer credential.
 func APIKeyFromService(k *service.APIKey) *APIKey {
 	if k == nil {
 		return nil
@@ -85,7 +100,6 @@ func APIKeyFromService(k *service.APIKey) *APIKey {
 	out := &APIKey{
 		ID:                        k.ID,
 		UserID:                    k.UserID,
-		Key:                       k.Key,
 		Name:                      k.Name,
 		CustomSystemPromptEnabled: k.CustomSystemPromptEnabled,
 		CustomSystemPromptForce:   k.CustomSystemPromptForce,
@@ -119,6 +133,9 @@ func APIKeyFromService(k *service.APIKey) *APIKey {
 		Window7dStart:             k.Window7dStart,
 		User:                      UserFromServiceShallow(k.User),
 		Group:                     GroupFromServiceShallow(k.Group),
+	}
+	if k.Purpose == "" && len(k.Key) >= 12 {
+		out.Key = "****" + k.Key[len(k.Key)-4:]
 	}
 	if k.Window5hStart != nil && !service.IsWindowExpired(k.Window5hStart, service.RateLimitWindow5h) {
 		t := k.Window5hStart.Add(service.RateLimitWindow5h)

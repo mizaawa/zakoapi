@@ -990,7 +990,7 @@ func applyCyberAutoCharge(apiKey *APIKey, cost *CostBreakdown) bool {
 // TotalCost. Account statistics and upstream account quota therefore continue
 // to reflect the real operator cost of health probes.
 func makeManagedMonitorUsageFree(apiKey *APIKey, cost *CostBreakdown) {
-	if apiKey != nil && apiKey.Purpose == APIKeyPurposeChannelMonitor && cost != nil {
+	if apiKey.IsAttestedMonitor() && cost != nil {
 		cost.ActualCost = 0
 	}
 }

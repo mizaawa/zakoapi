@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
@@ -115,4 +116,11 @@ func jsonPathString(t *testing.T, raw json.RawMessage, keys ...string) string {
 	result, ok := current.(string)
 	require.True(t, ok)
 	return result
+}
+
+func TestLiveBillingModeMustExplicitlyAllowUnmeteredCalls(t *testing.T) {
+	require.False(t, liveBillingModeAllowed(nil))
+	require.False(t, liveBillingModeAllowed(&config.Config{}))
+	require.False(t, liveBillingModeAllowed(&config.Config{RunMode: config.RunModeStandard}))
+	require.True(t, liveBillingModeAllowed(&config.Config{RunMode: config.RunModeSimple}))
 }

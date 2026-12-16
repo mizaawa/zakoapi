@@ -32,7 +32,7 @@ bash start-private.sh
 
 The startup script reads the local `.env` and Compose files, logs Docker into GHCR and starts the stack. Data stays in the local `data`, `postgres_data`, and `redis_data` directories.
 
-Open `http://SERVER_IP:8080` after the containers become healthy. If `ADMIN_EMAIL` or `ADMIN_PASSWORD` is empty in `.env`, inspect the application log for the generated admin email (login username) and password.
+Open `http://SERVER_IP:8080` after the containers become healthy. If `ADMIN_EMAIL` or `ADMIN_PASSWORD` is empty in `.env`, read the generated fields from the owner-only `/app/data/.initial-admin-*` file inside the container. Store them securely and delete the file. Credentials are not printed in logs.
 
 ### Manual deployment
 

@@ -2,7 +2,9 @@ package service
 
 import (
 	"bytes"
+	"context"
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -19,8 +21,9 @@ const (
 	ChannelMonitorTimestampHeader = "X-Sub2API-Monitor-Timestamp"
 	ChannelMonitorSignatureHeader = "X-Sub2API-Monitor-Signature"
 
-	channelMonitorAttestationLabel = "sub2api/channel-monitor-attestation/v1"
+	channelMonitorAttestationLabel = "sub2api/channel-monitor-attestation/v2"
 	channelMonitorAttestationSkew  = 90 * time.Second
+	maxMonitorProofBodyBytes       = 2 << 20
 )
 
 var ErrChannelMonitorAttestationUnavailable = errors.New("channel monitor attestation is unavailable")
@@ -56,23 +59,37 @@ func (a *ChannelMonitorAttestor) signRequestAt(req *http.Request, apiKey string,
 		return ErrChannelMonitorAttestationUnavailable
 	}
 	timestamp := strconv.FormatInt(now.Unix(), 10)
-	signature := a.signature(timestamp, req.Method, requestAttestationPath(req), body, apiKey)
+	// Two identical probes in the same second must still have distinct proofs.
+	var random [16]byte
+	if _, err := rand.Read(random[:]); err != nil {
+		return fmt.Errorf("generate monitor nonce: %w", err)
+	}
+	nonce := hex.EncodeToString(random[:])
+	signature := nonce + "." + a.signature(timestamp, nonce, req.Method, requestAttestationPath(req), body, apiKey)
 	req.Header.Set(ChannelMonitorTimestampHeader, timestamp)
 	req.Header.Set(ChannelMonitorSignatureHeader, signature)
 	return nil
 }
 
-// ValidateRequest verifies and then restores the request body for downstream
-// handlers. Global gateway body limits are installed before authentication, so
-// this read remains bounded by the normal ingress limit.
+// ValidateRequest checks the proof only. Gateway authentication must also
+// consume it with AcceptRequest to prevent replay across replicas.
 func (a *ChannelMonitorAttestor) ValidateRequest(req *http.Request, apiKey string) bool {
 	if a == nil || len(a.key) == 0 || req == nil || req.URL == nil || strings.TrimSpace(apiKey) == "" {
+		return false
+	}
+	if req.Method != http.MethodPost || req.ContentLength > maxMonitorProofBodyBytes ||
+		len(req.Header.Values(ChannelMonitorTimestampHeader)) != 1 ||
+		len(req.Header.Values(ChannelMonitorSignatureHeader)) != 1 {
 		return false
 	}
 	timestamp := strings.TrimSpace(req.Header.Get(ChannelMonitorTimestampHeader))
 	provided := strings.TrimSpace(req.Header.Get(ChannelMonitorSignatureHeader))
 	unixSeconds, err := strconv.ParseInt(timestamp, 10, 64)
-	if err != nil || provided == "" {
+	nonce, signature, ok := strings.Cut(provided, ".")
+	if err != nil || !ok || len(nonce) != 32 || len(signature) != base64.RawURLEncoding.EncodedLen(sha256.Size) {
+		return false
+	}
+	if _, err := hex.DecodeString(nonce); err != nil {
 		return false
 	}
 	delta := time.Since(time.Unix(unixSeconds, 0))
@@ -84,20 +101,32 @@ func (a *ChannelMonitorAttestor) ValidateRequest(req *http.Request, apiKey strin
 	if err != nil {
 		return false
 	}
-	expected := a.signature(timestamp, req.Method, requestAttestationPath(req), body, apiKey)
-	providedBytes, err := base64.RawURLEncoding.DecodeString(provided)
-	if err != nil {
-		return false
-	}
-	expectedBytes, err := base64.RawURLEncoding.DecodeString(expected)
-	return err == nil && hmac.Equal(providedBytes, expectedBytes)
+	expected := a.signature(timestamp, nonce, req.Method, requestAttestationPath(req), body, apiKey)
+	return hmac.Equal([]byte(signature), []byte(expected))
 }
 
-func (a *ChannelMonitorAttestor) signature(timestamp, method, path string, body []byte, apiKey string) string {
+// MonitorNonceStore must atomically reject a second use until the proof expires.
+type MonitorNonceStore interface {
+	ConsumeMonitorNonce(ctx context.Context, nonce string, ttl time.Duration) (bool, error)
+}
+
+// AcceptRequest validates a proof and atomically consumes it across gateway replicas.
+func (a *ChannelMonitorAttestor) AcceptRequest(req *http.Request, apiKey string, store MonitorNonceStore) bool {
+	if store == nil || !a.ValidateRequest(req, apiKey) {
+		return false
+	}
+	// Claim only authenticated nonces. Cover both ends of the accepted clock skew.
+	nonce, _, _ := strings.Cut(strings.TrimSpace(req.Header.Get(ChannelMonitorSignatureHeader)), ".")
+	accepted, err := store.ConsumeMonitorNonce(req.Context(), nonce, 2*channelMonitorAttestationSkew+time.Second)
+	return err == nil && accepted
+}
+
+func (a *ChannelMonitorAttestor) signature(timestamp, nonce, method, path string, body []byte, apiKey string) string {
 	bodyHash := sha256.Sum256(body)
 	keyHash := sha256.Sum256([]byte(apiKey))
 	canonical := strings.Join([]string{
 		timestamp,
+		nonce,
 		strings.ToUpper(strings.TrimSpace(method)),
 		path,
 		hex.EncodeToString(bodyHash[:]),
@@ -123,9 +152,12 @@ func readAndRestoreRequestBody(req *http.Request) ([]byte, error) {
 	if req.Body == nil {
 		return nil, nil
 	}
-	body, err := io.ReadAll(req.Body)
+	body, err := io.ReadAll(io.LimitReader(req.Body, maxMonitorProofBodyBytes+1))
 	if err != nil {
 		return nil, fmt.Errorf("read attested request body: %w", err)
+	}
+	if len(body) > maxMonitorProofBodyBytes {
+		return nil, errors.New("monitor request exceeds body limit")
 	}
 	req.Body = io.NopCloser(bytes.NewReader(body))
 	return body, nil

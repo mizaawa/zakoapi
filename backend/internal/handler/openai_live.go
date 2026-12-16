@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/ip"
 	middleware2 "github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
@@ -31,6 +32,10 @@ func (h *OpenAIGatewayHandler) Live(c *gin.Context) {
 	}
 	if apiKey.Group == nil || apiKey.Group.Platform != service.PlatformOpenAI {
 		h.errorResponse(c, http.StatusNotFound, "not_found_error", "Live is not supported for this platform")
+		return
+	}
+	if !liveBillingModeAllowed(h.cfg) {
+		h.errorResponse(c, http.StatusForbidden, "permission_error", "Live is unavailable in metered mode")
 		return
 	}
 	if !liveEnabledForAPIKey(apiKey) {
@@ -196,6 +201,10 @@ func (h *OpenAIGatewayHandler) LiveSideband(c *gin.Context) {
 		h.errorResponse(c, http.StatusInternalServerError, "api_error", "User context not found")
 		return
 	}
+	if !liveBillingModeAllowed(h.cfg) {
+		h.errorResponse(c, http.StatusForbidden, "permission_error", "Live is unavailable in metered mode")
+		return
+	}
 	if !liveEnabledForAPIKey(apiKey) {
 		h.errorResponse(c, http.StatusForbidden, "permission_error", "Live is not enabled for this group")
 		return
@@ -226,6 +235,12 @@ func (h *OpenAIGatewayHandler) LiveSideband(c *gin.Context) {
 		return
 	}
 	_ = downstream.Close(coderws.StatusNormalClosure, "")
+}
+
+// Live finalization records duration, but does not settle a charge yet.
+// Only the explicitly unmetered deployment mode can open or attach to a call.
+func liveBillingModeAllowed(cfg *config.Config) bool {
+	return cfg != nil && cfg.RunMode == config.RunModeSimple
 }
 
 func liveEnabledForAPIKey(apiKey *service.APIKey) bool {

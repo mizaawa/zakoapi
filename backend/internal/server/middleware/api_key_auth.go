@@ -118,7 +118,8 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 		// apiKey 已加载（含 User/Group）。即便后续因分组停用/Key 停用/用户停用/
 		// IP 限制等早退中断，也让 Ops 错误日志能回退取到 user/group/platform。
 		SetOpsFallbackAPIKey(c, apiKey)
-		if !managedAPIKeyRequestIsValid(c, apiKey, apiKeyString, monitorAttestor) {
+		apiKey = verifyGatewayAPIKey(c, apiKey, apiKeyString, monitorAttestor, apiKeyService)
+		if apiKey == nil {
 			recordInvalidAuthFailure(c, apiKeyService)
 			MarkIngressRejected(c, IngressRejectInvalidAPIKey)
 			AbortWithError(c, http.StatusUnauthorized, "INVALID_API_KEY", "Invalid API key")
@@ -193,7 +194,7 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 		// Async image task polling only reads data that already belongs to the
 		// authenticated key and must remain available after the completed
 		// generation consumes the key's remaining balance.
-		skipBilling := apiKey.IsManaged() || c.Request.URL.Path == "/v1/usage" || billingInfoRequest || isAsyncImageTaskRead(c.Request.Method, c.Request.URL.Path) || isAsyncVideoTaskRead(c.Request.Method, c.Request.URL.Path)
+		skipBilling := apiKey.IsAttestedMonitor() || c.Request.URL.Path == "/v1/usage" || billingInfoRequest || isAsyncImageTaskRead(c.Request.Method, c.Request.URL.Path) || isAsyncVideoTaskRead(c.Request.Method, c.Request.URL.Path)
 
 		// ── 4. SimpleMode → early return ─────────────────────────────
 
@@ -316,21 +317,17 @@ func channelMonitorAttestorFromConfig(cfg *config.Config) *service.ChannelMonito
 	return attestor
 }
 
-func managedAPIKeyRequestIsValid(c *gin.Context, apiKey *service.APIKey, rawKey string, attestor *service.ChannelMonitorAttestor) bool {
-	if apiKey == nil || !apiKey.IsManaged() {
-		return true
+func verifyGatewayAPIKey(c *gin.Context, apiKey *service.APIKey, rawKey string, attestor *service.ChannelMonitorAttestor, svc *service.APIKeyService) *service.APIKey {
+	if apiKey == nil || c == nil || c.Request == nil {
+		return nil
 	}
-	if apiKey.Purpose != service.APIKeyPurposeChannelMonitor || c == nil || c.Request == nil || attestor == nil {
-		return false
+	// Never forward internal proof headers, even on ordinary API key requests.
+	defer c.Request.Header.Del(service.ChannelMonitorTimestampHeader)
+	defer c.Request.Header.Del(service.ChannelMonitorSignatureHeader)
+	if apiKey.Purpose == "" {
+		return apiKey
 	}
-	if apiKey.User == nil || !apiKey.User.IsAdmin() || apiKey.User.ID != apiKey.UserID {
-		return false
-	}
-	valid := attestor.ValidateRequest(c.Request, rawKey)
-	// Internal proof must not reach upstream providers or response diagnostics.
-	c.Request.Header.Del(service.ChannelMonitorTimestampHeader)
-	c.Request.Header.Del(service.ChannelMonitorSignatureHeader)
-	return valid
+	return svc.AuthenticateMonitor(c.Request, rawKey, apiKey, attestor)
 }
 
 func managedAPIKeyMustBeActive(apiKey *service.APIKey) bool {

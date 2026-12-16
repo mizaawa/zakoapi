@@ -166,6 +166,9 @@ func (s *AuthService) createEmailOAuthUser(ctx context.Context, email, username,
 		return nil, err
 	}
 
+	if err := checkSignupAttempt(ctx); err != nil {
+		return nil, err
+	}
 	randomPassword, err := randomHexString(32)
 	if err != nil {
 		return nil, ErrServiceUnavailable
@@ -190,13 +193,11 @@ func (s *AuthService) createEmailOAuthUser(ctx context.Context, email, username,
 		Status:       StatusActive,
 		SignupSource: providerType,
 	}
-	if err := s.userRepo.Create(ctx, user); err != nil {
+	if err := s.userRepo.CreateWithEmailAliasGuard(ctx, user); err != nil {
 		if errors.Is(err, ErrEmailExists) {
-			existing, loadErr := s.userRepo.GetByEmail(ctx, email)
-			if loadErr != nil {
-				return nil, ErrServiceUnavailable
-			}
-			return existing, nil
+			// Neither an alias conflict nor a concurrent signup may be treated
+			// as a newly created account or receive signup grants again.
+			return nil, ErrEmailExists
 		}
 		return nil, ErrServiceUnavailable
 	}

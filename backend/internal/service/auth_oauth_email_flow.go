@@ -142,6 +142,9 @@ func (s *AuthService) RegisterOAuthEmailAccount(
 		return nil, nil, ErrEmailExists
 	}
 
+	if err := checkSignupAttempt(ctx); err != nil {
+		return nil, nil, err
+	}
 	hashedPassword, err := s.HashPassword(password)
 	if err != nil {
 		return nil, nil, fmt.Errorf("hash password: %w", err)
@@ -221,6 +224,9 @@ func (s *AuthService) RegisterVerifiedOAuthEmailAccount(
 		return nil, nil, ErrEmailExists
 	}
 
+	if err := checkSignupAttempt(ctx); err != nil {
+		return nil, nil, err
+	}
 	hashedPassword, err := s.HashPassword(password)
 	if err != nil {
 		return nil, nil, fmt.Errorf("hash password: %w", err)
@@ -460,18 +466,26 @@ func (s *AuthService) ValidatePasswordCredentials(ctx context.Context, email, pa
 		return nil, ErrServiceUnavailable
 	}
 
-	user, err := s.userRepo.GetByEmail(ctx, strings.TrimSpace(strings.ToLower(email)))
+	email = strings.ToLower(strings.TrimSpace(email))
+	if err := checkPasswordAttempt(ctx, email); err != nil {
+		return nil, err
+	}
+	user, err := s.userRepo.GetByEmail(ctx, email)
 	if err != nil {
 		if errors.Is(err, ErrUserNotFound) {
+			// Equalize bcrypt work for unknown accounts. This placeholder is never
+			// accepted as a credential, regardless of the comparison result.
+			const dummyHash = "$2a$10$....................................................."
+			_ = s.CheckPassword(password, dummyHash)
 			return nil, ErrInvalidCredentials
 		}
 		return nil, ErrServiceUnavailable
 	}
+	if user == nil || !s.CheckPassword(password, user.PasswordHash) {
+		return nil, ErrInvalidCredentials
+	}
 	if !user.IsActive() {
 		return nil, ErrUserNotActive
-	}
-	if !s.CheckPassword(password, user.PasswordHash) {
-		return nil, ErrInvalidCredentials
 	}
 	return user, nil
 }

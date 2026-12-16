@@ -875,3 +875,14 @@ func TestCanBypassRegistrationDisabledForOAuth(t *testing.T) {
 		})
 	}
 }
+
+func TestLoginAndOAuthPasswordChecksShareLimitBeforeLookup(t *testing.T) {
+	ctx := WithPublicAuthLimits(context.Background(), "192.0.2.1", func(context.Context, string, int, time.Duration) (bool, error) {
+		return false, nil
+	})
+	s := &AuthService{}
+	_, _, err := s.Login(ctx, "alice@example.test", "unused")
+	require.ErrorIs(t, err, errAuthAttemptLimit)
+	_, err = s.ValidatePasswordCredentials(ctx, "alice@example.test", "unused")
+	require.ErrorIs(t, err, errAuthAttemptLimit)
+}

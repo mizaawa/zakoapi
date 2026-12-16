@@ -79,7 +79,8 @@ func APIKeyAuthWithSubscriptionGoogle(apiKeyService *service.APIKeyService, subs
 		// 同 api_key_auth.go：早退中断前也写入 Ops 回退 key，便于错误日志展示
 		// user/group/platform。
 		SetOpsFallbackAPIKey(c, apiKey)
-		if !managedAPIKeyRequestIsValid(c, apiKey, apiKeyString, monitorAttestor) {
+		apiKey = verifyGatewayAPIKey(c, apiKey, apiKeyString, monitorAttestor, apiKeyService)
+		if apiKey == nil {
 			recordInvalidAuthFailure(c, apiKeyService)
 			MarkIngressRejected(c, IngressRejectInvalidAPIKey)
 			abortWithGoogleError(c, 401, "Invalid API key")
@@ -143,7 +144,7 @@ func APIKeyAuthWithSubscriptionGoogle(apiKeyService *service.APIKeyService, subs
 		}
 
 		// 简易模式：跳过余额和订阅检查
-		if cfg.RunMode == config.RunModeSimple || apiKey.IsManaged() {
+		if cfg.RunMode == config.RunModeSimple || apiKey.IsAttestedMonitor() {
 			c.Set(string(ContextKeyAPIKey), apiKey)
 			c.Set(string(ContextKeyUser), authSubjectForAPIKey(apiKey))
 			c.Set(string(ContextKeyUserRole), apiKey.User.Role)

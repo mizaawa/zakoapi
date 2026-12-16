@@ -16,7 +16,7 @@ type User struct {
 	AvatarMIME               string
 	AvatarByteSize           int
 	AvatarSHA256             string
-	PasswordHash             string
+	PasswordHash             string `json:"-"`
 	Role                     string
 	Balance                  float64
 	FrozenBalance            float64
@@ -45,7 +45,7 @@ type User struct {
 	GroupRates map[int64]float64
 
 	// TOTP 双因素认证字段
-	TotpSecretEncrypted *string    // AES-256-GCM 加密的 TOTP 密钥
+	TotpSecretEncrypted *string    `json:"-"` // AES-256-GCM 加密的 TOTP 密钥
 	TotpEnabled         bool       // 是否启用 TOTP
 	TotpEnabledAt       *time.Time // TOTP 启用时间
 

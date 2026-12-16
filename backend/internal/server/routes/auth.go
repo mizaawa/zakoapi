@@ -1,10 +1,12 @@
 package routes
 
 import (
+	"context"
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/handler"
 	"github.com/Wei-Shaw/sub2api/internal/middleware"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/ip"
 	servermiddleware "github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 
@@ -30,6 +32,17 @@ func RegisterAuthRoutes(
 	auth.Use(servermiddleware.BackendModeAuthGuard(settingService))
 	// 认证事件（登录/注册/2FA/token 刷新失败）入审计
 	auth.Use(gin.HandlerFunc(auditLog))
+	auth.Use(func(c *gin.Context) {
+		// Long-window limits must not trust arbitrary forwarded headers, even
+		// when the legacy forwarded-IP compatibility switch is enabled.
+		ctx := service.WithPublicAuthLimits(c.Request.Context(), ip.GetTrustedClientIP(c),
+			func(ctx context.Context, key string, limit int, window time.Duration) (bool, error) {
+				result, err := rateLimiter.Allow(ctx, key, limit, window)
+				return result.Allowed, err
+			})
+		c.Request = c.Request.WithContext(ctx)
+		c.Next()
+	})
 	{
 		// 注册/登录/2FA/验证码发送均属于高风险入口，增加服务端兜底限流（Redis 故障时 fail-close）
 		auth.POST("/register", rateLimiter.LimitWithOptions("auth-register", 5, time.Minute, middleware.RateLimitOptions{

@@ -147,35 +147,21 @@ main() {
     POSTGRES_PASSWORD=$(generate_secret)
     ADMIN_EMAIL=$(generate_admin_email)
 
-    # Create .env from .env.example
-    cp .env.example .env
-    chmod 600 .env
-
-    # Update .env with generated secrets (cross-platform compatible)
-    if sed --version >/dev/null 2>&1; then
-        # GNU sed (Linux)
-        sed -i "s/^JWT_SECRET=.*/JWT_SECRET=${JWT_SECRET}/" .env
-        sed -i "s/^TOTP_ENCRYPTION_KEY=.*/TOTP_ENCRYPTION_KEY=${TOTP_ENCRYPTION_KEY}/" .env
-        sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=${POSTGRES_PASSWORD}/" .env
-        sed -i "s/^ADMIN_EMAIL=.*/ADMIN_EMAIL=${ADMIN_EMAIL}/" .env
-    else
-        # BSD sed (macOS)
-        sed -i '' "s/^JWT_SECRET=.*/JWT_SECRET=${JWT_SECRET}/" .env
-        sed -i '' "s/^TOTP_ENCRYPTION_KEY=.*/TOTP_ENCRYPTION_KEY=${TOTP_ENCRYPTION_KEY}/" .env
-        sed -i '' "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=${POSTGRES_PASSWORD}/" .env
-        sed -i '' "s/^ADMIN_EMAIL=.*/ADMIN_EMAIL=${ADMIN_EMAIL}/" .env
-    fi
-    if [ -n "${UPDATE_GITHUB_TOKEN:-}" ]; then
-        local env_file line
-        env_file=$(umask 077; mktemp ./.env.XXXXXX)
-        while IFS= read -r line || [ -n "$line" ]; do
-            case "$line" in
-                UPDATE_GITHUB_TOKEN=*) printf 'UPDATE_GITHUB_TOKEN=%s\n' "$UPDATE_GITHUB_TOKEN" ;;
-                *) printf '%s\n' "$line" ;;
-            esac
-        done < .env > "$env_file"
-        mv -f "$env_file" .env
-    fi
+    # Render with shell builtins so generated secrets never become command-line
+    # arguments. Keep both the temporary and final files private.
+    local env_file line
+    env_file=$(umask 077; mktemp ./.env.XXXXXX)
+    while IFS= read -r line || [ -n "$line" ]; do
+        case "$line" in
+            JWT_SECRET=*) printf 'JWT_SECRET=%s\n' "$JWT_SECRET" ;;
+            TOTP_ENCRYPTION_KEY=*) printf 'TOTP_ENCRYPTION_KEY=%s\n' "$TOTP_ENCRYPTION_KEY" ;;
+            POSTGRES_PASSWORD=*) printf 'POSTGRES_PASSWORD=%s\n' "$POSTGRES_PASSWORD" ;;
+            ADMIN_EMAIL=*) printf 'ADMIN_EMAIL=%s\n' "$ADMIN_EMAIL" ;;
+            UPDATE_GITHUB_TOKEN=*) printf 'UPDATE_GITHUB_TOKEN=%s\n' "${UPDATE_GITHUB_TOKEN:-}" ;;
+            *) printf '%s\n' "$line" ;;
+        esac
+    done < .env.example > "$env_file"
+    mv -f "$env_file" .env
 
     # Create data directories
     print_info "Creating data directories..."
@@ -191,13 +177,7 @@ main() {
     echo "  Preparation Complete!"
     echo "=========================================="
     echo ""
-    echo "Generated secure credentials:"
-    echo "  POSTGRES_PASSWORD:     ${POSTGRES_PASSWORD}"
-    echo "  JWT_SECRET:            ${JWT_SECRET}"
-    echo "  TOTP_ENCRYPTION_KEY:   ${TOTP_ENCRYPTION_KEY}"
-    echo "  ADMIN_EMAIL:           ${ADMIN_EMAIL}  (admin login username)"
-    echo ""
-    print_warning "These credentials have been saved to .env file."
+    print_success "Generated secure credentials in .env (mode 600)."
     print_warning "Please keep them secure and do not share publicly!"
     echo ""
     echo "Directory structure:"
@@ -220,7 +200,7 @@ main() {
     echo "     http://localhost:8080"
     echo ""
     print_info "If admin password is not set in .env, it will be auto-generated."
-    print_info "Check logs for the generated admin password on first startup."
+    print_info "On first startup, retrieve generated admin values from /app/data/.initial-admin-* inside the container, then delete the file."
     echo ""
 }
 

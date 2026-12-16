@@ -71,7 +71,7 @@ func TestCheckBillingEligibility_ManagedMonitorSkipsAllBillingDependencies(t *te
 	err := svc.CheckBillingEligibility(
 		context.Background(),
 		nil,
-		&APIKey{Purpose: APIKeyPurposeChannelMonitor},
+		&APIKey{Purpose: APIKeyPurposeChannelMonitor, monitorAttested: true},
 		&Group{SubscriptionType: SubscriptionTypeSubscription},
 		nil,
 		PlatformOpenAI,
@@ -141,4 +141,13 @@ func TestSyncBalanceCacheAfterDeduction_QueuesDeductWhenBalanceStillEligible(t *
 	require.Eventually(t, func() bool {
 		return cache.deductCalls.Load() == 1
 	}, 2*time.Second, 10*time.Millisecond)
+}
+
+func TestManagedPurposeAloneCannotExemptBilling(t *testing.T) {
+	key := &APIKey{Purpose: APIKeyPurposeChannelMonitor}
+	err := (&BillingCacheService{}).CheckBillingEligibility(context.Background(), nil, key, nil, nil, "")
+	require.ErrorIs(t, err, ErrInsufficientPerms)
+	cost := &CostBreakdown{ActualCost: 1}
+	makeManagedMonitorUsageFree(key, cost)
+	require.Equal(t, 1.0, cost.ActualCost)
 }

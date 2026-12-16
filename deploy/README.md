@@ -71,8 +71,8 @@ View logs after deployment:
 ```bash
 docker compose logs -f sub2api
 
-# If admin email/password were auto-generated, find them in logs:
-docker compose logs sub2api | grep "Generated admin"
+# Locate the private first-login file, if any (no secret values in logs):
+docker compose exec sub2api sh -c 'ls -l /app/data/.initial-admin-*'
 
 # Access Web UI
 # http://localhost:8080
@@ -104,7 +104,7 @@ mkdir -p data postgres_data redis_data
 # Start all services using local directory version
 docker compose -f docker-compose.local.yml up -d
 
-# View logs (check for auto-generated admin email and password)
+# View startup status only; generated credentials are in ./data/.initial-admin-*
 docker compose -f docker-compose.local.yml logs -f sub2api
 
 # Access Web UI
@@ -133,10 +133,7 @@ When using Docker Compose with `AUTO_SETUP=true`:
 
 2. No manual Setup Wizard needed - just configure `.env` and start
 
-3. If `ADMIN_EMAIL` or `ADMIN_PASSWORD` is not set, check logs for the generated admin email (login username) and password:
-   ```bash
-   docker compose logs sub2api | grep "Generated admin"
-   ```
+3. If either admin field is empty, the application writes **only generated fields** to a unique, owner-only (`0600`) file named `.initial-admin-*` in `DATA_DIR` (`/app/data` inside Docker). Read it from a private terminal, save the values in a password manager, then delete the file **before backing up the volume**. Existing credentials are never reprinted.
 
 Existing accounts are not changed on upgrade. Credential validation only runs when creating the first admin; existing users do not block startup because of old environment settings.
 

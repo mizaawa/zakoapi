@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"net/http"
 	"strings"
 )
 
@@ -104,4 +105,28 @@ func managedMonitorAPIKeyName(prefix, monitorName string) string {
 		runes = runes[:maxChannelMonitorNameRunes]
 	}
 	return string(runes)
+}
+
+// AuthenticateMonitor validates the single-use proof before going to the DB.
+// Do not extend a cached administrator's privileges beyond a demotion or a
+// key revocation, and never put the exemption back in the shared auth cache.
+func (s *APIKeyService) AuthenticateMonitor(req *http.Request, rawKey string, cached *APIKey, attestor *ChannelMonitorAttestor) *APIKey {
+	if s == nil || !cached.IsManaged() || cached.GroupID == nil {
+		return nil
+	}
+	store, _ := s.cache.(MonitorNonceStore)
+	if !attestor.AcceptRequest(req, rawKey, store) {
+		return nil
+	}
+	fresh, err := s.GetByKeyFresh(req.Context(), rawKey)
+	if err != nil || !fresh.IsManaged() || fresh.ID != cached.ID || fresh.UserID != cached.UserID ||
+		!fresh.IsActive() || fresh.IsExpired() || fresh.IsQuotaExhausted() ||
+		fresh.User == nil || !fresh.User.IsAdmin() || !fresh.User.IsActive() || fresh.User.ID != fresh.UserID ||
+		fresh.GroupID == nil || *fresh.GroupID <= 0 || *fresh.GroupID != *cached.GroupID ||
+		fresh.Group == nil || fresh.Group.ID != *fresh.GroupID {
+		return nil
+	}
+	verified := *fresh
+	verified.monitorAttested = true
+	return &verified
 }

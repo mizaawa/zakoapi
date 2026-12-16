@@ -150,3 +150,6 @@ output/
 
 # Vitest and other local tool caches.
 .vite/
+
+# Private first-login handoff
+.initial-admin-*

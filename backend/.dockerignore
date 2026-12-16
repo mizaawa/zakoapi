@@ -1,2 +1,5 @@
 .cache/
 .DS_Store
+
+# Private first-login handoff
+**/.initial-admin-*

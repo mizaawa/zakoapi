@@ -102,11 +102,6 @@ type RedisConfig struct {
 	EnableTLS bool   `json:"enable_tls" yaml:"enable_tls"`
 }
 
-type AdminConfig struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
-}
-
 type ServerConfig struct {
 	Host string `json:"host" yaml:"host"`
 	Port int    `json:"port" yaml:"port"`
@@ -424,14 +419,6 @@ func bootstrapAdminUser(ctx context.Context, db *sql.DB, cfg *SetupConfig) (bool
 	if err != nil {
 		return false, "", err
 	}
-	if emailGenerated {
-		fmt.Printf("Generated admin email (login username): %s\n", cfg.Admin.Email)
-	}
-	if passwordGenerated {
-		fmt.Printf("Generated admin password (one-time): %s\n", cfg.Admin.Password)
-		fmt.Println("IMPORTANT: Save this password! It will not be shown again.")
-	}
-
 	admin := &service.User{
 		Email:       cfg.Admin.Email,
 		Role:        service.RoleAdmin,
@@ -444,6 +431,15 @@ func bootstrapAdminUser(ctx context.Context, db *sql.DB, cfg *SetupConfig) (bool
 
 	if err := admin.SetPassword(cfg.Admin.Password); err != nil {
 		return false, "", err
+	}
+
+	// Do not create an inaccessible account if the private handoff cannot be saved.
+	var credentialsPath string
+	if emailGenerated || passwordGenerated {
+		credentialsPath, err = writeGeneratedAdminCredentials(GetDataDir(), cfg.Admin, emailGenerated, passwordGenerated)
+		if err != nil {
+			return false, "", fmt.Errorf("save initial admin credentials: %w", err)
+		}
 	}
 
 	_, err = db.ExecContext(
@@ -460,7 +456,13 @@ func bootstrapAdminUser(ctx context.Context, db *sql.DB, cfg *SetupConfig) (bool
 		admin.UpdatedAt,
 	)
 	if err != nil {
+		if credentialsPath != "" {
+			_ = os.Remove(credentialsPath)
+		}
 		return false, "", err
+	}
+	if credentialsPath != "" {
+		logger.LegacyPrintf("setup", "Initial admin credentials saved in %s; store securely and delete this file after first login", credentialsPath)
 	}
 	return true, decision.reason, nil
 }
@@ -477,7 +479,7 @@ func prepareAdminCredentials(admin *AdminConfig) (emailGenerated, passwordGenera
 		admin.Email = email
 		emailGenerated = true
 	} else if !validateEmail(admin.Email) {
-		return false, false, fmt.Errorf("invalid admin email: %q is not a valid login email", admin.Email)
+		return false, false, fmt.Errorf("invalid admin email: provide a valid login email")
 	}
 
 	if strings.TrimSpace(admin.Password) == "" {
@@ -690,7 +692,7 @@ func AutoSetupFromEnv() error {
 		return fmt.Errorf("admin user creation failed: %w", err)
 	}
 	if created {
-		logger.LegacyPrintf("setup", "Admin user created: %s", cfg.Admin.Email)
+		logger.LegacyPrintf("setup", "%s", "Admin user created")
 	} else {
 		switch reason {
 		case adminBootstrapReasonAdminExists:

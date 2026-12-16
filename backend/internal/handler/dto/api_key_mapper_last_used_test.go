@@ -22,7 +22,7 @@ func TestAPIKeyFromService_MapsLastUsedAt(t *testing.T) {
 		CurrentConcurrency: 3,
 	}
 
-	out := APIKeyFromService(src)
+	out := OwnedAPIKeyFromService(src, 2)
 	require.NotNil(t, out)
 	require.NotNil(t, out.LastUsedAt)
 	require.WithinDuration(t, lastUsed, *out.LastUsedAt, time.Second)
@@ -45,4 +45,21 @@ func TestAPIKeyFromService_MapsNilLastUsedAt(t *testing.T) {
 	require.NotNil(t, out)
 	require.Nil(t, out.LastUsedAt)
 	require.Nil(t, out.LastUsedIP)
+}
+
+func TestKeyCredentialsRequireAuthenticatedOwner(t *testing.T) {
+	key := service.APIKey{ID: 42, UserID: 9, Key: "test-value-1234"}
+	require.Equal(t, "****1234", APIKeyFromService(&key).Key)
+	require.Nil(t, OwnedAPIKeyFromService(&key, 8))
+	require.Nil(t, OwnedAPIKeyFromService(&key, 0))
+	require.Equal(t, key.Key, OwnedAPIKeyFromService(&key, 9).Key)
+	internal := key
+	internal.Purpose = service.APIKeyPurposeChannelMonitor
+	require.Nil(t, OwnedAPIKeyFromService(&internal, 9))
+	require.Empty(t, APIKeyFromService(&internal).Key)
+	other := key
+	other.UserID = 10
+	out := UserFromService(&service.User{ID: 9, APIKeys: []service.APIKey{key, internal, other}})
+	require.Len(t, out.APIKeys, 1)
+	require.Equal(t, "****1234", out.APIKeys[0].Key)
 }

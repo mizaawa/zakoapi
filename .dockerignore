@@ -97,3 +97,6 @@ deploy/redis_data/
 .claude/
 issues/
 CLAUDE.md
+
+# Private first-login handoff
+**/.initial-admin-*

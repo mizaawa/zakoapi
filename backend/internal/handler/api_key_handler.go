@@ -125,7 +125,9 @@ func (h *APIKeyHandler) List(c *gin.Context) {
 
 	out := make([]dto.APIKey, 0, len(keys))
 	for i := range keys {
-		out = append(out, *dto.APIKeyFromService(&keys[i]))
+		if key := dto.OwnedAPIKeyFromService(&keys[i], subject.UserID); key != nil {
+			out = append(out, *key)
+		}
 	}
 	response.Paginated(c, out, result.Total, page, pageSize)
 }
@@ -152,13 +154,13 @@ func (h *APIKeyHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	// 验证所有权
-	if key.UserID != subject.UserID {
+	out := dto.OwnedAPIKeyFromService(key, subject.UserID)
+	if out == nil {
 		response.NotFound(c, "API key not found")
 		return
 	}
 
-	response.Success(c, dto.APIKeyFromService(key))
+	response.Success(c, out)
 }
 
 // Create handles creating a new API key
@@ -206,7 +208,11 @@ func (h *APIKeyHandler) Create(c *gin.Context) {
 		if err != nil {
 			return nil, err
 		}
-		return dto.APIKeyFromService(key), nil
+		out := dto.OwnedAPIKeyFromService(key, subject.UserID)
+		if out == nil {
+			return nil, service.ErrAPIKeyNotFound
+		}
+		return out, nil
 	})
 }
 
@@ -279,7 +285,12 @@ func (h *APIKeyHandler) Update(c *gin.Context) {
 		return
 	}
 
-	response.Success(c, dto.APIKeyFromService(key))
+	out := dto.OwnedAPIKeyFromService(key, subject.UserID)
+	if out == nil {
+		response.NotFound(c, "API key not found")
+		return
+	}
+	response.Success(c, out)
 }
 
 // Delete handles deleting an API key

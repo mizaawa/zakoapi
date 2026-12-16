@@ -12,8 +12,11 @@ import (
 	"testing"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
+	"github.com/Wei-Shaw/sub2api/internal/repository"
 	"github.com/Wei-Shaw/sub2api/internal/service"
+	"github.com/alicebob/miniredis/v2"
 	"github.com/gin-gonic/gin"
+	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/require"
 )
 
@@ -240,5 +243,32 @@ func managedMonitorAuthFixture(t *testing.T, platform string) (*service.APIKey, 
 	cfg.Totp.EncryptionKey = strings.Repeat("42", 32)
 	attestor, err := service.NewChannelMonitorAttestor(cfg.Totp.EncryptionKey)
 	require.NoError(t, err)
-	return key, cfg, service.NewAPIKeyService(repo, nil, nil, nil, nil, nil, cfg), attestor
+	rdb := redis.NewClient(&redis.Options{Addr: miniredis.RunT(t).Addr()})
+	t.Cleanup(func() { _ = rdb.Close() })
+	return key, cfg, service.NewAPIKeyService(repo, nil, nil, nil, nil, repository.NewAPIKeyCache(rdb), cfg), attestor
+}
+
+func TestManagedMonitorProofIsSingleUseAcrossGateways(t *testing.T) {
+	key, cfg, svc, attestor := managedMonitorAuthFixture(t, service.PlatformGemini)
+	const path = "/v1beta/models/gemini-test:generateContent"
+	const body = `{"contents":[]}`
+	makeRequest := func() *http.Request {
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+		req.Header.Set("x-goog-api-key", key.Key)
+		return req
+	}
+	signed := makeRequest()
+	require.NoError(t, attestor.SignRequest(signed, key.Key, []byte(body)))
+	for i, auth := range []gin.HandlerFunc{
+		gin.HandlerFunc(NewAPIKeyAuthMiddleware(svc, nil, cfg)),
+		APIKeyAuthWithSubscriptionGoogle(svc, nil, cfg),
+	} {
+		router := gin.New()
+		router.POST("/v1beta/models/*modelAction", auth, func(c *gin.Context) { c.Status(http.StatusOK) })
+		req := makeRequest()
+		req.Header = signed.Header.Clone()
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		require.Equal(t, []int{http.StatusOK, http.StatusUnauthorized}[i], w.Code)
+	}
 }
