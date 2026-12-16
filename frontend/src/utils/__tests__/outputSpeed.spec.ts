@@ -95,6 +95,8 @@ describe('output speed after the first token', () => {
     expect(getSteadyOutputSpeedUnavailableReason({ output_tokens: 100, duration_ms: 1000 })).toBe('usage.performanceNotRecorded')
     expect(getSteadyOutputSpeedUnavailableReason({ output_tokens: 0, duration_ms: 1000, first_token_ms: 100 })).toBe('usage.performanceNoOutput')
     expect(getSteadyOutputSpeedUnavailableReason({ output_tokens: 1, duration_ms: 1000, first_token_ms: 100 })).toBe('usage.performanceInsufficient')
+    expect(getSteadyOutputSpeedUnavailableReason({ output_tokens: 100, duration_ms: 1000, first_token_ms: 1000 })).toBe('usage.performanceInsufficient')
+    expect(getSteadyOutputSpeedUnavailableReason({ output_tokens: 100, duration_ms: 1000, first_token_ms: 1500 })).toBe('usage.performanceInsufficient')
     expect(getSteadyOutputSpeedUnavailableReason({ output_tokens: 100, duration_ms: 1000, first_token_ms: 100 })).toBeNull()
   })
 })

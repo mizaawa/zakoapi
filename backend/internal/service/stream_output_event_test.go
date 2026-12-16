@@ -21,6 +21,7 @@ func TestStreamPayloadCarriesModelOutput(t *testing.T) {
 		{"anthropic ping", `{"type":"ping"}`, false},
 		{"anthropic empty text block", `{"type":"content_block_start","content_block":{"type":"text","text":""}}`, false},
 		{"anthropic tool_use block", `{"type":"content_block_start","content_block":{"type":"tool_use","name":"search"}}`, true},
+		{"anthropic image block", `{"type":"content_block_start","content_block":{"type":"image","source":{"type":"base64","data":"iVBORw0KGgo="}}}`, true},
 		{"anthropic text delta", `{"type":"content_block_delta","delta":{"type":"text_delta","text":"hi"}}`, true},
 		{"anthropic thinking delta", `{"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"hmm"}}`, true},
 		{"anthropic partial json", `{"type":"content_block_delta","delta":{"type":"input_json_delta","partial_json":"{\"a\""}}`, true},
@@ -33,10 +34,14 @@ func TestStreamPayloadCarriesModelOutput(t *testing.T) {
 		{"responses empty text delta", `{"type":"response.output_text.delta","delta":""}`, false},
 		{"responses reasoning delta", `{"type":"response.reasoning_summary_text.delta","delta":"think"}`, true},
 		{"responses function args delta", `{"type":"response.function_call_arguments.delta","delta":"{\"q\":"}`, true},
+		{"responses non-string delta", `{"type":"response.output_text.delta","delta":{}}`, false},
 
 		// Gemini generateContent chunks.
 		{"gemini text part", `{"candidates":[{"content":{"parts":[{"text":"hi"}]}}]}`, true},
 		{"gemini function call", `{"candidates":[{"content":{"parts":[{"functionCall":{"name":"run"}}]}}]}`, true},
+		{"gemini inline image", `{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"iVBORw0KGgo="}}]}}]}`, true},
+		{"gemini executable code", `{"candidates":[{"content":{"parts":[{"executableCode":{"code":"print(1)"}}]}}]}`, true},
+		{"gemini code result", `{"candidates":[{"content":{"parts":[{"codeExecutionResult":{"outcome":"OUTCOME_OK"}}]}}]}`, true},
 		{"gemini usage only", `{"usageMetadata":{"promptTokenCount":3,"candidatesTokenCount":2}}`, false},
 		{"gemini empty candidates", `{"candidates":[{"content":{"parts":[]}}]}`, false},
 		{"gemini no content", `{"candidates":[{"finishReason":"STOP"}]}`, false},
@@ -47,6 +52,8 @@ func TestStreamPayloadCarriesModelOutput(t *testing.T) {
 		{"chat reasoning delta", `{"choices":[{"delta":{"reasoning_content":"think"}}]}`, true},
 		{"chat tool args delta", `{"choices":[{"delta":{"tool_calls":[{"function":{"name":"run","arguments":"{}"}}]}}]}`, true},
 		{"chat finish only", `{"choices":[{"delta":{},"finish_reason":"stop"}]}`, false},
+		{"chat non-string content", `{"choices":[{"delta":{"content":[]}}]}`, false},
+		{"chat non-string reasoning", `{"choices":[{"delta":{"reasoning_content":{}}}]}`, false},
 
 		// Unknown "type" values still fall through to the payload shapes.
 		{"chat chunk with unknown type", `{"type":"chunk","choices":[{"delta":{"content":"hi"}}]}`, true},

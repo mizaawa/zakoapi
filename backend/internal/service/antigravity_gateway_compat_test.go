@@ -505,6 +505,36 @@ func TestAntigravityCompatChatStreamMapsToolCallAndUsage(t *testing.T) {
 	require.Equal(t, 1, strings.Count(recorder.Body.String(), "data: [DONE]"))
 }
 
+func TestAntigravityCompatSignatureOnlyThinkingKeepsFirstToken(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	svc := newAntigravityCompatService(config.GatewayConfig{MaxLineSize: defaultMaxLineSize}, nil)
+	c, recorder := newAntigravityCompatContext(http.MethodPost, "/v1/chat/completions", nil)
+	body := strings.Join([]string{
+		`data: {"response":{"responseId":"resp_sig","candidates":[{"content":{"parts":[{"text":"","thought":true,"thoughtSignature":"sig1"}]}}]}}`,
+		`data: {"response":{"responseId":"resp_sig","candidates":[{"content":{"parts":[{"text":"hello"}]}}]}}`,
+	}, "\n\n") + "\n\n"
+	resp := &http.Response{
+		StatusCode: http.StatusOK,
+		Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+		Body:       io.NopCloser(strings.NewReader(body)),
+	}
+
+	result, err := svc.handleChatCompletionsStreamingFromAntigravity(
+		c,
+		resp,
+		time.Now(),
+		"gemini-3.1-pro-high",
+		false,
+	)
+
+	require.NoError(t, err)
+	require.NotNil(t, result)
+	// A signature-only thinking frame is meaningful for buffering but is not
+	// model output; the later text delta must still record the first token.
+	require.NotNil(t, result.firstTokenMs)
+	require.Contains(t, recorder.Body.String(), "hello")
+}
+
 func TestAntigravityCompatStreaming_ResponseModelAuditBypass(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	for _, tc := range []struct {

@@ -246,6 +246,13 @@ func (s *antigravityCompatStreamSession) consumeClaudeData(eventType, payload st
 }
 
 func (s *antigravityCompatStreamSession) emitOrBuffer(event apicompat.AnthropicStreamEvent) {
+	// Latch the first output token even after meaningful data has started
+	// flowing: a signature-only thinking frame can be the first meaningful
+	// event, and later text deltas must still record their arrival.
+	if s.firstTokenMs == nil && anthropicStreamEventCarriesOutput(&event) {
+		ms := int(time.Since(s.startTime).Milliseconds())
+		s.firstTokenMs = &ms
+	}
 	if s.meaningfulData {
 		s.adapter.Emit(&event, s.writer)
 		return
@@ -257,10 +264,6 @@ func (s *antigravityCompatStreamSession) emitOrBuffer(event apicompat.AnthropicS
 	}
 
 	s.meaningfulData = true
-	if s.firstTokenMs == nil && anthropicStreamEventCarriesOutput(&event) {
-		ms := int(time.Since(s.startTime).Milliseconds())
-		s.firstTokenMs = &ms
-	}
 	for i := range s.pendingEvents {
 		s.adapter.Emit(&s.pendingEvents[i], s.writer)
 	}

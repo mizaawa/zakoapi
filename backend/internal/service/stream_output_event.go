@@ -34,18 +34,20 @@ func streamPayloadCarriesModelOutput(data []byte) bool {
 		block := root.Get("content_block")
 		return block.Get("type").String() == "tool_use" ||
 			block.Get("type").String() == "server_tool_use" ||
-			block.Get("text").String() != "" ||
-			block.Get("thinking").String() != ""
+			block.Get("type").String() == "image" ||
+			nonEmptyJSONString(block.Get("text")) ||
+			nonEmptyJSONString(block.Get("thinking")) ||
+			nonEmptyJSONString(block.Get("source.data"))
 	case kind == "content_block_delta":
-		return root.Get("delta.text").String() != "" ||
-			root.Get("delta.thinking").String() != "" ||
-			root.Get("delta.partial_json").String() != ""
+		return nonEmptyJSONString(root.Get("delta.text")) ||
+			nonEmptyJSONString(root.Get("delta.thinking")) ||
+			nonEmptyJSONString(root.Get("delta.partial_json"))
 	case strings.HasPrefix(kind, "response."):
 		switch kind {
 		case "response.output_text.delta", "response.output_audio.delta",
 			"response.reasoning_text.delta", "response.reasoning_summary_text.delta",
 			"response.function_call_arguments.delta", "response.refusal.delta":
-			return root.Get("delta").String() != ""
+			return nonEmptyJSONString(root.Get("delta"))
 		}
 		return false
 	case kind == "message_start", kind == "message_delta", kind == "message_stop",
@@ -56,7 +58,11 @@ func streamPayloadCarriesModelOutput(data []byte) bool {
 	// Gemini generateContent chunk.
 	if parts := root.Get("candidates.0.content.parts"); parts.Exists() {
 		for _, part := range parts.Array() {
-			if part.Get("text").String() != "" || part.Get("functionCall.name").String() != "" {
+			if nonEmptyJSONString(part.Get("text")) ||
+				nonEmptyJSONString(part.Get("functionCall.name")) ||
+				nonEmptyJSONString(part.Get("inlineData.data")) ||
+				nonEmptyJSONString(part.Get("executableCode.code")) ||
+				nonEmptyJSONString(part.Get("codeExecutionResult.outcome")) {
 				return true
 			}
 		}
@@ -66,13 +72,20 @@ func streamPayloadCarriesModelOutput(data []byte) bool {
 	// OpenAI chat-completions chunk, including OpenAI-compatible resellers.
 	delta := root.Get("choices.0.delta")
 	if delta.Exists() {
-		return delta.Get("content").String() != "" ||
-			delta.Get("reasoning_content").String() != "" ||
-			delta.Get("reasoning").String() != "" ||
-			delta.Get("tool_calls.0.function.arguments").String() != "" ||
-			delta.Get("tool_calls.0.function.name").String() != ""
+		return nonEmptyJSONString(delta.Get("content")) ||
+			nonEmptyJSONString(delta.Get("reasoning_content")) ||
+			nonEmptyJSONString(delta.Get("reasoning")) ||
+			nonEmptyJSONString(delta.Get("tool_calls.0.function.arguments")) ||
+			nonEmptyJSONString(delta.Get("tool_calls.0.function.name"))
 	}
 	return false
+}
+
+// nonEmptyJSONString reports whether a field is a non-empty JSON string. gjson's
+// String() on arrays and objects returns their raw JSON, which would otherwise
+// make an empty content array look like model output.
+func nonEmptyJSONString(value gjson.Result) bool {
+	return value.Type == gjson.String && value.String() != ""
 }
 
 // sseBlockCarriesModelOutput reports whether a raw SSE block (one or more
@@ -104,8 +117,10 @@ func anthropicStreamEventCarriesOutput(event *apicompat.AnthropicStreamEvent) bo
 		}
 		return block.Type == "tool_use" ||
 			block.Type == "server_tool_use" ||
+			block.Type == "image" ||
 			block.Text != "" ||
-			block.Thinking != ""
+			block.Thinking != "" ||
+			block.Source != nil
 	case "content_block_delta":
 		delta := event.Delta
 		if delta == nil {
