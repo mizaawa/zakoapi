@@ -505,7 +505,7 @@ func (s *OpenAIGatewayService) forwardCustomStreamResponse(
 	flusher, _ := writerFlusher(c)
 	err := relayCustomSSE(reader, s.cfg, account, func(payload []byte) {
 		observeCustomPayload(c, payload, &usage, &responseID)
-		if firstTokenMs == nil {
+		if firstTokenMs == nil && streamPayloadCarriesModelOutput(payload) {
 			ms := int(time.Since(startTime).Milliseconds())
 			firstTokenMs = &ms
 		}

@@ -133,7 +133,7 @@ func (s *GatewayService) handleBedrockStreamingResponse(
 				continue
 			}
 
-			if firstTokenMs == nil {
+			if firstTokenMs == nil && streamPayloadCarriesModelOutput(sseData) {
 				ms := int(time.Since(startTime).Milliseconds())
 				firstTokenMs = &ms
 			}

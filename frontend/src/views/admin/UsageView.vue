@@ -184,7 +184,7 @@ import { useAppStore } from '@/stores/app'; import { adminAPI } from '@/api/admi
 import { getPersistedPageSize } from '@/composables/usePersistedPageSize'
 import { formatReasoningEffort } from '@/utils/format'
 import { formatCacheHitRate } from '@/utils/cacheHitRate'
-import { getEndToEndOutputSpeed } from '@/utils/outputSpeed'
+import { getEndToEndOutputSpeed, getSteadyOutputSpeed } from '@/utils/outputSpeed'
 import { fetchUsageExportPage, USAGE_EXPORT_PAGE_SIZE, USAGE_EXPORT_TIMEOUT } from '@/utils/usageExport'
 import { resolveUsageRequestType, requestTypeToLegacyStream } from '@/utils/usageRequestType'
 import AppLayout from '@/components/layout/AppLayout.vue'; import Pagination from '@/components/common/Pagination.vue'
@@ -619,6 +619,7 @@ const exportToExcel = async () => {
       t('usage.rate'), t('usage.accountMultiplier'), t('usage.original'), t('usage.userBilled'), t('usage.accountBilled'),
       t('usage.firstToken'), t('usage.duration'),
       `${t('usage.outputDeliverySpeed')} (tok/s)`,
+      `${t('usage.outputSpeedAfterFirst')} (tok/s)`,
       t('admin.usage.requestId'), t('usage.userAgent'), t('admin.usage.ipAddress')
     ]
     const ws = XLSX.utils.aoa_to_sheet([headers])
@@ -630,6 +631,7 @@ const exportToExcel = async () => {
       if (c.signal.aborted) break; if (p === 1) { total = res.total; exportProgress.total = total }
       const rows = (res.items || []).map((log: AdminUsageLog) => {
         const speed = getEndToEndOutputSpeed(log)
+        const steadySpeed = getSteadyOutputSpeed(log)
         return [
           log.created_at, log.user?.email || '', log.api_key?.name || '', log.account?.name || '', log.model,
           log.upstream_model || log.model, log.upstream_response_model || '', log.upstream_model_mismatch == null ? '' : t(log.upstream_model_mismatch ? 'common.yes' : 'common.no'), formatReasoningEffort(log.reasoning_effort), log.group?.name || '',
@@ -642,6 +644,7 @@ const exportToExcel = async () => {
           log.total_cost?.toFixed(6) || '0.000000', log.actual_cost?.toFixed(6) || '0.000000',
           ((log.account_stats_cost ?? log.total_cost) * (log.account_rate_multiplier ?? 1)).toFixed(6), log.first_token_ms ?? '', log.duration_ms,
           speed === null ? '' : Number(speed.toFixed(1)),
+          steadySpeed === null ? '' : Number(steadySpeed.toFixed(1)),
           log.request_id || '', log.user_agent || '', log.ip_address || ''
         ]
       })

@@ -290,7 +290,7 @@ func (s *AntigravityGatewayService) handleGeminiStreamingResponse(c *gin.Context
 					payload = string(rewriteGeminiResponseModel([]byte(payload), responseModel))
 				}
 
-				if firstTokenMs == nil {
+				if firstTokenMs == nil && streamPayloadCarriesModelOutput([]byte(payload)) {
 					ms := int(time.Since(startTime).Milliseconds())
 					firstTokenMs = &ms
 				}
@@ -443,7 +443,7 @@ func (s *AntigravityGatewayService) handleGeminiStreamToNonStreaming(c *gin.Cont
 			}
 
 			// 记录首 token 时间
-			if firstTokenMs == nil {
+			if firstTokenMs == nil && streamPayloadCarriesModelOutput(inner) {
 				ms := int(time.Since(startTime).Milliseconds())
 				firstTokenMs = &ms
 			}
@@ -1202,7 +1202,7 @@ func (s *AntigravityGatewayService) handleClaudeStreamingResponse(c *gin.Context
 			// 处理 SSE 行，转换为 Claude 格式
 			claudeEvents := ensureProcessor().ProcessLine(strings.TrimRight(ev.line, "\r\n"))
 			if len(claudeEvents) > 0 {
-				if firstTokenMs == nil {
+				if firstTokenMs == nil && sseBlockCarriesModelOutput(claudeEvents) {
 					ms := int(time.Since(startTime).Milliseconds())
 					firstTokenMs = &ms
 				}

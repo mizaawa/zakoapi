@@ -53,9 +53,13 @@ const messages: Record<string, string> = {
   'usage.accountBilled': 'Account billed',
   'usage.outputDeliverySpeed': 'TPS',
   'usage.outputDeliverySpeedHint': 'Output tokens / recorded total duration (including first-token latency)',
+  'usage.outputSpeedOverall': 'Overall',
+  'usage.outputSpeedAfterFirst': 'After first',
+  'usage.outputSpeedAfterFirstHint': 'Tokens generated after the first token / time remaining once it arrived',
   'usage.performanceNotRecorded': 'Not recorded',
   'usage.performanceNotApplicable': 'N/A',
   'usage.performanceNoOutput': 'No output',
+  'usage.performanceInsufficient': 'Too few tokens',
   'usage.imageUnit': ' images',
   'usage.imageCount': 'Image count',
   'usage.imageBillingSize': 'Billing size',
@@ -191,10 +195,14 @@ describe('admin UsageTable tooltip', () => {
     const speed = wrapper.get('[data-testid="output-delivery-speed"]')
     expect(speed.text()).toBe('47.4 tok/s')
     expect(speed.attributes('title')).toContain('including first-token latency')
+    const afterFirst = wrapper.get('[data-testid="output-delivery-speed-after-first"]')
+    expect(afterFirst.text()).toBe('80.8 tok/s')
+    expect(afterFirst.attributes('title')).toContain('after the first token')
     const performance = wrapper.get('[data-testid="usage-performance"]')
     expect(performance.text()).toContain('10.62s')
     expect(performance.text()).toContain('25.69s')
-    expect(performance.text()).toContain('TPS')
+    expect(performance.text()).toContain('Overall')
+    expect(performance.text()).toContain('After first')
     wrapper.unmount()
   })
 
@@ -209,6 +217,7 @@ describe('admin UsageTable tooltip', () => {
     const performance = wrapper.get('[data-testid="usage-performance"]')
     expect(performance.findAll('span').some((span) => span.text() === '-')).toBe(false)
     expect(wrapper.get('[data-testid="output-delivery-speed"]').text()).toBe('Not recorded')
+    expect(wrapper.get('[data-testid="output-delivery-speed-after-first"]').text()).toBe('Not recorded')
     expect(performance.get('[aria-hidden="true"]').classes()).toContain('bg-gray-200')
     wrapper.unmount()
   })

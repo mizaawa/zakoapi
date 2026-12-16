@@ -290,8 +290,8 @@ func (s *AntigravityGatewayService) streamUpstreamResponse(
 				}
 			}
 
-			// 记录首 token 时间
-			if firstTokenMs == nil && len(line) > 0 {
+			// 记录首 token 时间：只在真正的模型输出事件上打点，避免命中 message_start 等前导帧
+			if firstTokenMs == nil && sseBlockCarriesModelOutput([]byte(line)) {
 				ms := int(time.Since(startTime).Milliseconds())
 				firstTokenMs = &ms
 			}

@@ -289,10 +289,7 @@
               <span class="text-gray-400 dark:text-gray-500">{{ t('usage.latencyDuration') }}</span>
               <span v-if="hasRecordedDuration(row.duration_ms)" class="text-right font-semibold tabular-nums" :class="LATENCY_TEXT_CLASSES[durationSeverity(row.duration_ms)]">{{ formatDuration(row.duration_ms) }}</span>
               <span v-else class="text-right text-[11px] text-gray-400 dark:text-gray-500">{{ t('usage.performanceNotRecorded') }}</span>
-              <span class="text-gray-400 dark:text-gray-500" :title="t('usage.outputDeliverySpeedHint')">
-                <span class="hidden sm:inline">{{ t('usage.outputDeliverySpeed') }}</span>
-                <span class="sm:hidden">{{ t('usage.outputDeliverySpeedShort') }}</span>
-              </span>
+              <span class="text-gray-400 dark:text-gray-500" :title="t('usage.outputDeliverySpeedHint')">{{ t('usage.outputSpeedOverall') }}</span>
               <span
                 v-if="getEndToEndOutputSpeed(row) !== null"
                 data-testid="output-delivery-speed"
@@ -303,6 +300,17 @@
                 <span class="ml-0.5 text-[10px] font-normal text-gray-400 dark:text-gray-500">tok/s</span>
               </span>
               <span v-else data-testid="output-delivery-speed" class="text-right text-[11px] text-gray-400 dark:text-gray-500">{{ t(getOutputSpeedUnavailableReason(row)) }}</span>
+              <span class="text-gray-400 dark:text-gray-500" :title="t('usage.outputSpeedAfterFirstHint')">{{ t('usage.outputSpeedAfterFirst') }}</span>
+              <span
+                v-if="getSteadyOutputSpeed(row) !== null"
+                data-testid="output-delivery-speed-after-first"
+                class="whitespace-nowrap text-right font-semibold tabular-nums text-sky-600 dark:text-sky-400"
+                :title="t('usage.outputSpeedAfterFirstHint')"
+              >
+                {{ getSteadyOutputSpeed(row)?.toFixed(1) }}
+                <span class="ml-0.5 text-[10px] font-normal text-gray-400 dark:text-gray-500">tok/s</span>
+              </span>
+              <span v-else data-testid="output-delivery-speed-after-first" class="text-right text-[11px] text-gray-400 dark:text-gray-500">{{ t(getSteadyOutputSpeedUnavailableReason(row) ?? 'usage.performanceNotRecorded') }}</span>
             </div>
           </div>
         </template>
@@ -484,7 +492,12 @@
                 <span v-else class="text-gray-400">{{ t('usage.performanceNotRecorded') }}</span>
               </span>
               <span v-if="getEndToEndOutputSpeed(row) !== null" :title="t('usage.outputDeliverySpeedHint')">
+                {{ t('usage.outputSpeedOverall') }}
                 <b class="text-sky-600">{{ getEndToEndOutputSpeed(row)?.toFixed(1) }}</b> tok/s
+              </span>
+              <span v-if="getSteadyOutputSpeed(row) !== null" :title="t('usage.outputSpeedAfterFirstHint')">
+                {{ t('usage.outputSpeedAfterFirst') }}
+                <b class="text-sky-600">{{ getSteadyOutputSpeed(row)?.toFixed(1) }}</b> tok/s
               </span>
             </div>
 
@@ -768,7 +781,12 @@ import { formatCacheHitRate, getCacheHitRate, getCacheHitRateClass } from '@/uti
 import { getUsageServiceTierLabel } from '@/utils/usageServiceTier'
 import UsageSpeedBadge from './UsageSpeedBadge.vue'
 import { resolveUsageRequestType } from '@/utils/usageRequestType'
-import { getEndToEndOutputSpeed, getOutputSpeedUnavailableReason } from '@/utils/outputSpeed'
+import {
+  getEndToEndOutputSpeed,
+  getOutputSpeedUnavailableReason,
+  getSteadyOutputSpeed,
+  getSteadyOutputSpeedUnavailableReason,
+} from '@/utils/outputSpeed'
 import { platformAccentColor } from '@/utils/platformColors'
 import {
   LATENCY_BAR_CLASSES,

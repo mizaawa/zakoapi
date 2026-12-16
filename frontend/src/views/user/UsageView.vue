@@ -279,7 +279,7 @@ import UserErrorRequestsTable from '@/components/user/UserErrorRequestsTable.vue
 import { getPersistedPageSize } from '@/composables/usePersistedPageSize'
 import { formatReasoningEffort } from '@/utils/format'
 import { formatCacheHitRate } from '@/utils/cacheHitRate'
-import { getEndToEndOutputSpeed } from '@/utils/outputSpeed'
+import { getEndToEndOutputSpeed, getSteadyOutputSpeed } from '@/utils/outputSpeed'
 import { fetchUsageExportPage, USAGE_EXPORT_PAGE_SIZE, USAGE_EXPORT_TIMEOUT } from '@/utils/usageExport'
 import { fetchUsageWithRetry } from '@/utils/usageRequest'
 import { createUsageRequestQueue } from '@/utils/usageRequestQueue'
@@ -836,9 +836,11 @@ const exportUsage = async (format: 'csv' | 'xlsx') => {
       'First Token (ms)',
       'Duration (ms)',
       'TPS (tok/s)',
+      'TPS after first (tok/s)',
     ]
     const rows = allLogs.map((log) => {
       const speed = getEndToEndOutputSpeed(log)
+      const steadySpeed = getSteadyOutputSpeed(log)
       return [
         log.created_at,
         log.api_key?.name || '',
@@ -859,6 +861,7 @@ const exportUsage = async (format: 'csv' | 'xlsx') => {
         log.first_token_ms ?? '',
         log.duration_ms ?? '',
         speed === null ? '' : Number(speed.toFixed(1)),
+        steadySpeed === null ? '' : Number(steadySpeed.toFixed(1)),
       ]
     })
     if (format === 'xlsx') {

@@ -31,6 +31,7 @@ const messages: Record<string, string> = {
   'admin.usage.failedToLoadUser': 'Failed to load user',
   'usage.cacheHitRate': 'Cache hit rate',
   'usage.outputDeliverySpeed': 'TPS',
+  'usage.outputSpeedAfterFirst': 'After first',
 	'usage.requestedModel': 'Requested model',
 	'usage.sentUpstreamModel': 'Sent upstream model',
 	'usage.upstreamResponseModel': 'Upstream response model',
@@ -793,12 +794,14 @@ describe('admin UsageView columns and export', () => {
   })
 
   it.each([
-    { output_tokens: 101, duration_ms: 345, expected: 292.8 },
-    { output_tokens: 0, duration_ms: 345, expected: '' },
-    { output_tokens: 101, duration_ms: null, expected: '' },
-    { output_tokens: 101, duration_ms: 0, expected: '' },
-    { output_tokens: 101, duration_ms: 345, billing_mode: 'image', expected: '' },
-  ])('exports output delivery speed as $expected for $output_tokens tokens in $duration_ms ms', async ({ expected, ...usage }) => {
+    { output_tokens: 101, duration_ms: 345, expected: 292.8, expectedAfterFirst: '' },
+    { output_tokens: 101, duration_ms: 345, first_token_ms: 45, expected: 292.8, expectedAfterFirst: 333.3 },
+    { output_tokens: 1, duration_ms: 345, first_token_ms: 45, expected: 2.9, expectedAfterFirst: '' },
+    { output_tokens: 0, duration_ms: 345, expected: '', expectedAfterFirst: '' },
+    { output_tokens: 101, duration_ms: null, expected: '', expectedAfterFirst: '' },
+    { output_tokens: 101, duration_ms: 0, expected: '', expectedAfterFirst: '' },
+    { output_tokens: 101, duration_ms: 345, billing_mode: 'image', expected: '', expectedAfterFirst: '' },
+  ])('exports output delivery speed as $expected for $output_tokens tokens in $duration_ms ms', async ({ expected, expectedAfterFirst, ...usage }) => {
     exportList.mockResolvedValue({ items: [usage], total: 1, pages: 1 })
     const wrapper = mountRouteFilteredUsageView()
     await flushPromises()
@@ -809,7 +812,9 @@ describe('admin UsageView columns and export', () => {
     const speedIndex = headers.indexOf('TPS (tok/s)')
     expect(speedIndex).toBeGreaterThan(-1)
     expect(headers[speedIndex - 1]).toBe('usage.duration')
+    expect(headers[speedIndex + 1]).toBe('After first (tok/s)')
     expect(sheetAddAoa.mock.calls[0][1][0][speedIndex]).toBe(expected)
+    expect(sheetAddAoa.mock.calls[0][1][0][speedIndex + 1]).toBe(expectedAfterFirst)
     wrapper.unmount()
   })
 })

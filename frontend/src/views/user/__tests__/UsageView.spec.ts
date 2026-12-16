@@ -794,8 +794,8 @@ describe('user UsageView', () => {
     expect(showSuccess).toHaveBeenCalled()
     expect(csvContent.startsWith('\uFEFF')).toBe(true)
     expect(csvContent.slice(1)).toBe([
-      'Time,API Key Name,Model,Reasoning Effort,Inbound Endpoint,IP Address,Type,Billing Mode,Input Tokens,Output Tokens,Cache Read Tokens,Cache Creation Tokens,Cache Hit Rate,Rate Multiplier,Billed Cost,Original Cost,First Token (ms),Duration (ms),TPS (tok/s)',
-      '2026-03-08T00:00:00Z,demo-key,gpt-5.4,-,,203.0.113.10,Sync,Token,4057,101,278272,4,98.6%,1,0.09288300,0.09288300,12,345,292.8',
+      'Time,API Key Name,Model,Reasoning Effort,Inbound Endpoint,IP Address,Type,Billing Mode,Input Tokens,Output Tokens,Cache Read Tokens,Cache Creation Tokens,Cache Hit Rate,Rate Multiplier,Billed Cost,Original Cost,First Token (ms),Duration (ms),TPS (tok/s),TPS after first (tok/s)',
+      '2026-03-08T00:00:00Z,demo-key,gpt-5.4,-,,203.0.113.10,Sync,Token,4057,101,278272,4,98.6%,1,0.09288300,0.09288300,12,345,292.8,300.3',
     ].join('\n'))
     expect(csvContent).toContain('IP Address')
     expect(csvContent).toContain('203.0.113.10')
@@ -911,8 +911,11 @@ describe('user UsageView', () => {
     const speedIndex = data[0]!.indexOf('TPS (tok/s)')
     expect(speedIndex).toBeGreaterThan(-1)
     expect(data[0]![speedIndex - 1]).toBe('Duration (ms)')
+    expect(data[0]![speedIndex + 1]).toBe('TPS after first (tok/s)')
     expect(data[1]![speedIndex]).toBe(292.8)
     expect(data[1001]![speedIndex]).toBe('')
+    expect(data[1]![speedIndex + 1]).toBe(300.3)
+    expect(data[1001]![speedIndex + 1]).toBe('')
     expect(data[0]).not.toContain('Upstream Endpoint')
     expect(xlsxWrite).toHaveBeenCalledWith(expect.anything(), { bookType: 'xlsx', type: 'array' })
     expect(saveAs).toHaveBeenCalledWith(expect.any(Blob), expect.stringMatching(/^usage_.*\.xlsx$/))

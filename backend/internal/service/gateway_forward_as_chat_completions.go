@@ -445,7 +445,7 @@ func (s *GatewayService) handleCCStreamingFromAnthropic(
 			c.Writer.Flush()
 			return false
 		}
-		if firstChunk {
+		if firstChunk && anthropicStreamEventCarriesOutput(event) {
 			firstChunk = false
 			ms := int(time.Since(startTime).Milliseconds())
 			firstTokenMs = &ms
