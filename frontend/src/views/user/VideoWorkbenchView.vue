@@ -19,7 +19,7 @@
       <form v-show="tab === 'workbench'" id="video-workbench-panel" class="workbench-form" role="tabpanel" aria-labelledby="video-workbench-tab" @submit.prevent="submit">
         <div class="creative-column">
           <div class="field-title"><label for="video-prompt">{{ t('videoWorkbench.prompt') }}</label><span>{{ form.prompt.length.toLocaleString() }} / 32,000</span></div>
-          <textarea id="video-prompt" v-model="form.prompt" maxlength="32000" :placeholder="t('videoWorkbench.promptPlaceholder')" class="prompt-input" spellcheck="false"></textarea>
+          <textarea id="video-prompt" v-model="form.prompt" maxlength="32000" :placeholder="t('videoWorkbench.promptPlaceholder')" class="prompt-input control-field" spellcheck="false"></textarea>
           <div class="key-model-fields">
             <div class="parameter-field">
               <label for="video-key">{{ t('videoWorkbench.apiKey') }}</label>
@@ -397,8 +397,7 @@ h2 { font-size: 21px; font-weight: 600; } .activity { gap: 8px; font-size: 12px;
 }
 .reference-status svg, .reference-note svg { flex: none; }
 .reference-note { display: flex; align-items: center; gap: 5px; }
-.prompt-input { display: block; resize: none; aspect-ratio: 6 / 5; min-height: 0; flex: none; overflow-y: auto; width: 100%; padding: 22px; border: 1px solid transparent; background: var(--md-sys-color-surface); border-radius: 24px; font-size: 14px; line-height: 1.9; }
-.prompt-input:focus { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; } .prompt-input::placeholder { color: var(--md-sys-color-on-surface-variant); }
+.prompt-input { display: block; resize: none; aspect-ratio: 6 / 5; min-height: 0; flex: none; overflow-y: auto; width: 100%; padding: 22px; border-radius: 24px; font-size: 14px; line-height: 1.9; }
 .key-model-fields { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: 16px; margin-top: 25px; }
 .parameter-field { min-width: 0; border: 0; padding: 0; } .parameter-field > label,.parameter-field > legend { display: block; margin-bottom: 12px; font-size: 13px; font-weight: 600; }
 .reference-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 78px; padding: 7px; border: 1px dashed var(--md-sys-color-outline); border-radius: 18px; background: var(--md-sys-color-surface); }

@@ -12609,10 +12609,8 @@ watch(
 }
 
 /* ============ 系统设置 Tab 导航 ============ */
-/* A light, sticky strip: idle tabs are plain text on the surface, the
- * selected tab is a solid honey pill with dark ink (about 6.5:1), and hover
- * or press never repaint the selected tab. The strip scrolls sideways when
- * the labels do not fit, with fades and arrows at the clipped edges. */
+/* The sticky strip scrolls sideways when labels do not fit, with fades and
+ * arrows at the clipped edges. The underline uses the shared selection color. */
 .settings-tabs-shell {
   position: sticky;
   top: 4.75rem;
@@ -12689,7 +12687,7 @@ watch(
   left: 0.875rem;
   height: 2px;
   border-radius: 2px 2px 0 0;
-  background: var(--md-sys-color-primary);
+  background: var(--control-selected);
   content: '';
   opacity: 0;
   transform: scaleX(0.4);

@@ -38,7 +38,7 @@
             v-model="form.prompt"
             maxlength="32000"
             :placeholder="t('imageWorkbench.promptPlaceholder')"
-            class="prompt-input"
+            class="prompt-input control-field"
             spellcheck="false"
           ></textarea>
           <div class="field-title references-title">
@@ -910,17 +910,10 @@ h2 {
   resize: none;
   overflow-y: auto;
   padding: 22px;
-  background: var(--md-sys-color-surface);
-  border: 1px solid transparent;
   border-radius: 1.5rem;
   font-size: 14px;
   line-height: 1.9;
-  color: var(--md-sys-color-on-surface);
 }
-.prompt-input::placeholder {
-  color: var(--md-sys-color-placeholder) !important;
-}
-.prompt-input:focus,
 .custom-ratio input:focus {
   outline: 2px solid var(--md-sys-color-primary);
   outline-offset: 2px;
