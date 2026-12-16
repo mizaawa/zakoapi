@@ -93,14 +93,14 @@ func replaceSSEFrameData(raw, original, updated []byte) []byte {
 		raw = raw[n:]
 		content := trimSSELineEnding(line)
 		if !bytes.HasPrefix(content, []byte("data:")) {
-			out.Write(line)
+			_, _ = out.Write(line)
 			continue
 		}
 		data := bytes.TrimLeft(content[len("data:"):], " \t")
 		part, rest, _ := bytes.Cut(updated, []byte("\n"))
-		out.Write(content[:len(content)-len(data)])
-		out.Write(part)
-		out.Write(line[len(content):])
+		_, _ = out.Write(content[:len(content)-len(data)])
+		_, _ = out.Write(part)
+		_, _ = out.Write(line[len(content):])
 		updated = rest
 	}
 	return out.Bytes()

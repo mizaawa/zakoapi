@@ -1046,7 +1046,7 @@ func (s *OpenAIGatewayService) handleOpenAIImagesStreamingResponse(
 			if int64(fallbackBody.Len()+len(line)) > fallbackLimit {
 				return fmt.Errorf("image JSON response too large")
 			}
-			fallbackBody.Write(line)
+			_, _ = fallbackBody.Write(line)
 			return nil
 		}
 		if strings.TrimSpace(trimmedLine) == "" {
@@ -1063,7 +1063,7 @@ func (s *OpenAIGatewayService) handleOpenAIImagesStreamingResponse(
 			if int64(pending.Len()+len(line)) > fallbackLimit {
 				return fmt.Errorf("image SSE event too large")
 			}
-			pending.Write(line)
+			_, _ = pending.Write(line)
 			if isData {
 				sseData.AddLine(trimmedLine, processSSEData)
 			}
