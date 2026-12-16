@@ -212,7 +212,10 @@
     padding: 0.625rem var(--ke-pad) max(0.625rem, env(safe-area-inset-bottom));
     border-top: 1px solid var(--ke-line);
   }
-  .key-editor-panel .modal-footer .btn { min-height: 2.75rem; }
+  .key-editor-panel .modal-footer .btn {
+    min-height: 2.75rem;
+    @apply rounded-full;
+  }
 }
 
 /* Keep room to edit even above a landscape keyboard; Save and Close stay available. */
