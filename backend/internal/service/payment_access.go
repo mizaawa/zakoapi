@@ -7,6 +7,7 @@ import (
 	"time"
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
+	dbuser "github.com/Wei-Shaw/sub2api/ent/user"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 )
 
@@ -44,9 +45,32 @@ type PaymentAccess struct {
 // HTTP handlers render it exactly like an unknown route.
 var ErrPaymentAccessDenied = infraerrors.NotFound("NOT_FOUND", "not found")
 
-// GetPaymentAccess reads the current grant and settings without an auth cache.
-// Revoking a grant must apply to already-issued sessions and resume tokens.
+// HasExclusiveRechargeAccess checks the current grant for both payment requests
+// and the WeChat OAuth handoff. Neither a cached user nor an admin role suffices.
+func HasExclusiveRechargeAccess(ctx context.Context, client *dbent.Client, userID int64) (bool, error) {
+	if userID <= 0 {
+		return false, nil
+	}
+	if client == nil {
+		return false, fmt.Errorf("payment user repository is unavailable")
+	}
+	return client.User.Query().Where(
+		dbuser.IDEQ(userID), dbuser.StatusEQ(StatusActive), dbuser.ExclusiveRechargeEnabledEQ(true),
+	).Exist(ctx)
+}
+
+// GetPaymentAccess only discloses offerings after the user's access is confirmed.
 func (s *PaymentService) GetPaymentAccess(ctx context.Context, userID int64) (*PaymentAccess, error) {
+	access, err := s.paymentAccess(ctx, userID)
+	if err == nil && access.Allowed {
+		access.SubscriptionPlansAvailable = s.subscriptionPlansAvailable(ctx)
+	}
+	return access, err
+}
+
+// Both the sidebar and user-initiated operations use the same uncached decision.
+// A refusal returns no feature flags, even when the plan catalog is populated.
+func (s *PaymentService) paymentAccess(ctx context.Context, userID int64) (*PaymentAccess, error) {
 	if s.configService == nil || s.configService.settingRepo == nil {
 		return nil, fmt.Errorf("payment configuration is unavailable")
 	}
@@ -58,36 +82,25 @@ func (s *PaymentService) GetPaymentAccess(ctx context.Context, userID int64) (*P
 	if err != nil {
 		return nil, fmt.Errorf("get payment access settings: %w", err)
 	}
-	access := &PaymentAccess{
-		Enabled:                    values[SettingPaymentEnabled] == "true",
-		ExclusiveEnabled:           values[SettingPaymentExclusiveEnabled] == "true",
-		SubscriptionPlansAvailable: s.subscriptionPlansAvailable(ctx),
-		BalanceRechargeAvailable:   values[SettingBalancePayDisabled] != "true",
+	if values[SettingPaymentEnabled] != "true" {
+		return &PaymentAccess{}, nil
 	}
-	access.Allowed = !access.ExclusiveEnabled
-	if !access.ExclusiveEnabled {
-		return access, nil
-	}
-	if userID <= 0 {
-		return &PaymentAccess{SubscriptionPlansAvailable: access.SubscriptionPlansAvailable}, nil
-	}
-	if s.entClient == nil {
-		return nil, fmt.Errorf("payment user repository is unavailable")
-	}
-	user, err := s.entClient.User.Get(ctx, userID)
-	if err != nil {
-		if dbent.IsNotFound(err) {
-			return &PaymentAccess{SubscriptionPlansAvailable: access.SubscriptionPlansAvailable}, nil
+	exclusive := paymentExclusiveEnabled(values[SettingPaymentExclusiveEnabled])
+	if exclusive {
+		granted, err := HasExclusiveRechargeAccess(ctx, s.entClient, userID)
+		if err != nil {
+			return nil, err
 		}
-		return nil, err
+		if !granted {
+			return &PaymentAccess{}, nil
+		}
 	}
-	access.Allowed = user.Status == StatusActive && user.ExclusiveRechargeEnabled
-	if !access.Allowed {
-		// A refused probe keeps the same shape as an unknown resource; the
-		// offering flags are only useful once the caller is allowed in.
-		return &PaymentAccess{SubscriptionPlansAvailable: access.SubscriptionPlansAvailable}, nil
-	}
-	return access, nil
+	return &PaymentAccess{
+		Enabled:                  true,
+		Allowed:                  true,
+		ExclusiveEnabled:         exclusive,
+		BalanceRechargeAvailable: values[SettingBalancePayDisabled] != "true",
+	}, nil
 }
 
 // subscriptionPlansAvailable checks for at least one purchasable plan.
@@ -124,11 +137,11 @@ func (s *PaymentService) subscriptionPlansAvailable(ctx context.Context) bool {
 }
 
 func (s *PaymentService) RequirePaymentAccess(ctx context.Context, userID int64) error {
-	access, err := s.GetPaymentAccess(ctx, userID)
+	access, err := s.paymentAccess(ctx, userID)
 	if err != nil {
 		return err
 	}
-	if !access.Allowed {
+	if !access.Enabled || !access.Allowed {
 		return ErrPaymentAccessDenied
 	}
 	return nil

@@ -49,12 +49,35 @@ func TestPaymentAccessChangesApplyToExistingUsersImmediately(t *testing.T) {
 	require.Equal(t, "NOT_FOUND", infraerrors.Reason(svc.RequirePaymentAccess(ctx, user.ID)))
 }
 
+func TestPaymentAccessRequiresEnabledPaymentAndCurrentGrant(t *testing.T) {
+	ctx := context.Background()
+	client := newPaymentConfigServiceTestClient(t)
+	user, err := client.User.Create().SetEmail("access-policy@example.com").SetPasswordHash("hash").SetExclusiveRechargeEnabled(true).Save(ctx)
+	require.NoError(t, err)
+	repo := &paymentConfigSettingRepoStub{values: map[string]string{SettingPaymentExclusiveEnabled: "true"}}
+	svc := &PaymentService{entClient: client, configService: &PaymentConfigService{settingRepo: repo}}
+	for _, enabled := range []string{"", "false", "unknown"} {
+		repo.values[SettingPaymentEnabled] = enabled
+		access, err := svc.GetPaymentAccess(ctx, user.ID)
+		require.NoError(t, err)
+		require.Equal(t, &PaymentAccess{}, access)
+		require.ErrorIs(t, svc.RequirePaymentAccess(ctx, user.ID), ErrPaymentAccessDenied)
+	}
+	repo.values[SettingPaymentEnabled] = "true"
+	require.NoError(t, svc.RequirePaymentAccess(ctx, user.ID))
+	require.NoError(t, client.User.UpdateOneID(user.ID).SetExclusiveRechargeEnabled(false).Exec(ctx))
+	repo.values[SettingPaymentExclusiveEnabled] = "unknown"
+	require.ErrorIs(t, svc.RequirePaymentAccess(ctx, user.ID), ErrPaymentAccessDenied)
+	repo.values[SettingPaymentExclusiveEnabled] = "false"
+	require.NoError(t, svc.RequirePaymentAccess(ctx, user.ID))
+}
+
 func TestPaymentAccessDoesNotExemptAdminRecharge(t *testing.T) {
 	ctx := context.Background()
 	client := newPaymentConfigServiceTestClient(t)
 	admin, err := client.User.Create().SetEmail("admin-access@example.com").SetPasswordHash("hash").SetRole(RoleAdmin).Save(ctx)
 	require.NoError(t, err)
-	svc := &PaymentService{entClient: client, configService: &PaymentConfigService{settingRepo: &paymentConfigSettingRepoStub{values: map[string]string{SettingPaymentExclusiveEnabled: "true"}}}}
+	svc := &PaymentService{entClient: client, configService: &PaymentConfigService{settingRepo: &paymentConfigSettingRepoStub{values: map[string]string{SettingPaymentEnabled: "true", SettingPaymentExclusiveEnabled: "true"}}}}
 	require.Equal(t, "NOT_FOUND", infraerrors.Reason(svc.RequirePaymentAccess(ctx, admin.ID)))
 	require.NoError(t, client.User.UpdateOneID(admin.ID).SetExclusiveRechargeEnabled(true).Exec(ctx))
 	require.NoError(t, svc.RequirePaymentAccess(ctx, admin.ID))
@@ -77,12 +100,23 @@ func TestPaymentAccessRevocationBlocksExistingResumeAndPublicOrder(t *testing.T)
 	registry := payment.NewRegistry()
 	registry.Register(provider)
 	svc := &PaymentService{entClient: client, registry: registry, providersLoaded: true, resumeService: resume,
-		configService: &PaymentConfigService{settingRepo: &paymentConfigSettingRepoStub{values: map[string]string{SettingPaymentExclusiveEnabled: "true"}}}}
+		configService: &PaymentConfigService{settingRepo: &paymentConfigSettingRepoStub{values: map[string]string{SettingPaymentEnabled: "true", SettingPaymentExclusiveEnabled: "true"}}}}
+	other, err := client.User.Create().SetEmail("other-access@example.com").SetPasswordHash("hash").SetExclusiveRechargeEnabled(true).Save(ctx)
+	require.NoError(t, err)
+	for _, viewerID := range []int64{0, other.ID} {
+		_, err = svc.GetOrderByResumeTokenForViewer(ctx, token, viewerID)
+		require.ErrorIs(t, err, ErrPaymentAccessDenied)
+		_, err = svc.VerifyOrderForViewer(ctx, order.OutTradeNo, viewerID)
+		require.Equal(t, "NOT_FOUND", infraerrors.Reason(err))
+	}
+	verified, err := svc.VerifyOrderForViewer(ctx, order.OutTradeNo, user.ID)
+	require.NoError(t, err)
+	require.Equal(t, order.ID, verified.ID)
 	require.NoError(t, client.User.UpdateOneID(user.ID).SetExclusiveRechargeEnabled(false).Exec(ctx))
-	_, err = svc.GetPublicOrderByResumeToken(ctx, token)
-	require.Equal(t, "NOT_FOUND", infraerrors.Reason(err))
-	_, err = svc.VerifyOrderPublic(ctx, order.OutTradeNo)
-	require.Equal(t, "NOT_FOUND", infraerrors.Reason(err))
+	_, err = svc.GetOrderByResumeTokenForViewer(ctx, token, user.ID)
+	require.ErrorIs(t, err, ErrPaymentAccessDenied)
+	_, err = svc.VerifyOrderForViewer(ctx, order.OutTradeNo, user.ID)
+	require.ErrorIs(t, err, ErrPaymentAccessDenied)
 	require.Zero(t, provider.queryCount)
 	stored, err := client.PaymentOrder.Get(ctx, order.ID)
 	require.NoError(t, err)
@@ -174,6 +208,17 @@ func TestPaymentAccessReportsWhetherSubscriptionPlansExist(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, access.SubscriptionPlansAvailable)
 	require.Contains(t, access.Fingerprint(), ":true")
+
+	// Even a cached positive plan count is private when the user has no grant.
+	exclusive := true
+	require.NoError(t, svc.configService.UpdatePaymentConfig(ctx, UpdatePaymentConfigRequest{PaymentExclusiveEnabled: &exclusive}))
+	user, err := client.User.Create().SetEmail("no-catalog@example.com").SetPasswordHash("hash").Save(ctx)
+	require.NoError(t, err)
+	for _, id := range []int64{0, user.ID, user.ID + 1} {
+		access, err = svc.GetPaymentAccess(ctx, id)
+		require.NoError(t, err)
+		require.Equal(t, &PaymentAccess{}, access)
+	}
 }
 
 func TestPaymentAccessReportsWhetherBalanceRechargeIsAvailable(t *testing.T) {

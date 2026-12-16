@@ -737,12 +737,13 @@ const flagDegradationMonitor = makeSidebarFlag(FeatureFlags.degradationMonitor)
 const flagImageWorkbench = makeSidebarFlag(FeatureFlags.imageWorkbench)
 const flagVideoWorkbench = makeSidebarFlag(FeatureFlags.videoWorkbench)
 const paymentAccess = usePaymentAccessStore()
-const flagPayment = () => paymentAccess.allowed
+// Hide stale links while a resumed tab or an authorization change is rechecked.
+const flagPayment = () => paymentAccess.allowed && !paymentAccess.reconfirming
 // The purchase page carries both the top-up tab and the subscription tab, so
 // either offering keeps the entry visible. `undefined` (older backend / not yet
 // refreshed) stays visible.
 const flagPurchaseSubscription = () =>
-  paymentAccess.allowed &&
+  flagPayment() &&
   (paymentAccess.access?.subscription_plans_available !== false ||
     paymentAccess.access?.balance_recharge_available !== false)
 const flagAvailableChannels = makeSidebarFlag(FeatureFlags.availableChannels)

@@ -25,7 +25,8 @@ const paymentPageHidden = computed(() => route.name !== 'NotFound' && isUserPaym
   authStore.isAuthenticated
     ? !paymentAccess.allowed
     : paymentAccess.access?.allowed === false || route.meta.requiresAuth !== false ||
-      appStore.cachedPublicSettings?.payment_exclusive_enabled !== false
+      appStore.cachedPublicSettings?.payment_enabled !== true ||
+      appStore.cachedPublicSettings.payment_exclusive_enabled !== false
 ))
 const PAYMENT_ACCESS_RETRY_MIN_MS = 3000
 const PAYMENT_ACCESS_RETRY_MAX_MS = 30000
@@ -40,12 +41,12 @@ function stopPaymentAccessRefresh() {
   paymentAccessTimer = null
 }
 
-async function refreshPaymentAccess() {
+async function refreshPaymentAccess(force = false) {
   stopPaymentAccessRefresh()
   paymentAccessRetryDelay = PAYMENT_ACCESS_RETRY_MIN_MS
   const generation = paymentAccessRefreshGeneration
   if (!authStore.isAuthenticated || document.visibilityState === 'hidden') return
-  await paymentAccess.refresh()
+  await paymentAccess.refresh(force)
   if (generation === paymentAccessRefreshGeneration && authStore.isAuthenticated && !document.hidden) {
     paymentAccessTimer = setTimeout(watchPaymentAccess, 0)
   }
@@ -55,7 +56,7 @@ async function watchPaymentAccess() {
   const generation = paymentAccessRefreshGeneration
   const received = await paymentAccess.waitForChange()
   if (generation === paymentAccessRefreshGeneration && authStore.isAuthenticated && !document.hidden) {
-    // Failed watches keep the confirmed grant, so back off instead of polling a struggling server.
+    // Retry failed checks with backoff; only a new server response can restore access.
     const delay = received ? 0 : paymentAccessRetryDelay
     paymentAccessRetryDelay = received
       ? PAYMENT_ACCESS_RETRY_MIN_MS
@@ -64,9 +65,13 @@ async function watchPaymentAccess() {
   }
 }
 
+function onPaymentAccessChanged() {
+  void refreshPaymentAccess(true)
+}
+
 function onPaymentAccessDenied(event: Event) {
   if ((event as CustomEvent<{ status?: number }>).detail?.status === 404 && authStore.isAuthenticated) {
-    // Missing orders use the same 404 as revoked access; confirm a fresh grant before hiding the menu.
+    // A missing order also returns 404. Confirm access before unmounting the active payment page.
     void paymentAccess.refresh(true)
     return
   }
@@ -120,7 +125,7 @@ watch(
 function onVisibilityChange() {
   if (document.visibilityState === 'visible' && authStore.isAuthenticated) {
     announcementStore.fetchAnnouncements()
-    void refreshPaymentAccess()
+    void refreshPaymentAccess(true)
   } else {
     stopPaymentAccessRefresh()
   }
@@ -195,7 +200,7 @@ router.afterEach(() => {
 onBeforeUnmount(() => {
   stopPaymentAccessRefresh()
   window.removeEventListener('payment-access-denied', onPaymentAccessDenied)
-  window.removeEventListener('payment-access-changed', refreshPaymentAccess)
+  window.removeEventListener('payment-access-changed', onPaymentAccessChanged)
   cancelAnnouncementLoginTimer()
   document.removeEventListener('visibilitychange', onVisibilityChange)
   window.removeEventListener('admin-compliance-required', onAdminComplianceRequired)
@@ -203,7 +208,7 @@ onBeforeUnmount(() => {
 
 onMounted(async () => {
   window.addEventListener('payment-access-denied', onPaymentAccessDenied)
-  window.addEventListener('payment-access-changed', refreshPaymentAccess)
+  window.addEventListener('payment-access-changed', onPaymentAccessChanged)
   window.addEventListener('admin-compliance-required', onAdminComplianceRequired)
 
   // Check if setup is needed

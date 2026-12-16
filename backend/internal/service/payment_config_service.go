@@ -253,7 +253,7 @@ func (s *PaymentConfigService) GetPaymentConfig(ctx context.Context) (*PaymentCo
 
 func (s *PaymentConfigService) parsePaymentConfig(vals map[string]string) *PaymentConfig {
 	cfg := &PaymentConfig{
-		PaymentExclusiveEnabled:   vals[SettingPaymentExclusiveEnabled] == "true",
+		PaymentExclusiveEnabled:   paymentExclusiveEnabled(vals[SettingPaymentExclusiveEnabled]),
 		Enabled:                   vals[SettingPaymentEnabled] == "true",
 		MinAmount:                 pcParseFloat(vals[SettingMinRechargeAmount], 1),
 		MaxAmount:                 pcParseFloat(vals[SettingMaxRechargeAmount], 0),

@@ -11,6 +11,15 @@ import (
 )
 
 func (s *PaymentService) GetPublicOrderByResumeToken(ctx context.Context, token string) (*dbent.PaymentOrder, error) {
+	return s.GetOrderByResumeTokenForViewer(ctx, token, 0)
+}
+
+// GetOrderByResumeTokenForViewer checks the caller before parsing a checkout
+// continuation. The token identifies an order, not the current signed-in user.
+func (s *PaymentService) GetOrderByResumeTokenForViewer(ctx context.Context, token string, viewerID int64) (*dbent.PaymentOrder, error) {
+	if err := s.RequirePaymentAccess(ctx, viewerID); err != nil {
+		return nil, err
+	}
 	claims, err := s.paymentResume().ParseToken(strings.TrimSpace(token))
 	if err != nil {
 		return nil, err
@@ -22,6 +31,9 @@ func (s *PaymentService) GetPublicOrderByResumeToken(ctx context.Context, token 
 			return nil, infraerrors.NotFound("NOT_FOUND", "order not found")
 		}
 		return nil, fmt.Errorf("get order by resume token: %w", err)
+	}
+	if viewerID != 0 && viewerID != order.UserID {
+		return nil, ErrPaymentAccessDenied
 	}
 	if claims.UserID > 0 && order.UserID != claims.UserID {
 		return nil, invalidResumeTokenMatchError()
@@ -45,9 +57,6 @@ func (s *PaymentService) GetPublicOrderByResumeToken(ctx context.Context, token 
 	}
 	if claims.PaymentType != "" && NormalizeVisibleMethod(order.PaymentType) != NormalizeVisibleMethod(claims.PaymentType) {
 		return nil, invalidResumeTokenMatchError()
-	}
-	if err := s.RequirePaymentAccess(ctx, order.UserID); err != nil {
-		return nil, err
 	}
 	if (order.Status == OrderStatusPending || order.Status == OrderStatusExpired) && s.beginPublicPaymentQuery(order.ID) {
 		defer s.finishPublicPaymentQuery(order.ID)

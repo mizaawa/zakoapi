@@ -184,13 +184,13 @@ describe('feature route guard', () => {
 
   it.each(['/purchase', '/orders', '/payment/result', '/auth/wechat/payment/callback'])('hides an exclusive anonymous payment path %s', async path => {
     authStore.isAuthenticated = false
-    appStore.fetchPublicSettings.mockResolvedValue({ payment_exclusive_enabled: true })
+    appStore.fetchPublicSettings.mockResolvedValue({ payment_enabled: true, payment_exclusive_enabled: true })
     const { navigation, next } = runGuard({ requiresAuth: !path.startsWith('/payment/') && !path.startsWith('/auth/') }, path)
     await navigation
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ name: 'NotFound', replace: true }))
   })
 
-  it.each([null, { payment_exclusive_enabled: undefined }, { payment_exclusive_enabled: false, payment_enabled: false }])(
+  it.each([null, { payment_enabled: true }, { payment_exclusive_enabled: false }, { payment_exclusive_enabled: false, payment_enabled: false }])(
     'hides anonymous payment continuations when the feature state is unknown or disabled: %j', async settings => {
       authStore.isAuthenticated = false
       appStore.fetchPublicSettings.mockResolvedValue(settings)
@@ -231,12 +231,12 @@ describe('feature route guard', () => {
 
   it('rechecks a session established during an anonymous payment continuation check', async () => {
     authStore.isAuthenticated = false
-    const deferred = createDeferred<{ payment_exclusive_enabled: boolean }>()
+    const deferred = createDeferred<{ payment_enabled: boolean; payment_exclusive_enabled: boolean }>()
     appStore.fetchPublicSettings.mockReturnValue(deferred.promise)
     paymentAccess.refresh.mockResolvedValue({ enabled: false, allowed: false, exclusive_enabled: false })
     const { navigation, next } = runGuard({ requiresAuth: false }, '/payment/result')
     authStore.isAuthenticated = true
-    deferred.resolve({ payment_exclusive_enabled: false })
+    deferred.resolve({ payment_enabled: true, payment_exclusive_enabled: false })
     await navigation
     expect(paymentAccess.refresh).toHaveBeenCalledOnce()
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ name: 'NotFound' }))
@@ -253,7 +253,7 @@ describe('feature route guard', () => {
 
   it('preserves anonymous payment continuations when exclusive mode is off', async () => {
     authStore.isAuthenticated = false
-    appStore.fetchPublicSettings.mockResolvedValue({ payment_exclusive_enabled: false })
+    appStore.fetchPublicSettings.mockResolvedValue({ payment_enabled: true, payment_exclusive_enabled: false })
     const { navigation, next } = runGuard({ requiresAuth: false }, '/payment/result')
     await navigation
     expect(next).toHaveBeenCalledWith()

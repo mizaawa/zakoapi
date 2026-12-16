@@ -17,6 +17,7 @@ func RegisterPaymentRoutes(
 	webhookHandler *handler.PaymentWebhookHandler,
 	adminPaymentHandler *admin.PaymentHandler,
 	jwtAuth middleware.JWTAuthMiddleware,
+	optionalJWTAuth middleware.OptionalJWTAuthMiddleware,
 	adminAuth middleware.AdminAuthMiddleware,
 	auditLog middleware.AuditLogMiddleware,
 	settingService *service.SettingService,
@@ -48,12 +49,11 @@ func RegisterPaymentRoutes(
 		}
 	}
 
-	// --- Public payment endpoints (no auth) ---
-	// Signed resume-token recovery is the preferred public lookup path.
-	// The legacy anonymous out_trade_no verify endpoint remains available as a
-	// persisted-state compatibility path for staggered upgrades.
+	// Ordinary mode permits anonymous continuations. In exclusive mode the
+	// service requires the authenticated order owner and a current grant.
 	public := v1.Group("/payment/public")
 	public.Use(panelRateLimiter.PublicIP())
+	public.Use(gin.HandlerFunc(optionalJWTAuth))
 	{
 		public.POST("/orders/verify", paymentHandler.VerifyOrderPublic)
 		public.POST("/orders/resolve", paymentHandler.ResolveOrderPublicByResumeToken)

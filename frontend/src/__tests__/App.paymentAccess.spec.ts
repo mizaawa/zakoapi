@@ -31,8 +31,8 @@ beforeEach(() => {
   unmounted.mockReset()
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
   stores.app = reactive({
-    siteName: 'Test', siteLogo: '', cachedPublicSettings: { payment_exclusive_enabled: false },
-    fetchPublicSettings: vi.fn().mockResolvedValue({ payment_exclusive_enabled: false }),
+    siteName: 'Test', siteLogo: '', cachedPublicSettings: { payment_enabled: true, payment_exclusive_enabled: false },
+    fetchPublicSettings: vi.fn().mockResolvedValue({ payment_enabled: true, payment_exclusive_enabled: false }),
   })
   stores.auth = reactive({ isAuthenticated: true, isAdmin: false, user: { id: 10 } })
   stores.payment = reactive({
@@ -75,6 +75,18 @@ async function mountPayment(path = '/purchase?from=test#resume', requiresAuth = 
 }
 
 describe('open payment page authorization', () => {
+  it('forces a new decision after a hidden tab resumes or the policy changes', async () => {
+    await mountPayment()
+    stores.payment.refresh.mockClear()
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(stores.payment.refresh).toHaveBeenLastCalledWith(true)
+    stores.payment.refresh.mockClear()
+    window.dispatchEvent(new Event('payment-access-changed'))
+    expect(stores.payment.refresh).toHaveBeenLastCalledWith(true)
+    await flushPromises()
+  })
+
   it('unmounts a revoked page immediately and renders the ordinary 404 at the same URL', async () => {
     await mountPayment()
     expect(wrapper!.find('[data-testid="protected-payment"]').exists()).toBe(true)
@@ -91,6 +103,17 @@ describe('open payment page authorization', () => {
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('NotFound')
     expect(router.currentRoute.value.fullPath).toBe('/purchase?from=test#resume')
+  })
+
+  it('removes the anonymous payment view if public settings stop confirming payment is enabled', async () => {
+    stores.auth.isAuthenticated = false
+    stores.payment.access = null
+    await mountPayment('/payment/result', false)
+    expect(wrapper!.find('[data-testid="protected-payment"]').exists()).toBe(true)
+    stores.app.cachedPublicSettings = { payment_exclusive_enabled: false }
+    await flushPromises()
+    expect(wrapper!.find('[data-testid="protected-payment"]').exists()).toBe(false)
+    expect(router.currentRoute.value.name).toBe('NotFound')
   })
 
   it('hides an anonymous continuation immediately when its payment request is denied', async () => {

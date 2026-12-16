@@ -5,6 +5,12 @@ import (
 	"fmt"
 )
 
+// An unset switch predates exclusive mode. An unrecognized nonempty setting
+// must not silently make an exclusive installation public.
+func paymentExclusiveEnabled(value string) bool {
+	return value != "" && value != "false"
+}
+
 // GetPaymentAccessSettings bypasses public-settings caches so revocations and
 // disabling payment also apply to the browser's OAuth handoff immediately.
 func (s *SettingService) GetPaymentAccessSettings(ctx context.Context) (enabled, exclusive bool, err error) {
@@ -15,5 +21,5 @@ func (s *SettingService) GetPaymentAccessSettings(ctx context.Context) (enabled,
 	if err != nil {
 		return false, false, err
 	}
-	return values[SettingPaymentEnabled] == "true", values[SettingPaymentExclusiveEnabled] == "true", nil
+	return values[SettingPaymentEnabled] == "true", paymentExclusiveEnabled(values[SettingPaymentExclusiveEnabled]), nil
 }

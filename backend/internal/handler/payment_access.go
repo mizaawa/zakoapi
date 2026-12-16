@@ -11,6 +11,7 @@ import (
 )
 
 func (h *PaymentHandler) GetPaymentAccess(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
 	subject, ok := requireAuth(c)
 	if !ok {
 		return
@@ -26,8 +27,15 @@ func (h *PaymentHandler) GetPaymentAccess(c *gin.Context) {
 		writePaymentAccessError(c, err)
 		return
 	}
-	c.Header("Cache-Control", "no-store")
-	response.Success(c, access)
+	if !access.Allowed {
+		response.Success(c, access)
+		return
+	}
+	// A different browser tab may have changed the active account mid-request.
+	response.Success(c, struct {
+		*service.PaymentAccess
+		UserID int64 `json:"user_id"`
+	}{access, subject.UserID})
 }
 
 func (h *PaymentHandler) RequirePaymentAccess(c *gin.Context) {
@@ -36,14 +44,8 @@ func (h *PaymentHandler) RequirePaymentAccess(c *gin.Context) {
 		c.Abort()
 		return
 	}
-	access, err := h.paymentService.GetPaymentAccess(c.Request.Context(), subject.UserID)
-	if err != nil {
+	if err := h.paymentService.RequirePaymentAccess(c.Request.Context(), subject.UserID); err != nil {
 		writePaymentAccessError(c, err)
-		c.Abort()
-		return
-	}
-	if !access.Enabled || !access.Allowed {
-		writePaymentAccessError(c, service.ErrPaymentAccessDenied)
 		c.Abort()
 		return
 	}

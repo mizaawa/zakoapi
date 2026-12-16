@@ -578,7 +578,8 @@ func (h *PaymentHandler) VerifyOrderPublic(c *gin.Context) {
 		return
 	}
 
-	order, err := h.paymentService.VerifyOrderPublic(c.Request.Context(), req.OutTradeNo)
+	subject, _ := middleware2.GetAuthSubjectFromContext(c)
+	order, err := h.paymentService.VerifyOrderForViewer(c.Request.Context(), req.OutTradeNo, subject.UserID)
 	if err != nil {
 		writePaymentAccessError(c, err)
 		return
@@ -595,7 +596,8 @@ func (h *PaymentHandler) ResolveOrderPublicByResumeToken(c *gin.Context) {
 		return
 	}
 
-	order, err := h.paymentService.GetPublicOrderByResumeToken(c.Request.Context(), req.ResumeToken)
+	subject, _ := middleware2.GetAuthSubjectFromContext(c)
+	order, err := h.paymentService.GetOrderByResumeTokenForViewer(c.Request.Context(), req.ResumeToken, subject.UserID)
 	if err != nil {
 		writePaymentAccessError(c, err)
 		return

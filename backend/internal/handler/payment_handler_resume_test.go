@@ -16,6 +16,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/enttest"
 	"github.com/Wei-Shaw/sub2api/internal/payment"
 	"github.com/Wei-Shaw/sub2api/internal/repository"
+	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
@@ -119,7 +120,9 @@ func TestVerifyOrderPublicReturnsLegacyOrderState(t *testing.T) {
 		Save(context.Background())
 	require.NoError(t, err)
 
-	configSvc := service.NewPaymentConfigService(client, repository.NewSettingRepository(client), nil)
+	settings := repository.NewSettingRepository(client)
+	require.NoError(t, settings.Set(context.Background(), service.SettingPaymentEnabled, "true"))
+	configSvc := service.NewPaymentConfigService(client, settings, nil)
 	paymentSvc := service.NewPaymentService(client, payment.NewRegistry(), nil, nil, nil, configSvc, nil, nil, nil)
 	h := NewPaymentHandler(paymentSvc, nil)
 
@@ -219,7 +222,9 @@ func TestResolveOrderPublicByResumeTokenReturnsFrontendContractFields(t *testing
 	})
 	require.NoError(t, err)
 
-	configSvc := service.NewPaymentConfigService(client, repository.NewSettingRepository(client), []byte("0123456789abcdef0123456789abcdef"))
+	settings := repository.NewSettingRepository(client)
+	require.NoError(t, settings.Set(context.Background(), service.SettingPaymentEnabled, "true"))
+	configSvc := service.NewPaymentConfigService(client, settings, []byte("0123456789abcdef0123456789abcdef"))
 	paymentSvc := service.NewPaymentService(client, payment.NewRegistry(), nil, nil, nil, configSvc, nil, nil, nil)
 	h := NewPaymentHandler(paymentSvc, nil)
 
@@ -254,6 +259,27 @@ func TestResolveOrderPublicByResumeTokenReturnsFrontendContractFields(t *testing
 	require.Contains(t, resp.Data, "created_at")
 	require.Contains(t, resp.Data, "expires_at")
 	require.Contains(t, resp.Data, "refund_amount")
+
+	// The same continuation now requires an authenticated, currently authorized owner.
+	ctxDB := context.Background()
+	require.NoError(t, settings.Set(ctxDB, service.SettingPaymentExclusiveEnabled, "true"))
+	require.NoError(t, client.User.UpdateOneID(user.ID).SetExclusiveRechargeEnabled(true).Exec(ctxDB))
+	resolve := func(viewerID int64) int {
+		r := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(r)
+		if viewerID != 0 {
+			c.Set(string(middleware.ContextKeyUser), middleware.AuthSubject{UserID: viewerID})
+		}
+		c.Request = httptest.NewRequest(http.MethodPost, ctx.Request.URL.Path,
+			bytes.NewBufferString(`{"resume_token":"`+token+`"}`))
+		c.Request.Header.Set("Content-Type", "application/json")
+		h.ResolveOrderPublicByResumeToken(c)
+		return r.Code
+	}
+	require.Equal(t, http.StatusNotFound, resolve(0))
+	require.Equal(t, http.StatusOK, resolve(user.ID))
+	require.NoError(t, client.User.UpdateOneID(user.ID).SetExclusiveRechargeEnabled(false).Exec(ctxDB))
+	require.Equal(t, http.StatusNotFound, resolve(user.ID))
 }
 
 func TestResolveOrderPublicByResumeTokenReturnsBadRequestForMismatchedToken(t *testing.T) {
@@ -307,7 +333,9 @@ func TestResolveOrderPublicByResumeTokenReturnsBadRequestForMismatchedToken(t *t
 	})
 	require.NoError(t, err)
 
-	configSvc := service.NewPaymentConfigService(client, repository.NewSettingRepository(client), []byte("0123456789abcdef0123456789abcdef"))
+	settings := repository.NewSettingRepository(client)
+	require.NoError(t, settings.Set(context.Background(), service.SettingPaymentEnabled, "true"))
+	configSvc := service.NewPaymentConfigService(client, settings, []byte("0123456789abcdef0123456789abcdef"))
 	paymentSvc := service.NewPaymentService(client, payment.NewRegistry(), nil, nil, nil, configSvc, nil, nil, nil)
 	h := NewPaymentHandler(paymentSvc, nil)
 

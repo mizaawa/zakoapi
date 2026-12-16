@@ -505,12 +505,12 @@ func (h *AuthHandler) requireWeChatPaymentOAuthAccess(c *gin.Context, token stri
 		return true
 	}
 	claims, err := h.wechatPaymentResumeService().ParseWeChatPaymentAccessToken(token)
-	if err != nil || h.entClient() == nil {
+	if err != nil {
 		writePaymentAccessError(c, service.ErrPaymentAccessDenied)
 		return false
 	}
-	user, err := h.entClient().User.Get(c.Request.Context(), claims.UserID)
-	if err != nil || user.Status != service.StatusActive || !user.ExclusiveRechargeEnabled {
+	granted, err := service.HasExclusiveRechargeAccess(c.Request.Context(), h.entClient(), claims.UserID)
+	if err != nil || !granted {
 		writePaymentAccessError(c, service.ErrPaymentAccessDenied)
 		return false
 	}

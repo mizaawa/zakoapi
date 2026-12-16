@@ -374,18 +374,25 @@ func (s *PaymentService) ReconcilePendingWxpayOrders(ctx context.Context) (int, 
 // triggering any upstream reconciliation. Signed resume-token recovery is the
 // only public recovery path allowed to query upstream state.
 func (s *PaymentService) VerifyOrderPublic(ctx context.Context, outTradeNo string) (*dbent.PaymentOrder, error) {
+	return s.VerifyOrderForViewer(ctx, outTradeNo, 0)
+}
+
+// VerifyOrderForViewer treats a zero viewer as anonymous, never as the order owner.
+func (s *PaymentService) VerifyOrderForViewer(ctx context.Context, outTradeNo string, viewerID int64) (*dbent.PaymentOrder, error) {
 	outTradeNo, err := normalizeOrderLookupOutTradeNo(outTradeNo)
 	if err != nil {
 		return nil, err
 	}
-	o, err := s.entClient.PaymentOrder.Query().
-		Where(paymentorder.OutTradeNo(outTradeNo)).
-		Only(ctx)
+	if err := s.RequirePaymentAccess(ctx, viewerID); err != nil {
+		return nil, err
+	}
+	query := s.entClient.PaymentOrder.Query().Where(paymentorder.OutTradeNo(outTradeNo))
+	if viewerID != 0 {
+		query = query.Where(paymentorder.UserID(viewerID))
+	}
+	o, err := query.Only(ctx)
 	if err != nil {
 		return nil, infraerrors.NotFound("NOT_FOUND", "order not found")
-	}
-	if err := s.RequirePaymentAccess(ctx, o.UserID); err != nil {
-		return nil, err
 	}
 	return o, nil
 }

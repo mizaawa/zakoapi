@@ -12,7 +12,7 @@ const stores = vi.hoisted(() => ({
   app: {} as Record<string, unknown>,
   auth: {} as Record<string, unknown>,
   admin: {} as Record<string, unknown>,
-  payment: { allowed: true, access: null as PaymentAccess | null },
+  payment: { allowed: true, reconfirming: false, access: null as PaymentAccess | null },
 }))
 
 vi.mock('@/stores', () => ({
@@ -72,7 +72,7 @@ function purchaseLink(label = '充值/订阅') {
 
 beforeEach(() => {
   stores.payment = reactive({
-    allowed: true, access: { enabled: true, allowed: true, exclusive_enabled: true },
+    allowed: true, reconfirming: false, access: { enabled: true, allowed: true, exclusive_enabled: true },
   })
   localStorage.setItem('sub2api-admin-panel-expanded', 'true')
 })
@@ -119,9 +119,12 @@ describe('AppSidebar exclusive payment indicator', () => {
     expect(findMenuLink('我的订单')).toBeUndefined()
   })
 
-  it('keeps the indicator absent until the payment access snapshot is available', async () => {
+  it.each([false, true])('hides payment links until access is confirmed for administrator=%s', async admin => {
+    stores.payment.allowed = false
     stores.payment.access = null
-    await renderSidebar()
+    await renderSidebar(admin)
+    expect(findMenuLink('充值/订阅')).toBeUndefined()
+    expect(findMenuLink('我的订单')).toBeUndefined()
     expect(wrapper.find('.sidebar-exclusive-badge').exists()).toBe(false)
   })
 
@@ -147,6 +150,17 @@ describe('AppSidebar exclusive payment indicator', () => {
     expect(purchase.get('.sidebar-exclusive-badge').text()).toBe('专属')
     expect(purchase.attributes('href')).toBe('/purchase')
     expect(purchase.attributes('title')).toBeUndefined()
+  })
+
+  it('suspends both links until a resumed tab has confirmed its current grant', async () => {
+    stores.payment.reconfirming = true
+    await renderSidebar()
+    expect(findMenuLink('充值/订阅')).toBeUndefined()
+    expect(findMenuLink('我的订单')).toBeUndefined()
+    stores.payment.reconfirming = false
+    await flushPromises()
+    expect(findMenuLink('充值/订阅')).toBeDefined()
+    expect(findMenuLink('我的订单')).toBeDefined()
   })
 
   it('removes the payment links and indicator when access is revoked', async () => {

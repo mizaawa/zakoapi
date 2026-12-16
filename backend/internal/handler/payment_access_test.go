@@ -53,6 +53,13 @@ func TestPaymentAccessMiddlewareRevokesExistingSessionAndKeepsAccessProbe(t *tes
 		return r
 	}
 	require.Equal(t, http.StatusNoContent, request("/payment/config").Code)
+	var confirmed struct {
+		Data struct {
+			UserID int64 `json:"user_id"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(request("/payment/access").Body.Bytes(), &confirmed))
+	require.Equal(t, user.ID, confirmed.Data.UserID)
 	require.NoError(t, client.User.UpdateOneID(user.ID).SetExclusiveRechargeEnabled(false).Exec(ctx))
 	denied := request("/payment/config")
 	unknown := request("/unknown")
@@ -62,6 +69,7 @@ func TestPaymentAccessMiddlewareRevokesExistingSessionAndKeepsAccessProbe(t *tes
 	probe := request("/payment/access")
 	require.Equal(t, http.StatusOK, probe.Code)
 	require.Equal(t, "no-store", probe.Header().Get("Cache-Control"))
+	require.NotContains(t, probe.Body.String(), `"user_id"`)
 	var result struct {
 		Data service.PaymentAccess `json:"data"`
 	}

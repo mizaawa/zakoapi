@@ -944,7 +944,7 @@ router.beforeEach(async (to, _from, next) => {
       } catch {
         // A failed check must not expose a public payment continuation.
       }
-      if (!settings || settings.payment_enabled === false || settings.payment_exclusive_enabled !== false) {
+      if (settings?.payment_enabled !== true || settings.payment_exclusive_enabled !== false) {
         next(notFoundLocation(to))
         return
       }

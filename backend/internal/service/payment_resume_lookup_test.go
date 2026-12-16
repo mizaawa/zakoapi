@@ -88,7 +88,7 @@ func TestGetPublicOrderByResumeTokenReturnsMatchingOrder(t *testing.T) {
 	svc := &PaymentService{
 		entClient:     client,
 		resumeService: resumeSvc,
-		configService: &PaymentConfigService{settingRepo: &paymentConfigSettingRepoStub{}},
+		configService: &PaymentConfigService{settingRepo: &paymentConfigSettingRepoStub{values: map[string]string{SettingPaymentEnabled: "true"}}},
 	}
 
 	got, err := svc.GetPublicOrderByResumeToken(ctx, token)
@@ -141,7 +141,7 @@ func TestGetPublicOrderByResumeTokenRejectsSnapshotMismatch(t *testing.T) {
 	svc := &PaymentService{
 		entClient:     client,
 		resumeService: resumeSvc,
-		configService: &PaymentConfigService{settingRepo: &paymentConfigSettingRepoStub{}},
+		configService: &PaymentConfigService{settingRepo: &paymentConfigSettingRepoStub{values: map[string]string{SettingPaymentEnabled: "true"}}},
 	}
 
 	_, err = svc.GetPublicOrderByResumeToken(ctx, token)
@@ -199,7 +199,7 @@ func TestGetPublicOrderByResumeTokenUsesSnapshotAuthorityWhenColumnsDiffer(t *te
 	svc := &PaymentService{
 		entClient:     client,
 		resumeService: resumeSvc,
-		configService: &PaymentConfigService{settingRepo: &paymentConfigSettingRepoStub{}},
+		configService: &PaymentConfigService{settingRepo: &paymentConfigSettingRepoStub{values: map[string]string{SettingPaymentEnabled: "true"}}},
 	}
 
 	got, err := svc.GetPublicOrderByResumeToken(ctx, token)
@@ -254,7 +254,7 @@ func TestGetPublicOrderByResumeTokenChecksUpstreamForPendingOrder(t *testing.T) 
 		registry:        registry,
 		resumeService:   resumeSvc,
 		providersLoaded: true,
-		configService:   &PaymentConfigService{settingRepo: &paymentConfigSettingRepoStub{}},
+		configService:   &PaymentConfigService{settingRepo: &paymentConfigSettingRepoStub{values: map[string]string{SettingPaymentEnabled: "true"}}},
 	}
 
 	got, err := svc.GetPublicOrderByResumeToken(ctx, token)
@@ -314,7 +314,7 @@ func TestVerifyOrderPublicDoesNotCheckUpstreamForPendingOrder(t *testing.T) {
 		entClient:       client,
 		registry:        registry,
 		providersLoaded: true,
-		configService:   &PaymentConfigService{settingRepo: &paymentConfigSettingRepoStub{}},
+		configService:   &PaymentConfigService{settingRepo: &paymentConfigSettingRepoStub{values: map[string]string{SettingPaymentEnabled: "true"}}},
 	}
 
 	got, err := svc.VerifyOrderPublic(ctx, order.OutTradeNo)
