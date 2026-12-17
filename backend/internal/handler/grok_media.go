@@ -165,6 +165,9 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 			h.errorResponse(c, http.StatusBadRequest, "invalid_request_error", "Invalid mapped media request: "+err.Error())
 			return
 		}
+		if channelMapping.Mapped && targetPlatform == service.PlatformCustom {
+			c.Request = c.Request.WithContext(service.WithRequestedPublicModel(c.Request.Context(), routingModel))
+		}
 		routingModel = channelMapping.MappedModel
 	}
 	if endpoint.IsGenerationRequest() && strings.TrimSpace(requestModel) == "" {

@@ -23,7 +23,7 @@ func resolveOpenAIForwardModel(account *Account, requestedModel, messagesDispatc
 
 // customAccountModelMappingMatches reports whether a Custom account has an
 // effective account-level model_mapping entry for the requested public model.
-// Custom accounts without a matching entry remain transparent fallbacks; this
+// Only accounts with no mapping remain transparent fallbacks; this
 // predicate is only used to prefer an account that can perform the alias
 // rewrite when several Custom accounts are otherwise eligible.
 func customAccountModelMappingMatches(account *Account, requestedModel string) bool {

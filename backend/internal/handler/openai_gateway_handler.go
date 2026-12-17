@@ -468,6 +468,9 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 
 	// 解析渠道级模型映射
 	channelMapping, _ := h.gatewayService.ResolveChannelMappingAndRestrict(c.Request.Context(), apiKey.GroupID, reqModel)
+	if channelMapping.Mapped && (requestPlatform == service.PlatformCustom || requestPlatform == service.PlatformComposite) {
+		c.Request = c.Request.WithContext(service.WithRequestedPublicModel(c.Request.Context(), reqModel))
+	}
 	selectionModel := openAICompatibleSelectionModel(requestPlatform, reqModel, channelMapping)
 	// Custom forwarding remains protocol-transparent; an explicit channel
 	// mapping is nevertheless a gateway-owned public-alias contract and must
@@ -1114,6 +1117,9 @@ func (h *OpenAIGatewayHandler) Messages(c *gin.Context) {
 
 	// 解析渠道级模型映射
 	channelMappingMsg, _ := h.gatewayService.ResolveChannelMappingAndRestrict(c.Request.Context(), apiKey.GroupID, reqModel)
+	if channelMappingMsg.Mapped && (requestPlatform == service.PlatformCustom || requestPlatform == service.PlatformComposite) {
+		c.Request = c.Request.WithContext(service.WithRequestedPublicModel(c.Request.Context(), reqModel))
+	}
 	if requestPlatform == service.PlatformCustom || requestPlatform == service.PlatformComposite {
 		routingModel = openAICompatibleSelectionModel(requestPlatform, routingModel, channelMappingMsg)
 	}
@@ -2829,11 +2835,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 					model = reqModel
 				}
 				mapping, _ := h.gatewayService.ResolveChannelMappingAndRestrict(ctx, apiKey.GroupID, model)
-				mappedModelUnchanged := false
-				if previous := turnChannelMapping.Load(); previous != nil && previous.turn < turn {
-					mappedModelUnchanged = strings.TrimSpace(previous.mapping.MappedModel) == strings.TrimSpace(mapping.MappedModel)
-				}
-				if turn > 1 && !mappedModelUnchanged && !account.IsModelSupported(model) && !account.IsModelSupported(mapping.MappedModel) {
+				if turn > 1 && !h.gatewayService.AllowsOpenAIWSTurn(ctx, apiKey.GroupID, account, model, mapping) {
 					return "", newOpenAIWSUnsupportedModelSwitchError(mapping.MappedModel)
 				}
 				// 连接内换模型不会重新选号，逐 turn 复核新模型能否定价，不能就断开而不是按 $0 转发。

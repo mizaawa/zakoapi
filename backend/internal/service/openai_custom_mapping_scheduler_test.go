@@ -208,3 +208,20 @@ func TestAdvancedCustomSchedulerSelectsAccountMappedToChannelTarget(t *testing.T
 	require.Equal(t, mapped.ID, selection.Account.ID)
 	require.Equal(t, "provider-c", selection.Account.GetMappedModel("provider-b"))
 }
+
+func TestCustomAllowlistBothSchedulers(t *testing.T) {
+	account := customMappingSchedulerAccount(1, map[string]any{"allowed": "private", "image-*": "image", "identity": "identity"})
+	scheduler := &defaultOpenAIAccountScheduler{service: &OpenAIGatewayService{}}
+	for _, tc := range []struct {
+		model   string
+		allowed bool
+	}{
+		{"allowed", true}, {"image-a", true}, {"identity", true}, {"private", false}, {"other", false},
+	} {
+		t.Run(tc.model, func(t *testing.T) {
+			req := OpenAIAccountScheduleRequest{Platform: PlatformCustom, RequestedModel: tc.model}
+			require.Equal(t, tc.allowed, scheduler.isAccountRequestCompatible(t.Context(), account, req))
+			require.Equal(t, tc.allowed, isOpenAICompatibleAccountEligibleForRequest(t.Context(), account, PlatformCustom, tc.model, false, ""))
+		})
+	}
+}

@@ -291,3 +291,28 @@ func TestIsUpstreamModelRestrictedByChannel_UnsupportedModel(t *testing.T) {
 	require.False(t, svc.isUpstreamModelRestrictedByChannel(context.Background(), 10, account, "totally-unknown-model"),
 		"unmappable model → upstream model empty → not restricted (account filter handles this)")
 }
+
+func TestGatewaySchedulingModelFilterAppliesUpstreamPolicyPerAccount(t *testing.T) {
+	for _, platform := range []string{PlatformAnthropic, PlatformGemini, PlatformComposite} {
+		t.Run(platform, func(t *testing.T) {
+			gid := int64(10)
+			provider := platform
+			if platform == PlatformComposite {
+				provider = PlatformCustom
+			}
+			svc := &GatewayService{channelService: newTestChannelService(makeStandardRepo(Channel{
+				ID: 1, Status: StatusActive, GroupIDs: []int64{gid}, RestrictModels: true,
+				BillingModelSource: BillingModelSourceUpstream,
+				ModelPricing:       []ChannelModelPricing{{Platform: provider, Models: []string{"priced"}}},
+			}, map[int64]string{gid: platform}))}
+			allowed := svc.schedulingModelFilter(t.Context(), &gid, "alias")
+			acct := &Account{Type: AccountTypeAPIKey, Platform: provider, Credentials: map[string]any{}}
+			acct.Credentials["model_mapping"] = map[string]any{"alias": "priced"}
+			require.True(t, allowed(acct))
+			acct.Credentials["model_mapping"] = map[string]any{"alias": "unpriced"}
+			require.False(t, allowed(acct))
+			acct.Credentials["model_mapping"] = map[string]any{"other": "priced"}
+			require.False(t, allowed(acct))
+		})
+	}
+}

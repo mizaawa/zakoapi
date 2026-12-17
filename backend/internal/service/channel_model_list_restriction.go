@@ -18,15 +18,10 @@ import (
 type ModelListRestriction struct {
 	lk      *channelLookup
 	groupID int64
-	// group supplies group-level price cards. Only Custom/Composite counts them:
-	// their requests skip the channel precheck and are billed at the group card,
-	// and the model plaza lists those models too.
-	group *Group
 	// upstream: billing_model_source=upstream skips the request precheck and
 	// requires an account whose mapped upstream model is priced.
 	upstream bool
-	// custom: Custom/Composite requests skip the precheck too; an account alias
-	// to a priced upstream model is billed at that price, so it counts as priced.
+	// Custom requests enter account selection after channel mapping.
 	custom      bool
 	loadAccount func() []Account
 	accounts    []Account
@@ -36,14 +31,10 @@ type ModelListRestriction struct {
 
 // ModelListRestriction returns nil when the group has no active channel with
 // restrict_models enabled. A channel cache failure keeps the catalogue
-// unfiltered, the same as request-time admission. group is optional; it is
-// used only when it is the group identified by groupID.
-func (s *ChannelService) ModelListRestriction(ctx context.Context, groupID *int64, group *Group, accounts func() []Account) *ModelListRestriction {
+// unfiltered. Group-specific price overrides do not extend a restricted channel.
+func (s *ChannelService) ModelListRestriction(ctx context.Context, groupID *int64, _ *Group, accounts func() []Account) *ModelListRestriction {
 	if s == nil || groupID == nil {
 		return nil
-	}
-	if group != nil && group.ID != *groupID {
-		group = nil
 	}
 	lk, err := s.lookupGroupChannel(ctx, *groupID)
 	if err != nil {
@@ -56,7 +47,6 @@ func (s *ChannelService) ModelListRestriction(ctx context.Context, groupID *int6
 	return &ModelListRestriction{
 		lk:          lk,
 		groupID:     *groupID,
-		group:       group,
 		upstream:    lk.channel.BillingModelSource == BillingModelSourceUpstream,
 		custom:      lk.platform == PlatformCustom || lk.platform == PlatformComposite,
 		loadAccount: accounts,
@@ -131,76 +121,46 @@ func (r *ModelListRestriction) Allows(model string) bool {
 
 func (r *ModelListRestriction) allows(model string) bool {
 	mapping := resolveMapping(r.lk, r.groupID, model)
-	if r.custom {
-		return r.customAllows(model, mapping)
-	}
 	if !r.upstream {
-		// Same precheck as checkChannelPricingRestriction.
 		billing := billingModelForRestriction(r.lk.channel.BillingModelSource, model, mapping.MappedModel)
-		return !checkRestricted(r.lk, r.groupID, billing)
+		if checkRestricted(r.lk, r.groupID, billing) {
+			return false
+		}
+		if !r.custom || r.loadAccount == nil {
+			return true
+		}
 	}
-	// billing_model_source=upstream: the scheduler keeps an account only if it
-	// supports the client ID and maps that ID to a channel-priced upstream model
-	// (isUpstreamModelRestrictedByChannel). Channel mapping is not applied first.
+	// Pricing and permission must hold on the same candidate. In particular,
+	// a priced target is not an additional input alias for a mapped account.
+	if r.custom {
+		model = mapping.MappedModel
+	}
 	accounts := r.accountList()
 	for i := range accounts {
 		account := &accounts[i]
 		if !r.accountServesPlatform(account) || !r.accountSupports(account, model) {
 			continue
 		}
-		upstream := accountUpstreamBillingModel(account, model)
-		if upstream == "" || !checkRestricted(r.lk, r.groupID, upstream) {
+		if r.allowsAccountTarget(account, model) {
 			return true
 		}
 	}
 	return false
 }
 
-// customAllows decides for Custom/Composite groups. Their requests skip the
-// channel precheck, are forwarded with the channel-mapped model, and are
-// billed at a group or channel card, so any of the billing ID, the forwarded
-// ID or an account's upstream target being priced makes the model priced.
-func (r *ModelListRestriction) customAllows(model string, mapping ChannelMappingResult) bool {
-	forward := model
-	if mapped := strings.TrimSpace(mapping.MappedModel); mapping.Mapped && mapped != "" {
-		forward = mapped
-	}
-	// The pricing gate admits a request when the requested or the forwarded
-	// model is billable (model_pricing_gate.go primaryPriced).
-	if r.customPriced(model) || r.customPriced(forward) {
+// A catalogue can match any account. Dispatch must check the actual account.
+func (r *ModelListRestriction) allowsAccountTarget(account *Account, model string) bool {
+	if r == nil || !r.upstream {
 		return true
 	}
-	// The Custom scheduler never applies IsModelSupported: any Custom account
-	// may take the request and maps the forwarded ID itself.
-	accounts := r.accountList()
-	for i := range accounts {
-		account := &accounts[i]
-		if account.Platform != PlatformCustom {
-			continue
-		}
-		if upstream := accountUpstreamBillingModel(account, forward); upstream != "" && upstream != forward && r.customPriced(upstream) {
-			return true
-		}
-	}
-	return false
+	upstream := accountUpstreamBillingModel(account, model)
+	return upstream != "" && !checkRestricted(r.lk, r.groupID, upstream)
 }
 
-// customPriced reports whether a channel or group card prices model.
-func (r *ModelListRestriction) customPriced(model string) bool {
-	if strings.TrimSpace(model) == "" {
-		return false
-	}
-	if !checkRestricted(r.lk, r.groupID, model) {
-		return true
-	}
-	matches := groupPriceMatches(r.group, model)
-	return matches.card(matches.spellings) != nil
-}
-
-// accountServesPlatform mirrors the scheduler's account pool for the group's
-// platform: the platform's own accounts, plus mixed-scheduling antigravity
-// accounts for Anthropic and Gemini groups.
 func (r *ModelListRestriction) accountServesPlatform(account *Account) bool {
+	if r.custom {
+		return account.Platform == PlatformCustom
+	}
 	if account.Platform == r.lk.platform {
 		return true
 	}
@@ -211,7 +171,7 @@ func (r *ModelListRestriction) accountServesPlatform(account *Account) bool {
 // accountSupports mirrors the scheduler's model support filter for the
 // group's platform: OpenAI groups use the plain account whitelist, the other
 // gateways use isModelSupportedByAccount (antigravity, Bedrock and Anthropic
-// OAuth normalisation, OpenAI passthrough).
+// OAuth normalisation).
 func (r *ModelListRestriction) accountSupports(account *Account, model string) bool {
 	if r.lk.platform == PlatformOpenAI {
 		return account.IsModelSupported(model)
@@ -264,8 +224,7 @@ func (r *ModelListRestriction) Filter(models []string) []string {
 	return out
 }
 
-// pricedModels lists the concrete model IDs priced for the group's platform
-// (plus the group's own cards for Custom/Composite).
+// pricedModels lists the concrete channel prices for the group's platform.
 func (r *ModelListRestriction) pricedModels() []string {
 	out := []string{}
 	seen := make(map[string]struct{})
@@ -287,8 +246,6 @@ func (r *ModelListRestriction) pricedModels() []string {
 		}
 	}
 	collect(r.lk.channel.ModelPricing, func(p string) bool { return p == "" || isPlatformPricingMatch(r.lk.platform, p) })
-	if r.custom && r.group != nil {
-		collect(r.group.ModelPricing, func(p string) bool { return p == "" || isPlatformPricingMatch(r.group.Platform, p) })
-	}
+
 	return out
 }

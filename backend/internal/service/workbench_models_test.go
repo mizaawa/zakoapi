@@ -73,11 +73,11 @@ func TestWorkbenchPricedImageModelsRespectCustomAccountMappings(t *testing.T) {
 	channelService.invalidateCache()
 	repo.accounts[42] = []Account{workbenchCustomAccount(1, []int64{42}, map[string]string{"gpt-image-2-live": "gpt-image-2-live"})}
 	require.Equal(t, []string{"gpt-image-2", "gpt-image-2-live"}, s.GetWorkbenchPricedModels(ctx, group, PlatformCustom, "image"))
-	// Video pricing keeps its own ownership rules.
+	// A video price is not permission to serve an unmapped model.
 	repo.accounts[42] = []Account{workbenchCustomAccount(1, []int64{42}, map[string]string{"other-video": "other-video"})}
 	channels[0].ModelPricing = []ChannelModelPricing{{Platform: PlatformCustom, BillingMode: BillingModeVideo, Models: []string{"declared-video"}, PerRequestPrice: &price}}
 	channelService.invalidateCache()
-	require.Equal(t, []string{"declared-video"}, s.GetWorkbenchPricedModels(ctx, group, PlatformCustom, "video"))
+	require.Empty(t, s.GetWorkbenchPricedModels(ctx, group, PlatformCustom, "video"))
 }
 
 func TestWorkbenchPricedModelsGroupAndAccountIsolation(t *testing.T) {
@@ -103,11 +103,11 @@ func TestWorkbenchPricedModelsGroupAndAccountIsolation(t *testing.T) {
 		43: {{Platform: PlatformCustom, Type: AccountTypeAPIKey, Credentials: map[string]any{"api_key": "test", "base_url": "https://example.invalid"}}},
 	}}}
 	group := &Group{ID: 42, Platform: PlatformComposite}
-	require.Equal(t, []string{"outside-mapping", "public-video", "tier-only"}, s.GetWorkbenchPricedModels(ctx, group, PlatformComposite, "video"))
+	require.Equal(t, []string{"public-video", "tier-only"}, s.GetWorkbenchPricedModels(ctx, group, PlatformComposite, "video"))
 	require.Equal(t, []string{"image-only"}, s.GetWorkbenchPricedModels(ctx, group, PlatformComposite, "image"))
 	require.Empty(t, s.GetWorkbenchPricedModels(ctx, &Group{ID: 43, Platform: PlatformComposite}, PlatformComposite, "video"))
 	group.ModelPricing = []ChannelModelPricing{{Platform: PlatformCustom, BillingMode: BillingModeImage, Models: []string{"tier-only"}, PerRequestPrice: &price}}
-	require.Equal(t, []string{"outside-mapping", "public-video"}, s.GetWorkbenchPricedModels(ctx, group, PlatformComposite, "video"))
+	require.Equal(t, []string{"public-video"}, s.GetWorkbenchPricedModels(ctx, group, PlatformComposite, "video"))
 	// A pricing edit must be visible without waiting for the account model cache.
 	channels[0].ModelPricing[0].Models = []string{"tier-only"}
 	channelService.invalidateCache()

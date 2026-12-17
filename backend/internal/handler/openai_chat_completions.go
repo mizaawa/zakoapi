@@ -114,6 +114,9 @@ func (h *OpenAIGatewayHandler) ChatCompletions(c *gin.Context) {
 
 	// 解析渠道级模型映射
 	channelMapping, _ := h.gatewayService.ResolveChannelMappingAndRestrict(c.Request.Context(), apiKey.GroupID, reqModel)
+	if channelMapping.Mapped && (requestPlatform == service.PlatformCustom || requestPlatform == service.PlatformComposite) {
+		c.Request = c.Request.WithContext(service.WithRequestedPublicModel(c.Request.Context(), reqModel))
+	}
 	selectionModel := openAICompatibleSelectionModel(requestPlatform, reqModel, channelMapping)
 
 	if h.errorPassthroughService != nil {

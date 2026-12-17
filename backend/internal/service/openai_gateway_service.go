@@ -631,17 +631,54 @@ func (s *OpenAIGatewayService) checkChannelPricingRestriction(ctx context.Contex
 }
 
 func (s *OpenAIGatewayService) checkChannelPricingRestrictionForPlatform(ctx context.Context, groupID *int64, platform, requestedModel string) bool {
-	if platform == PlatformComposite || normalizeOpenAICompatiblePlatform(platform) == PlatformCustom {
-		return false
+	// Custom handlers schedule the already channel-mapped ID. Do not apply
+	// channel mappings twice, or lose the client ID for requested pricing.
+	if isCustomRoutingPlatform(platform) && groupID != nil && s.channelService != nil && requestedModel != "" {
+		lk, err := s.channelService.lookupGroupChannel(ctx, *groupID)
+		if err != nil {
+			return true
+		}
+		if lk == nil || !lk.channel.RestrictModels {
+			return false
+		}
+		public, ok := RequestedPublicModelFromContext(ctx)
+		if !ok {
+			public = requestedModel
+		}
+		billing := billingModelForRestriction(lk.channel.BillingModelSource, public, requestedModel)
+		return billing != "" && checkRestricted(lk, *groupID, billing)
 	}
 	return s.checkChannelPricingRestriction(ctx, groupID, requestedModel)
+}
+
+// AllowsOpenAIWSTurn repeats the scheduling checks on a reused connection.
+// A different client model is not authorized by sharing an upstream target.
+func (s *OpenAIGatewayService) AllowsOpenAIWSTurn(ctx context.Context, groupID *int64, account *Account, model string, mapping ChannelMappingResult) bool {
+	if account == nil || model == "" || !account.IsModelSupported(model) {
+		return false
+	}
+	if groupID == nil || s.channelService == nil {
+		return true
+	}
+	lk, err := s.channelService.lookupGroupChannel(ctx, *groupID)
+	if err != nil {
+		return false
+	}
+	if lk == nil || !lk.channel.RestrictModels {
+		return true
+	}
+	billing := billingModelForRestriction(lk.channel.BillingModelSource, model, mapping.MappedModel)
+	if lk.channel.BillingModelSource == BillingModelSourceUpstream {
+		billing = resolveOpenAIAccountUpstreamModelForRequest(account, mapping.MappedModel, false)
+	}
+	return billing != "" && !checkRestricted(lk, *groupID, billing)
 }
 
 func (s *OpenAIGatewayService) isUpstreamModelRestrictedByChannel(ctx context.Context, groupID int64, account *Account, requestedModel string, requireCompact bool) bool {
 	if s.channelService == nil {
 		return false
 	}
-	upstreamModel := resolveOpenAIAccountUpstreamModelForRequest(account, requestedModel, requireCompact)
+	upstreamModel := resolveOpenAIAccountUpstreamModelForRequest(account, requestedModel, requireCompact && !account.IsCustom())
 	if upstreamModel == "" {
 		return false
 	}
@@ -661,13 +698,6 @@ func (s *OpenAIGatewayService) needsUpstreamChannelRestrictionCheck(ctx context.
 		return false
 	}
 	return ch.BillingModelSource == BillingModelSourceUpstream
-}
-
-func (s *OpenAIGatewayService) needsUpstreamChannelRestrictionCheckForPlatform(ctx context.Context, groupID *int64, platform string) bool {
-	if platform == PlatformComposite || normalizeOpenAICompatiblePlatform(platform) == PlatformCustom {
-		return false
-	}
-	return s.needsUpstreamChannelRestrictionCheck(ctx, groupID)
 }
 
 // ReplaceModelInBody 替换请求体中的 JSON model 字段（通用 gjson/sjson 实现）。

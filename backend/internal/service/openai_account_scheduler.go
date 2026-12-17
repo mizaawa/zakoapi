@@ -1766,10 +1766,15 @@ func (s *defaultOpenAIAccountScheduler) isAccountRequestCompatibleReason(ctx con
 	if s != nil && s.service != nil && s.service.isOpenAIProxyStreamQuarantined(ctx, account) {
 		return false, "proxy_stream_quarantined"
 	}
+	if req.RequestedModel != "" && !account.IsModelSupported(req.RequestedModel) {
+		return false, "model_not_supported"
+	}
+	if req.GroupID != nil && s != nil && s.service != nil &&
+		s.service.needsUpstreamChannelRestrictionCheck(ctx, req.GroupID) &&
+		s.service.isUpstreamModelRestrictedByChannel(ctx, *req.GroupID, account, req.RequestedModel, req.RequireCompact) {
+		return false, "channel_upstream_restricted"
+	}
 	if account.Platform == PlatformCustom {
-		// Custom API-key accounts are transparent upstream proxies. Do not use
-		// local model mappings, capability probes, or channel restrictions to
-		// reject a request; the upstream owns those semantics.
 		if account.Type != AccountTypeAPIKey ||
 			strings.TrimSpace(account.GetOpenAIApiKey()) == "" ||
 			strings.TrimSpace(account.GetOpenAIBaseURL()) == "" {
@@ -1799,14 +1804,7 @@ func (s *defaultOpenAIAccountScheduler) isAccountRequestCompatibleReason(ctx con
 	}) {
 		return false, "shadow_parent_unhealthy"
 	}
-	if req.RequestedModel != "" && !account.IsModelSupported(req.RequestedModel) {
-		return false, "model_not_supported"
-	}
-	if req.GroupID != nil && s != nil && s.service != nil &&
-		s.service.needsUpstreamChannelRestrictionCheckForPlatform(ctx, req.GroupID, req.Platform) &&
-		s.service.isUpstreamModelRestrictedByChannel(ctx, *req.GroupID, account, req.RequestedModel, req.RequireCompact) {
-		return false, "channel_upstream_restricted"
-	}
+
 	if !accountSupportsOpenAICapabilities(account, req.RequiredCapability, req.RequiredImageCapability) {
 		return false, "capability_mismatch"
 	}
@@ -2170,6 +2168,10 @@ func (s *OpenAIGatewayService) SelectBoundAccountWithSchedulerForCapability(
 	account = s.recheckSelectedOpenAIAccountFromDB(ctx, account, groupID, platform, requestedModel, false, requiredCapability)
 	if account == nil || !s.openAIAccountMatchesSchedulingGroup(account, groupID) ||
 		!s.isOpenAIAccountTransportCompatible(account, requiredTransport) {
+		return nil, decision, ErrNoAvailableAccounts
+	}
+	if groupID != nil && s.needsUpstreamChannelRestrictionCheck(ctx, groupID) &&
+		s.isUpstreamModelRestrictedByChannel(ctx, *groupID, account, requestedModel, false) {
 		return nil, decision, ErrNoAvailableAccounts
 	}
 

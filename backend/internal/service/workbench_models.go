@@ -42,25 +42,6 @@ func (s *GatewayService) GetWorkbenchImageAccountModels(ctx context.Context, gro
 	return models
 }
 
-// A Custom account is a transparent proxy, but only when it is mapping-free:
-// once it declares its own model mapping that mapping defines the part of the
-// group catalogue the account actually serves.
-func imageWorkbenchAccountServesModel(account *Account, model, mappedModel string) bool {
-	if account == nil || account.Type != AccountTypeAPIKey ||
-		strings.TrimSpace(account.GetOpenAIApiKey()) == "" || strings.TrimSpace(account.GetOpenAIBaseURL()) == "" {
-		return false
-	}
-	// A mapping assigns this account a specific part of the group's catalogue;
-	// only mapping-free Custom accounts accept arbitrary model names.
-	if account.Platform != PlatformCustom || len(account.GetModelMapping()) == 0 {
-		return true
-	}
-	if account.IsModelSupported(model) {
-		return true
-	}
-	return mappedModel != "" && mappedModel != model && account.IsModelSupported(mappedModel)
-}
-
 // Video workbench catalogues are authorization-sensitive and must reflect
 // account mapping edits immediately rather than the generic /v1/models cache.
 func (s *GatewayService) GetWorkbenchVideoAccountModels(ctx context.Context, group *Group, platform string) []string {
@@ -155,8 +136,12 @@ func (s *GatewayService) GetWorkbenchPricedModels(ctx context.Context, group *Gr
 	if err != nil {
 		return nil
 	}
+	restriction := s.channelService.ModelListRestriction(ctx, &group.ID, group, func() []Account { return accounts })
 	models := make([]string, 0, len(candidates))
 	for model := range candidates {
+		if !restriction.Allows(model) {
+			continue
+		}
 		price := s.channelService.workbenchPrice(ctx, group, model)
 		if kind == "video" && !workbenchVideoSourcesAllowModel(group, channel, accounts, model, price) {
 			continue
@@ -166,10 +151,7 @@ func (s *GatewayService) GetWorkbenchPricedModels(ctx context.Context, group *Gr
 		}
 		routingModel := model
 		if s.channelService != nil {
-			mapping, restricted := s.channelService.ResolveChannelMappingAndRestrict(ctx, &group.ID, model)
-			if restricted {
-				continue
-			}
+			mapping := s.channelService.ResolveChannelMapping(ctx, group.ID, model)
 			if mapping.MappedModel != "" {
 				routingModel = mapping.MappedModel
 			}
@@ -178,26 +160,15 @@ func (s *GatewayService) GetWorkbenchPricedModels(ctx context.Context, group *Gr
 			if account.Platform != platform {
 				continue
 			}
-			supported := account.IsModelSupported(routingModel)
-			if platform == PlatformCustom {
-				supported = account.Type == AccountTypeAPIKey &&
-					strings.TrimSpace(account.GetOpenAIApiKey()) != "" && strings.TrimSpace(account.GetOpenAIBaseURL()) != ""
-				if kind == "image" {
-					// Pricing declares the model, but a Custom account with its own
-					// mapping only serves that mapping. Otherwise one schedulable
-					// mapping-free account would re-publish models declared for an
-					// account whose scheduling is switched off.
-					supported = supported && imageWorkbenchAccountServesModel(&account, model, routingModel)
-				}
-				if kind == "video" && channel != nil && len(channel.GroupIDs) > 1 && !GroupHasWorkbenchModelPricing(group, group.Platform, "video") &&
-					!group.ModelsListConfig.Enabled && len(account.GetModelMapping()) > 0 {
-					supported = supported && account.IsModelSupported(model)
-				}
+			if !account.IsModelSupported(routingModel) || !restriction.allowsAccountTarget(&account, routingModel) {
+				continue
 			}
-			if supported {
-				models = append(models, model)
-				break
+			if platform == PlatformCustom && (account.Type != AccountTypeAPIKey ||
+				strings.TrimSpace(account.GetOpenAIApiKey()) == "" || strings.TrimSpace(account.GetOpenAIBaseURL()) == "") {
+				continue
 			}
+			models = append(models, model)
+			break
 		}
 	}
 	sort.Strings(models)

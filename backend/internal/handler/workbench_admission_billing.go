@@ -45,6 +45,7 @@ func (h *OpenAIGatewayHandler) prechargeWorkbench(c *gin.Context, body []byte, p
 	if resolved, ok := service.ResolvedUpstreamModelFromContext(ctx); ok {
 		routingModel = resolved
 	}
+	ctx = service.WithRequestedPublicModel(ctx, model)
 	mapping, _ := h.gatewayService.ResolveChannelMappingAndRestrict(ctx, key.GroupID, routingModel)
 	if mapping.MappedModel != "" {
 		routingModel = mapping.MappedModel
@@ -66,6 +67,7 @@ func (h *OpenAIGatewayHandler) prechargeWorkbenchVideo(c *gin.Context, key *serv
 	const endpoint = service.GrokMediaEndpointVideosGenerations
 	c.Set(workbenchPrechargeKindContextKey, "video")
 	ctx := c.Request.Context()
+	ctx = service.WithRequestedPublicModel(ctx, model)
 	mapping, body, contentType, err := h.gatewayService.MapMediaRequest(ctx, key.GroupID, model, body, "application/json")
 	if err != nil {
 		return nil, err

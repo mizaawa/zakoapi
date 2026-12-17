@@ -217,7 +217,7 @@ func TestProfitControlVetoLatest_AppliesPricingGateWithoutProfitGate(t *testing.
 	require.Equal(t, modelPricingFilterReason, reason)
 }
 
-// Custom accounts skip local model checks, but billing is still local.
+// A mapping-free Custom account still has to pass the local pricing gate.
 func TestIsOpenAICompatibleAccountEligibleForRequest_CustomAccountHonorsPricingGate(t *testing.T) {
 	resolver := newModelPricingGateTestResolver(t, PlatformCustom, nil)
 	account := &Account{

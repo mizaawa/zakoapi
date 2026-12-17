@@ -233,7 +233,7 @@ func (c *codexModelsManifestCache) set(key string, manifest *CodexModelsManifest
 // passed through verbatim. Custom API key manifests receive only the narrowly
 // scoped compatibility adjustments required by custom-provider Codex clients.
 func (s *OpenAIGatewayService) FetchCodexModelsManifest(ctx context.Context, account *Account, clientVersion, ifNoneMatch string) (*CodexModelsManifest, error) {
-	if account == nil || account.IsOpenAIPassthroughEnabled() || len(account.GetModelMapping()) == 0 {
+	if account == nil || len(account.GetModelMapping()) == 0 {
 		return s.fetchAccountCodexModelsManifest(ctx, account, clientVersion, ifNoneMatch)
 	}
 	// Mapping is applied after the account-scoped upstream cache. A mapped

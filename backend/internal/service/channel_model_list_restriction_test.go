@@ -131,7 +131,7 @@ func TestModelListRestriction_CustomAliasToPricedUpstreamIsListed(t *testing.T) 
 	groupID := int64(10)
 	svc := restrictionTestService(Channel{
 		ID: 1, Status: StatusActive, GroupIDs: []int64{groupID}, RestrictModels: true,
-		BillingModelSource: BillingModelSourceChannelMapped,
+		BillingModelSource: BillingModelSourceUpstream,
 		ModelPricing:       []ChannelModelPricing{restrictionTestPrice(PlatformCustom, "upstream-model", "direct-model")},
 	}, PlatformComposite)
 	accounts := []Account{{
@@ -142,10 +142,10 @@ func TestModelListRestriction_CustomAliasToPricedUpstreamIsListed(t *testing.T) 
 	}}
 	r := svc.ModelListRestriction(context.Background(), &groupID, nil, func() []Account { return accounts })
 
-	require.True(t, r.Allows("direct-model"))
+	require.False(t, r.Allows("direct-model"), "pricing cannot extend a configured allowlist")
 	require.True(t, r.Allows("client-alias"), "Custom requests are billed at the account target's price")
 	require.False(t, r.Allows("unpriced-alias"))
-	require.Equal(t, []string{"client-alias", "direct-model"}, r.Filter([]string{"client-alias", "unpriced-alias", "direct-model"}))
+	require.Equal(t, []string{"client-alias"}, r.Filter([]string{"client-alias", "unpriced-alias", "direct-model"}))
 }
 
 func TestModelListRestriction_UpstreamSourceChecksClientIDLikeTheScheduler(t *testing.T) {
@@ -168,7 +168,7 @@ func TestModelListRestriction_CustomChannelAliasUsesForwardedModel(t *testing.T)
 	groupID := int64(10)
 	svc := restrictionTestService(Channel{
 		ID: 1, Status: StatusActive, GroupIDs: []int64{groupID}, RestrictModels: true,
-		BillingModelSource: BillingModelSourceChannelMapped,
+		BillingModelSource: BillingModelSourceUpstream,
 		ModelPricing:       []ChannelModelPricing{restrictionTestPrice(PlatformCustom, "vendor-x-priced")},
 		ModelMapping:       map[string]map[string]string{PlatformCustom: {"pub": "vendor-x"}},
 	}, PlatformComposite)
@@ -186,7 +186,7 @@ func TestModelListRestriction_CustomRequestedPriceAdmitsAlias(t *testing.T) {
 	groupID := int64(10)
 	svc := restrictionTestService(Channel{
 		ID: 1, Status: StatusActive, GroupIDs: []int64{groupID}, RestrictModels: true,
-		BillingModelSource: BillingModelSourceChannelMapped,
+		BillingModelSource: BillingModelSourceRequested,
 		ModelPricing:       []ChannelModelPricing{restrictionTestPrice(PlatformCustom, "public-priced")},
 		ModelMapping:       map[string]map[string]string{PlatformCustom: {"public-priced": "vendor-unpriced"}},
 	}, PlatformComposite)
@@ -194,7 +194,7 @@ func TestModelListRestriction_CustomRequestedPriceAdmitsAlias(t *testing.T) {
 	require.True(t, r.Allows("public-priced"), "the pricing gate admits when the requested ID is billable")
 }
 
-func TestModelListRestriction_CustomCountsGroupPriceCards(t *testing.T) {
+func TestModelListRestriction_CustomGroupPriceDoesNotExtendRestrictedChannel(t *testing.T) {
 	groupID := int64(10)
 	svc := restrictionTestService(Channel{
 		ID: 1, Status: StatusActive, GroupIDs: []int64{groupID}, RestrictModels: true,
@@ -206,10 +206,10 @@ func TestModelListRestriction_CustomCountsGroupPriceCards(t *testing.T) {
 	}}
 
 	r := svc.ModelListRestriction(context.Background(), &groupID, group, nil)
-	require.True(t, r.Allows("film-x"), "the plaza lists group-priced Custom models and requests are billed at that card")
+	require.False(t, r.Allows("film-x"), "group pricing cannot extend a restricted channel")
 	require.True(t, r.Allows("channel-model"))
 	require.False(t, r.Allows("unpriced"))
-	require.ElementsMatch(t, []string{"film-x", "film-y"}, r.Filter([]string{"film-*"}))
+	require.Empty(t, r.Filter([]string{"film-*"}))
 
 	otherGroup := &Group{ID: groupID + 1, ModelPricing: group.ModelPricing}
 	require.False(t, svc.ModelListRestriction(context.Background(), &groupID, otherGroup, nil).Allows("film-x"),
@@ -264,4 +264,21 @@ func TestRestrictCodexModelsManifest(t *testing.T) {
 	require.Error(t, err, "a 304 cannot be filtered")
 	_, err = RestrictCodexModelsManifest(&CodexModelsManifest{Body: []byte(`not json`)}, r, "")
 	require.Error(t, err, "an unparseable manifest is never published unfiltered")
+}
+
+func TestModelListRestrictionChecksChosenBatchAccount(t *testing.T) {
+	gid := int64(10)
+	channels := restrictionTestService(Channel{
+		ID: 1, Status: StatusActive, GroupIDs: []int64{gid}, RestrictModels: true,
+		BillingModelSource: BillingModelSourceUpstream,
+		ModelPricing:       []ChannelModelPricing{restrictionTestPrice(PlatformGemini, "permitted")},
+	}, PlatformGemini)
+	accounts := []Account{
+		{Platform: PlatformGemini, Credentials: map[string]any{"model_mapping": map[string]any{"img": "other"}}},
+		{Platform: PlatformGemini, Credentials: map[string]any{"model_mapping": map[string]any{"img": "permitted"}}},
+	}
+	r := channels.ModelListRestriction(t.Context(), &gid, nil, func() []Account { return accounts })
+	require.True(t, r.Allows("img"))
+	require.False(t, r.allowsAccountTarget(&accounts[0], "img"))
+	require.True(t, r.allowsAccountTarget(&accounts[1], "img"))
 }

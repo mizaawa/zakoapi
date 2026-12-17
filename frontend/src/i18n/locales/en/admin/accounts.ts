@@ -688,7 +688,7 @@ export default {
         testModeDefault: 'Default request',
         testModeImage: 'Image generation',
         testModeCompact: 'Compact probe',
-        modelRestrictionDisabledByPassthrough: 'Automatic passthrough is enabled: model whitelist/mapping will not take effect.',
+        modelRestrictionPassthroughHint: 'Automatic passthrough still checks the model allowlist. When mappings are set, only models matching a rule on the left can use this account.',
       },
       grok: {
         baseUrlHint: 'Grok OAuth accounts forward to the official xAI API base URL.',

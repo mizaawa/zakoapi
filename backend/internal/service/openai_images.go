@@ -602,6 +602,13 @@ func (s *OpenAIGatewayService) ForwardImages(
 	if account == nil {
 		return nil, fmt.Errorf("media account is required")
 	}
+	model := strings.TrimSpace(channelMappedModel)
+	if model == "" {
+		model = strings.TrimSpace(parsed.Model)
+	}
+	if !account.IsModelSupported(model) {
+		return nil, ErrNoAvailableAccounts
+	}
 	if !validMediaProtocol(account.MediaProtocol()) {
 		return nil, fmt.Errorf("%s", mediaProtocolValidationMessage())
 	}

@@ -268,11 +268,10 @@ func isOpenAICompatibleAccountEligibleForRequest(ctx context.Context, account *A
 	if account == nil || account.Platform != platform || !account.IsOpenAICompatible() {
 		return false
 	}
+	if requestedModel != "" && !account.IsModelSupported(requestedModel) {
+		return false
+	}
 	if account.IsCustom() {
-		// Custom is a transparent API-key proxy. Model names and endpoint
-		// capabilities belong to the upstream; only account availability and
-		// credentials are checked locally. Billing stays local, so the model
-		// pricing gate still applies.
 		if !account.IsSchedulable() || account.Type != AccountTypeAPIKey ||
 			strings.TrimSpace(account.GetOpenAIApiKey()) == "" ||
 			strings.TrimSpace(account.GetOpenAIBaseURL()) == "" {
@@ -307,9 +306,6 @@ func isOpenAICompatibleAccountEligibleForRequest(ctx context.Context, account *A
 			)
 			return false
 		}
-	}
-	if requestedModel != "" && !account.IsModelSupported(requestedModel) {
-		return false
 	}
 	if !account.SupportsOpenAIEndpointCapability(requiredCapability) {
 		if account.IsGrok() && requiredCapability == OpenAIEndpointCapabilityGrokMediaGeneration {
@@ -658,9 +654,8 @@ func resolveOpenAIAccountUpstreamModelForRequest(account *Account, requestedMode
 
 // prioritizeCustomMappedAccounts keeps Custom alias accounts ahead of
 // transparent accounts while preserving the order established by the caller
-// (priority/load/rate). Accounts without a matching mapping remain eligible as
-// a fallback, so this is intentionally a stable partition rather than a
-// whitelist.
+// (priority/load/rate). Only accounts with no allowlist may serve as
+// transparent fallbacks; eligibility is checked separately.
 func prioritizeCustomMappedAccounts(platform, requestedModel string, accounts []*Account) {
 	if !isCustomRoutingPlatform(platform) || len(accounts) < 2 {
 		return
@@ -719,7 +714,7 @@ func (s *OpenAIGatewayService) customMappedAccountAvailable(
 	if !isCustomRoutingPlatform(platform) {
 		return false
 	}
-	needsUpstreamCheck := s.needsUpstreamChannelRestrictionCheckForPlatform(ctx, groupID, platform)
+	needsUpstreamCheck := s.needsUpstreamChannelRestrictionCheck(ctx, groupID)
 	for i := range accounts {
 		candidate := &accounts[i]
 		if excludedIDs != nil {
@@ -862,7 +857,7 @@ func (s *OpenAIGatewayService) tryStickySessionHit(ctx context.Context, groupID 
 		_ = s.deleteStickySessionAccountID(ctx, groupID, sessionHash)
 		return nil
 	}
-	if groupID != nil && s.needsUpstreamChannelRestrictionCheckForPlatform(ctx, groupID, platform) &&
+	if groupID != nil && s.needsUpstreamChannelRestrictionCheck(ctx, groupID) &&
 		s.isUpstreamModelRestrictedByChannel(ctx, *groupID, account, requestedModel, requireCompact) {
 		_ = s.deleteStickySessionAccountID(ctx, groupID, sessionHash)
 		return nil
@@ -884,7 +879,7 @@ func (s *OpenAIGatewayService) tryStickySessionHit(ctx context.Context, groupID 
 func (s *OpenAIGatewayService) selectBestAccount(ctx context.Context, groupID *int64, platform string, accounts []Account, requestedModel string, excludedIDs map[int64]struct{}, requireCompact bool, requiredCapability OpenAIEndpointCapability, preferLowUpstreamRate bool) (*Account, bool) {
 	platform = normalizeOpenAICompatiblePlatform(platform)
 	compactBlocked := false
-	needsUpstreamCheck := s.needsUpstreamChannelRestrictionCheckForPlatform(ctx, groupID, platform)
+	needsUpstreamCheck := s.needsUpstreamChannelRestrictionCheck(ctx, groupID)
 	eligible := make([]*Account, 0, len(accounts))
 	compactTiers := make(map[int64]int, len(accounts))
 
@@ -999,7 +994,7 @@ func (s *OpenAIGatewayService) selectAccountWithLoadAwareness(ctx context.Contex
 
 	cfg := s.schedulingConfig()
 	preferLowUpstreamRate := useUpstreamTokenCost && s.isOpenAILowUpstreamRatePriorityEnabled(ctx)
-	needsUpstreamCheck := s.needsUpstreamChannelRestrictionCheckForPlatform(ctx, groupID, platform)
+	needsUpstreamCheck := s.needsUpstreamChannelRestrictionCheck(ctx, groupID)
 	var stickyAccountID int64
 	if sessionHash != "" && s.cache != nil {
 		if accountID, err := s.getStickySessionAccountID(ctx, groupID, sessionHash); err == nil {

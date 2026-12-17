@@ -86,7 +86,7 @@ func TestGatewayModels_VideoWorkbenchKeysIsolateSeparateChannelsWithSharedAccoun
 		ID: 1, GroupIDs: []int64{81, 82}, Platform: service.PlatformCustom, Type: service.AccountTypeAPIKey,
 		Credentials: map[string]any{
 			"api_key": "test", "base_url": "https://example.invalid",
-			"model_mapping": map[string]string{"a1": "a1", "b1": "b1"},
+			"model_mapping": map[string]string{"a1": "a1", "b1": "b1", "group-video": "group-video"},
 		},
 	}
 	h := newGatewayModelsHandlerForTest(&gatewayModelsAccountRepoStub{byGroup: map[int64][]service.Account{

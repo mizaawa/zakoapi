@@ -94,6 +94,9 @@ func prepareSeedanceCreate(account *Account, body []byte) (*preparedMediaRequest
 		return nil, fmt.Errorf("video creation accepts one task per request")
 	}
 	model := info.Model
+	if account == nil || !account.IsModelSupported(model) {
+		return nil, ErrNoAvailableAccounts
+	}
 	info.Model = account.GetMappedModel(model)
 	// Ark receives the native JSON intact. Non-native aliases (seconds,
 	// size, resolution_name) do not establish what the provider will render.

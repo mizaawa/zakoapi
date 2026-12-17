@@ -94,7 +94,7 @@ func TestGatewayModels_RestrictModelsAppliesAfterGroupCustomList(t *testing.T) {
 	require.Equal(t, []string{"claude-priced"}, got)
 }
 
-func TestGatewayModels_RestrictModelsKeepsCustomAliasesBilledAtPricedTarget(t *testing.T) {
+func TestGatewayModels_RestrictModelsCustomChannelMappedSourceChecksInput(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	groupID := int64(9304)
 	repo := &gatewayModelsAccountRepoStub{byGroup: map[int64][]service.Account{
@@ -104,10 +104,12 @@ func TestGatewayModels_RestrictModelsKeepsCustomAliasesBilledAtPricedTarget(t *t
 		}}},
 	}}
 	h := newGatewayModelsHandlerForTest(repo, restrictedModelsChannelService(groupID, service.PlatformComposite, true, "upstream-priced"))
+	require.Empty(t, requestGatewayModels(t, h, groupID, service.PlatformComposite, "/v1/models", service.GroupModelsListConfig{}))
+	h = newGatewayModelsHandlerForTest(repo, restrictedModelsChannelService(groupID, service.PlatformComposite, true, "client-alias"))
 	require.Equal(t, []string{"client-alias"}, requestGatewayModels(t, h, groupID, service.PlatformComposite, "/v1/models", service.GroupModelsListConfig{}))
 }
 
-func TestGatewayModels_RestrictModelsKeepsCustomGroupPricedModels(t *testing.T) {
+func TestGatewayModels_RestrictModelsGroupPricesCannotExtendChannel(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	groupID := int64(9309)
 	repo := &gatewayModelsAccountRepoStub{byGroup: map[int64][]service.Account{
@@ -122,8 +124,8 @@ func TestGatewayModels_RestrictModelsKeepsCustomGroupPricedModels(t *testing.T) 
 		BillingMode: service.BillingModeToken, InputPrice: &in, OutputPrice: &out,
 	}}}
 	h := newGatewayModelsHandlerForTest(repo, restrictedModelsChannelService(groupID, service.PlatformComposite, true, "channel-only"))
-	require.Equal(t, []string{"film-x"}, requestGatewayModelsForGroup(t, h, group, "/v1/models"),
-		"a model priced only on the group's own card is listed, as in the model plaza")
+	require.Empty(t, requestGatewayModelsForGroup(t, h, group, "/v1/models"),
+		"a group price does not grant permission on a restricted channel")
 }
 
 func TestGatewayModels_RestrictModelsFiltersImageWorkbench(t *testing.T) {

@@ -905,15 +905,15 @@ func (s *GatewayService) needsUpstreamChannelRestrictionCheck(ctx context.Contex
 	return ch.BillingModelSource == BillingModelSourceUpstream
 }
 
-// isStickyAccountUpstreamRestricted 检查粘性会话命中的账号是否受 upstream 渠道限制。
-// 合并 needsUpstreamChannelRestrictionCheck + isUpstreamModelRestrictedByChannel 两步调用，
-// 供 sticky session 条件链使用，避免内联多个函数调用导致行过长。
-func (s *GatewayService) isStickyAccountUpstreamRestricted(ctx context.Context, groupID *int64, account *Account, requestedModel string) bool {
-	if groupID == nil {
-		return false
+// All candidate paths (routed, sticky, mixed and load-aware) use the same
+// account and upstream-price checks. Resolve channel policy once per selection.
+func (s *GatewayService) schedulingModelFilter(ctx context.Context, groupID *int64, requested string) func(*Account) bool {
+	checkUpstream := requested != "" && s.needsUpstreamChannelRestrictionCheck(ctx, groupID)
+	return func(account *Account) bool {
+		if requested == "" {
+			return true
+		}
+		return account != nil && s.isModelSupportedByAccountWithContext(ctx, account, requested) &&
+			(!checkUpstream || !s.isUpstreamModelRestrictedByChannel(ctx, *groupID, account, requested))
 	}
-	if !s.needsUpstreamChannelRestrictionCheck(ctx, groupID) {
-		return false
-	}
-	return s.isUpstreamModelRestrictedByChannel(ctx, *groupID, account, requestedModel)
 }

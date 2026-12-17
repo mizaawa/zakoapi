@@ -726,7 +726,7 @@ func TestGatewayModels_WorkbenchIncludesDeclaredTierPricingAndCustomSelection(t 
 	}
 	repo := &gatewayModelsAccountRepoStub{byGroup: map[int64][]service.Account{group.ID: {{
 		Platform: service.PlatformCustom, Type: service.AccountTypeAPIKey,
-		Credentials: map[string]any{"api_key": "private-key-canary", "base_url": "https://private.invalid", "model_mapping": map[string]string{"account-video": "account-video"}},
+		Credentials: map[string]any{"api_key": "private-key-canary", "base_url": "https://private.invalid", "model_mapping": map[string]string{"tier-video": "tier-video", "other-video": "other-video"}},
 	}}}}
 	h := newGatewayModelsHandlerForTest(repo)
 	for _, selected := range []bool{false, true} {

@@ -880,14 +880,19 @@ func prepareCompatibleMediaRequest(ctx context.Context, account *Account, endpoi
 	}
 	requestInfo := ParseGrokMediaRequest(contentType, body)
 	upstreamModel := requestInfo.Model
-	if endpoint.RequiresRequestBody() && !customMedia && gjson.ValidBytes(body) {
+	if endpoint.IsGenerationRequest() {
+		// Polling and content requests are bound to a task, not a new model.
+		// Both quoting and forwarding use this preparation path.
+		if account.Platform == PlatformCustom && !account.IsModelSupported(requestInfo.Model) {
+			return nil, ErrNoAvailableAccounts
+		}
 		if mappedModel := strings.TrimSpace(account.GetMappedModel(requestInfo.Model)); mappedModel != "" {
 			upstreamModel = mappedModel
 		}
 		if upstreamModel != requestInfo.Model {
-			body, err = sjson.SetBytes(body, "model", upstreamModel)
+			body, contentType, err = rewriteOpenAIImagesModel(body, contentType, upstreamModel)
 			if err != nil {
-				return nil, fmt.Errorf("rewrite grok media account mapped model: %w", err)
+				return nil, fmt.Errorf("rewrite media account mapped model: %w", err)
 			}
 		}
 	}

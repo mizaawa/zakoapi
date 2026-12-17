@@ -270,3 +270,29 @@ func TestForwardCustomTransparentMarksFailoverErrorForFinalRawResponse(t *testin
 	require.Equal(t, "9", failoverErr.ResponseHeaders.Get("Retry-After"))
 	require.Empty(t, recorder.Body.Bytes())
 }
+
+func TestCustomAllowlistRejectsBeforeForwarding(t *testing.T) {
+	account := customTransparentTestAccount()
+	account.Credentials["model_mapping"] = map[string]string{"allowed": "private-target", "public-*": "other-target"}
+	// No upstream is configured: any attempt to send a denied request fails the test.
+	svc := &OpenAIGatewayService{}
+	body := []byte(`{"model":"private-target","prompt":"test"}`)
+	for _, path := range []string{customResponsesEndpoint, "/v1/responses/compact", customMessagesEndpoint, customChatCompletionsEndpoint} {
+		t.Run(path, func(t *testing.T) {
+			c, _ := customTransparentTestContext(path, body)
+			_, err := svc.forwardCustomTransparent(t.Context(), c, account, body, path)
+			require.ErrorIs(t, err, ErrNoAvailableAccounts)
+		})
+	}
+	for _, path := range []string{"/v1/images/generations", "/v1/images/edits"} {
+		c, _ := customTransparentTestContext(path, body)
+		_, err := svc.ForwardImages(t.Context(), c, account, body, &OpenAIImagesRequest{Model: "private-target", Endpoint: path}, "")
+		require.ErrorIs(t, err, ErrNoAvailableAccounts)
+	}
+	_, err := prepareCompatibleMediaRequest(t.Context(), account, GrokMediaEndpointVideosGenerations, body, "application/json")
+	require.ErrorIs(t, err, ErrNoAvailableAccounts)
+	prepared, err := prepareCompatibleMediaRequest(t.Context(), account, GrokMediaEndpointVideosGenerations, []byte(`{"model":"allowed","prompt":"test"}`), "application/json")
+	require.NoError(t, err)
+	require.Equal(t, "private-target", gjson.GetBytes(prepared.body, "model").String())
+	require.Equal(t, prepared.upstreamModel, prepared.info.Model)
+}

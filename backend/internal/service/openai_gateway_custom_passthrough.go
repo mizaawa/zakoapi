@@ -54,6 +54,9 @@ func (s *OpenAIGatewayService) forwardCustomTransparent(
 		}
 		return nil, errors.New("missing model in Custom request")
 	}
+	if !account.IsModelSupported(model) {
+		return nil, ErrNoAvailableAccounts
+	}
 	upstreamModel := model
 	forwardBody := body
 	if mappedModel := strings.TrimSpace(account.GetMappedModel(model)); mappedModel != "" && mappedModel != model {

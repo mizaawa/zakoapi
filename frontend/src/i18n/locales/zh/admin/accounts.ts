@@ -754,7 +754,7 @@ export default {
         testModeDefault: '常规请求',
         testModeImage: '生图测试',
         testModeCompact: 'Compact 探测',
-        modelRestrictionDisabledByPassthrough: '已开启自动透传：模型白名单/映射不会生效。',
+        modelRestrictionPassthroughHint: '自动透传仍会检查模型白名单。配置映射后，只有匹配左侧规则的模型才能调用此账号。',
       },
       grok: {
         baseUrlHint: 'Grok OAuth 账号会转发到官方 xAI API Base URL。',
