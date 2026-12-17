@@ -1238,11 +1238,11 @@ export default {
       },
       videoWorkbench: {
         title: '声明分组视频功能',
-        hint: '开启后，此 Custom 分组的有效密钥可用于视频工作台。'
+        hint: '开启后，此 Custom 分组的有效密钥可用于视频工作台，该分组不能参与 API 密钥兜底。'
       },
       imageWorkbench: {
         title: '声明分组生图功能',
-        hint: '开启后，该分组中符合生图条件的密钥才会出现在生图工作台；关闭时隐藏并禁止从工作台提交。'
+        hint: '开启后，符合生图条件的密钥会出现在生图工作台；关闭时隐藏并禁止从工作台提交。Custom 分组开启此项后不能参与 API 密钥兜底。'
       },
       modelsList: {
         title: '自定义 /v1/models 模型列表',

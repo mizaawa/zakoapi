@@ -165,14 +165,14 @@
             :title="failoverSupported ? undefined : t('keys.failover.supportedPlatforms')"
             :class="[
               'key-failover inline-flex max-w-full items-center justify-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed',
-              !apiKey.failover_enabled
+              !failoverEnabled
                 ? 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-dark-700 dark:text-dark-400 dark:hover:bg-dark-600'
                 : failoverActive
                   ? 'bg-red-50 text-red-700 hover:bg-red-100 dark:bg-red-900/25 dark:text-red-300 dark:hover:bg-red-900/40'
                   : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900/25 dark:text-emerald-300 dark:hover:bg-emerald-900/40'
             ]"
             @click="emit('action', 'failover', apiKey)"
-          >{{ !apiKey.failover_enabled ? t('keys.failover.disabled') : failoverActive ? t('keys.failover.active') : t('keys.failover.healthy') }}</button>
+          >{{ !failoverEnabled ? t('keys.failover.disabled') : failoverActive ? t('keys.failover.active') : t('keys.failover.healthy') }}</button>
         </dd>
       </div>
       <div v-if="show('expires_at')">
@@ -220,7 +220,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ApiKey } from '@/types'
+import type { ApiKey, Group } from '@/types'
 import type { BatchApiKeyUsageStats } from '@/api/usage'
 import GroupBadge from '@/components/common/GroupBadge.vue'
 import Icon from '@/components/icons/Icon.vue'
@@ -247,6 +247,7 @@ const GROUP_NAME_MAX_LENGTH = 20
 
 const props = withDefaults(defineProps<{
   apiKey: ApiKey
+  fallbackGroup?: Group
   /** Absent while the batch usage request is in flight or after it failed. */
   usage?: BatchApiKeyUsageStats
   usagePending?: boolean
@@ -290,6 +291,10 @@ const hasWindowUsage = computed(() =>
 const resetCountdown = (resetAt: string | null) => formatResetCountdown(resetAt, props.now, t('keys.resetNow'))
 
 const failoverSupported = computed(() => supportsFailover(props.apiKey.group))
+const failoverEnabled = computed(() => {
+  const fallback = props.fallbackGroup ?? props.apiKey.failover_group
+  return failoverSupported.value && props.apiKey.failover_enabled && (!fallback || supportsFailover(fallback))
+})
 const failoverActive = computed(() => isFailoverActive(props.apiKey, props.now))
 const expiry = computed(() => (props.apiKey.expires_at ? expiryState(props.apiKey.expires_at, props.now) : null))
 

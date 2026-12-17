@@ -916,6 +916,7 @@ func (s *APIKeyService) Update(ctx context.Context, id int64, userID int64, req 
 		}
 
 		apiKey.GroupID = req.GroupID
+		apiKey.Group = group
 		fields.GroupID = true
 	}
 	if err := s.applyAPIKeyFailoverUpdate(ctx, apiKey, req, &fields); err != nil {

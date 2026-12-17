@@ -1,4 +1,5 @@
 import type { ApiKey, Group } from '@/types'
+import { keyGroupPlatform } from './keyGroupFilters'
 
 const MINUTE_MS = 60_000
 const DAY_MS = 86_400_000
@@ -98,8 +99,16 @@ export function saveKeySort(sort: KeySort, storage: Storage = localStorage) {
   }
 }
 
-export const supportsFailover = (group?: Group | null) =>
-  Boolean(group && group.platform !== 'custom' && group.platform !== 'composite')
+type FailoverGroup = Pick<Group, 'platform' | 'image_workbench_enabled' | 'video_workbench_enabled'>
+
+export const supportsFailover = (group?: FailoverGroup | null) =>
+  Boolean(group?.platform && (keyGroupPlatform(group.platform) !== 'composite' ||
+    (!group.image_workbench_enabled && !group.video_workbench_enabled)))
+
+export const isEligibleFailoverGroup = (primary?: Group, fallback?: Group) =>
+  Boolean(primary && fallback && supportsFailover(primary) && supportsFailover(fallback) &&
+    keyGroupPlatform(primary.platform) === keyGroupPlatform(fallback.platform) &&
+    fallback.id !== primary.id && fallback.status === 'active' && !fallback.is_blocked_for_user)
 
 export const isFailoverActive = (key: ApiKey, now: number) => Boolean(
   key.failover_enabled && key.failover_cooldown_until &&

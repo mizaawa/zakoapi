@@ -207,7 +207,7 @@ export default {
       groupRequired: 'Select an available fallback group on the same platform, different from the primary group',
       invalidMaxRetries: 'Maximum retry attempts must be an integer from 1 to 10',
       invalidCooldown: 'Fallback cooldown must be an integer from 1 to 2147483647 seconds',
-      supportedPlatforms: 'Fallback supports OpenAI Responses / Compact and Anthropic Messages protocols only. Custom groups are not supported.'
+      supportedPlatforms: 'Fallback supports Responses, Responses Compact, Chat Completions and Messages. Custom groups with image or video workbench access cannot be the primary or fallback group for this feature.'
     },
     customSystemPrompt: {
       enable: 'Custom System Prompt',

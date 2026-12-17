@@ -157,11 +157,16 @@ describe('key card values', () => {
     expect(usageTone(null, 100)).toBe('normal')
   })
 
-  it('only offers failover outside the custom wire platforms', () => {
+  it('keeps workbench declarations on other platforms out of the Custom restriction', () => {
     expect(supportsFailover(undefined)).toBe(false)
-    expect(supportsFailover({ platform: 'openai' } as never)).toBe(true)
-    expect(supportsFailover({ platform: 'custom' } as never)).toBe(false)
-    expect(supportsFailover({ platform: 'composite' } as never)).toBe(false)
+    expect(supportsFailover({ platform: 'openai', image_workbench_enabled: true })).toBe(true)
+  })
+
+  it.each(['custom', 'composite'] as const)('checks both workbench declarations for %s', (platform) => {
+    expect(supportsFailover({ platform })).toBe(true)
+    expect(supportsFailover({ platform, image_workbench_enabled: true })).toBe(false)
+    expect(supportsFailover({ platform, video_workbench_enabled: true })).toBe(false)
+    expect(supportsFailover({ platform, image_workbench_enabled: true, video_workbench_enabled: true })).toBe(false)
   })
 
   it('treats a failover as active until its cooldown passes', () => {

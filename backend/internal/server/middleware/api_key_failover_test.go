@@ -186,11 +186,17 @@ func TestAPIKeyFailoverDoesNotReplayCommittedStream(t *testing.T) {
 	require.Equal(t, "data: first chunk\n\n", w.Body.String())
 }
 
-func TestAPIKeyFailoverExcludesCustomPlatform(t *testing.T) {
-	for _, platform := range []string{service.PlatformCustom, service.PlatformComposite} {
-		t.Run(platform, func(t *testing.T) {
+func TestAPIKeyFailoverExcludesCustomWorkbenchGroups(t *testing.T) {
+	for _, tc := range []struct {
+		platform     string
+		image, video bool
+	}{
+		{service.PlatformCustom, true, false}, {service.PlatformComposite, false, true},
+	} {
+		t.Run(tc.platform, func(t *testing.T) {
 			key := failoverTestKey()
-			key.Group.Platform = platform
+			key.Group.Platform = tc.platform
+			key.Group.ImageWorkbenchEnabled, key.Group.VideoWorkbenchEnabled = tc.image, tc.video
 			stub := &failoverRoutingStub{}
 			calls := 0
 			r := failoverTestRouter(key, stub, func(c *gin.Context) { calls++; markFailoverTestFailure(c, 500, `{"error":"failed"}`) })
@@ -203,7 +209,7 @@ func TestAPIKeyFailoverExcludesCustomPlatform(t *testing.T) {
 }
 
 func TestAPIKeyFailoverSupportsOtherProviderGroups(t *testing.T) {
-	for _, platform := range []string{service.PlatformAnthropic, service.PlatformGemini, service.PlatformGrok, service.PlatformAntigravity} {
+	for _, platform := range []string{service.PlatformAnthropic, service.PlatformGemini, service.PlatformGrok, service.PlatformAntigravity, service.PlatformCustom, service.PlatformComposite} {
 		t.Run(platform, func(t *testing.T) {
 			key := failoverTestKey()
 			key.Group.Platform = platform

@@ -17,6 +17,7 @@ const (
 var (
 	ErrAPIKeyFailoverInvalid = infraerrors.BadRequest("API_KEY_FAILOVER_INVALID", "invalid API key failover configuration")
 	ErrAPIKeyFailoverChanged = infraerrors.Conflict("API_KEY_FAILOVER_CHANGED", "API key failover configuration changed during this request")
+	errCustomMediaFailover   = errors.New("API key failover is unavailable for Custom groups with the image or video workbench enabled")
 )
 
 func invalidAPIKeyFailover(message string) error {
@@ -33,8 +34,22 @@ func sameAPIKeyGroupID(a, b *int64) bool {
 	return (a == nil && b == nil) || (a != nil && b != nil && *a == *b)
 }
 
-func APIKeyFailoverPlatformSupported(platform string) bool {
-	return platform != "" && platform != PlatformCustom && platform != PlatformComposite
+// SupportsAPIKeyFailover applies to both sides of a pair. Workbench declarations,
+// not the general image generation permission, reserve a Custom group for media.
+func (g *Group) SupportsAPIKeyFailover() bool {
+	return g != nil && g.Platform != "" && (NormalizeGroupPlatform(g.Platform) != PlatformComposite ||
+		(!g.ImageWorkbenchEnabled && !g.VideoWorkbenchEnabled))
+}
+
+func validateAPIKeyFailoverPair(primary, fallback *Group) error {
+	if primary == nil || fallback == nil || primary.Platform == "" || fallback.Platform == "" ||
+		NormalizeGroupPlatform(primary.Platform) != NormalizeGroupPlatform(fallback.Platform) {
+		return invalidAPIKeyFailover("failover groups must share the same platform")
+	}
+	if !primary.SupportsAPIKeyFailover() || !fallback.SupportsAPIKeyFailover() {
+		return infraerrors.BadRequest("API_KEY_FAILOVER_INVALID", errCustomMediaFailover.Error()).WithCause(errCustomMediaFailover)
+	}
+	return nil
 }
 
 func (s *APIKeyService) validateAPIKeyFailover(ctx context.Context, key *APIKey) (*Group, *User, error) {
@@ -42,16 +57,16 @@ func (s *APIKeyService) validateAPIKeyFailover(ctx context.Context, key *APIKey)
 		sameAPIKeyGroupID(key.GroupID, key.FailoverGroupID) {
 		return nil, nil, invalidAPIKeyFailover("failover requires a different group from the primary group")
 	}
-	primary, err := s.groupRepo.GetByID(ctx, *key.GroupID)
+	primary, err := s.groupRepo.GetByIDLite(ctx, *key.GroupID)
 	if err != nil {
 		return nil, nil, fmt.Errorf("get primary group: %w", err)
 	}
-	fallback, err := s.groupRepo.GetByID(ctx, *key.FailoverGroupID)
+	fallback, err := s.groupRepo.GetByIDLite(ctx, *key.FailoverGroupID)
 	if err != nil {
 		return nil, nil, fmt.Errorf("get failover group: %w", err)
 	}
-	if !APIKeyFailoverPlatformSupported(primary.Platform) || fallback.Platform != primary.Platform {
-		return nil, nil, invalidAPIKeyFailover("failover groups must share the same non-Custom platform")
+	if err := validateAPIKeyFailoverPair(primary, fallback); err != nil {
+		return nil, nil, err
 	}
 	if !fallback.IsActive() {
 		return nil, nil, invalidAPIKeyFailover("failover group must be active")
@@ -93,8 +108,9 @@ func (s *APIKeyService) applyAPIKeyFailoverUpdate(ctx context.Context, key *APIK
 		changed = changed || key.FailoverEnabled != *req.FailoverEnabled
 		key.FailoverEnabled = *req.FailoverEnabled
 	}
+	newTarget := req.FailoverGroupID != nil && !sameAPIKeyGroupID(key.FailoverGroupID, req.FailoverGroupID)
 	if req.FailoverGroupID != nil {
-		changed = changed || !sameAPIKeyGroupID(key.FailoverGroupID, req.FailoverGroupID)
+		changed = changed || newTarget
 		if *req.FailoverGroupID <= 0 {
 			key.FailoverGroupID = nil
 		} else {
@@ -102,7 +118,10 @@ func (s *APIKeyService) applyAPIKeyFailoverUpdate(ctx context.Context, key *APIK
 			key.FailoverGroupID = &id
 		}
 	}
-	if !changed && !fields.GroupID && !req.ReleaseFailoverCooldown {
+	// An explicitly selected pair may have been reclassified by an admin,
+	// even when the submitted IDs are unchanged.
+	selectionSubmitted := req.FailoverEnabled != nil || req.FailoverGroupID != nil
+	if !changed && !fields.GroupID && !req.ReleaseFailoverCooldown && !selectionSubmitted {
 		return nil
 	}
 	if key.FailoverMaxRetries == 0 {
@@ -111,24 +130,22 @@ func (s *APIKeyService) applyAPIKeyFailoverUpdate(ctx context.Context, key *APIK
 	if key.FailoverCooldownSeconds == 0 {
 		key.FailoverCooldownSeconds = DefaultAPIKeyFailoverCooldownSeconds
 	}
-	// Changing the primary platform makes the previous fallback unusable.
-	if fields.GroupID && key.FailoverGroupID != nil {
-		primary, err := s.groupRepo.GetByID(ctx, *key.GroupID)
-		if err != nil {
-			return fmt.Errorf("get primary group: %w", err)
-		}
-		fallback, err := s.groupRepo.GetByID(ctx, *key.FailoverGroupID)
+	// Drop an inherited fallback on primary changes, but validate an explicitly
+	// enabled pair instead of silently accepting an invalid selection.
+	explicitEnable := req.FailoverEnabled != nil && *req.FailoverEnabled
+	if fields.GroupID && key.FailoverGroupID != nil && !newTarget && !explicitEnable {
+		fallback, err := s.groupRepo.GetByIDLite(ctx, *key.FailoverGroupID)
 		if err != nil && !errors.Is(err, ErrGroupNotFound) {
 			return fmt.Errorf("get failover group: %w", err)
 		}
-		if err != nil || fallback.Platform != primary.Platform ||
-			!APIKeyFailoverPlatformSupported(primary.Platform) || sameAPIKeyGroupID(key.GroupID, key.FailoverGroupID) {
+		if err != nil || validateAPIKeyFailoverPair(key.Group, fallback) != nil || sameAPIKeyGroupID(key.GroupID, key.FailoverGroupID) {
 			key.FailoverEnabled = false
 			key.FailoverGroupID = nil
 			changed = true
 		}
 	}
-	if key.FailoverEnabled && (changed || fields.GroupID) {
+	validateEnabled := key.FailoverEnabled && (changed || fields.GroupID || selectionSubmitted)
+	if validateEnabled || (newTarget && key.FailoverGroupID != nil) {
 		if _, _, err := s.validateAPIKeyFailover(ctx, key); err != nil {
 			return err
 		}
@@ -196,7 +213,15 @@ func (s *APIKeyService) ResolveAPIKeyFailover(ctx context.Context, key *APIKey) 
 	if !clone.IsActive() || clone.IsExpired() || clone.IsQuotaExhausted() || !clone.IsFailoverActive() {
 		return clone, nil
 	}
-	return s.selectAPIKeyFailover(ctx, clone)
+	resolved, err := s.selectAPIKeyFailover(ctx, clone)
+	if errors.Is(err, errCustomMediaFailover) {
+		// A declaration made during cooldown must not turn healthy primary
+		// requests into 503s. Suppress failover on this request only.
+		clone.FailoverEnabled = false
+		clone.FailoverCooldownUntil = nil
+		return clone, nil
+	}
+	return resolved, err
 }
 
 func (s *APIKeyService) selectAPIKeyFailover(ctx context.Context, key *APIKey) (*APIKey, error) {

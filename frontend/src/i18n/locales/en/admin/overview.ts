@@ -1241,11 +1241,11 @@ export default {
       },
       videoWorkbench: {
         title: 'Declare video workbench group',
-        hint: 'Allow active keys in this Custom group to use the video workbench.'
+        hint: 'Allow active keys in this Custom group to use the video workbench. This excludes the group from API key fallback.'
       },
       imageWorkbench: {
         title: 'Declare group image generation support',
-        hint: 'When enabled, eligible keys in this group appear in the image workbench. When disabled, they are hidden and cannot submit workbench tasks.'
+        hint: 'When enabled, eligible keys appear in the image workbench. When disabled, they are hidden and cannot submit tasks. Enabling this for a Custom group excludes it from API key fallback.'
       },
       modelsList: {
         title: 'Custom /v1/models Model List',

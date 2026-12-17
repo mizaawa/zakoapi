@@ -231,8 +231,11 @@ describe('KeyCard', () => {
     expect(wrapper.emitted('action')?.[0]?.[0]).toBe('failover')
   })
 
-  it.each(['custom', 'composite'] as const)('disables failover for the %s platform', (platform) => {
-    const wrapper = mountCard({ apiKey: apiKey({ group: group({ platform }) }) })
+  it.each(['custom', 'composite'] as const)('disables an existing fallback when %s declares image support', (platform) => {
+    const wrapper = mountCard({ apiKey: apiKey({
+      group: group({ platform, image_workbench_enabled: true }), failover_enabled: true,
+      failover_group_id: 8, failover_cooldown_until: new Date(NOW + 2000).toISOString()
+    }) })
     const status = wrapper.get('[data-test="failover-status-42"]')
     expect((status.element as HTMLButtonElement).disabled).toBe(true)
     expect(status.text()).toBe('keys.failover.disabled')

@@ -41,6 +41,7 @@ import Icon from '@/components/icons/Icon.vue'
 import KeyFormSection from './KeyFormSection.vue'
 import KeyGroupField from './KeyGroupField.vue'
 import KeyGroupPicker from './KeyGroupPicker.vue'
+import { isEligibleFailoverGroup } from './keyCards'
 import type { KeyGroupOption } from './keyGroupFilters'
 import type { ApiKeyFailoverSettings, Group } from '@/types'
 
@@ -61,9 +62,7 @@ const { t } = useI18n()
 
 const pickerOpen = ref(false)
 const eligibleGroups = computed(() => props.groups.filter((group) =>
-  props.primaryGroup?.platform !== 'custom' && props.primaryGroup?.platform !== 'composite' &&
-  props.primaryGroup && group.platform === props.primaryGroup.platform &&
-  group.id !== props.primaryGroup.id && group.status === 'active' && !group.is_blocked_for_user
+  isEligibleFailoverGroup(props.primaryGroup, group)
 ))
 
 const selectedGroup = computed(() => eligibleGroups.value.find(group => group.id === props.modelValue.failover_group_id))

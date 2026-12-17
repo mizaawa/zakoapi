@@ -57,6 +57,10 @@ func (r *failoverGroupRepoStub) GetByID(_ context.Context, id int64) (*Group, er
 	return nil, ErrGroupNotFound
 }
 
+func (r *failoverGroupRepoStub) GetByIDLite(ctx context.Context, id int64) (*Group, error) {
+	return r.GetByID(ctx, id)
+}
+
 type failoverUserRepoStub struct {
 	UserRepository
 	user *User
@@ -115,30 +119,113 @@ func TestAPIKeyFailoverConfigurationValidation(t *testing.T) {
 	require.ErrorIs(t, err, ErrAPIKeyFailoverInvalid)
 }
 
-func TestAPIKeyFailoverSupportsSamePlatformPairsExceptCustom(t *testing.T) {
+func TestAPIKeyFailoverSupportsSamePlatformPairs(t *testing.T) {
 	for _, platform := range []string{PlatformOpenAI, PlatformAnthropic, PlatformGemini, PlatformAntigravity, PlatformGrok, PlatformCustom, PlatformComposite} {
 		t.Run(platform, func(t *testing.T) {
 			svc, repo, groups, _ := newFailoverTestService()
-			groups.groups[10].Platform = platform
-			groups.groups[20].Platform = platform
-			attempts := 1
-			key, err := svc.Update(context.Background(), 1, 7, UpdateAPIKeyRequest{FailoverMaxRetries: &attempts})
-			if platform == PlatformCustom || platform == PlatformComposite {
-				require.ErrorIs(t, err, ErrAPIKeyFailoverInvalid)
-			} else {
-				require.NoError(t, err)
-				fallback, err := svc.PrepareAPIKeyFailover(context.Background(), key)
-				require.NoError(t, err)
-				require.Equal(t, platform, fallback.Group.Platform)
-				require.NoError(t, svc.StartAPIKeyFailoverCooldown(context.Background(), fallback))
-				resolved, err := svc.ResolveAPIKeyFailover(context.Background(), key)
-				require.NoError(t, err)
-				require.True(t, resolved.FailoverActive)
-				require.Equal(t, int64(20), *resolved.GroupID)
-				require.Equal(t, int64(10), *repo.key.GroupID)
+			for _, g := range groups.groups {
+				g.Platform = platform
+				g.AllowImageGeneration = true
+				g.ImageWorkbenchEnabled = platform == PlatformOpenAI
 			}
+			repo.key.FailoverEnabled = false
+			enable := true
+			key, err := svc.Update(t.Context(), 1, 7, UpdateAPIKeyRequest{FailoverEnabled: &enable})
+			require.NoError(t, err)
+			fallback, err := svc.PrepareAPIKeyFailover(t.Context(), key)
+			require.NoError(t, err)
+			require.Equal(t, platform, fallback.Group.Platform)
+			require.NoError(t, svc.StartAPIKeyFailoverCooldown(t.Context(), fallback))
+			resolved, err := svc.ResolveAPIKeyFailover(t.Context(), key)
+			require.NoError(t, err)
+			require.True(t, resolved.FailoverActive)
+			require.Equal(t, int64(20), *resolved.GroupID)
+			require.Equal(t, int64(10), *repo.key.GroupID)
 		})
 	}
+}
+
+func TestAPIKeyFailoverCustomWorkbenchDeclarations(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		id           int64
+		image, video bool
+	}{
+		{"primary_image", 10, true, false}, {"primary_video", 10, false, true},
+		{"fallback_image", 20, true, false}, {"fallback_video", 20, false, true},
+		{"fallback_both", 20, true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc, repo, groups, _ := newFailoverTestService()
+			groups.groups[10].Platform = PlatformComposite
+			groups.groups[20].Platform = PlatformCustom
+			cached := *repo.key
+			primary := *cached.Group
+			cached.Group = &primary
+			fallback, err := svc.PrepareAPIKeyFailover(t.Context(), &cached)
+			require.NoError(t, err, "custom and composite are the same platform")
+			require.NoError(t, svc.StartAPIKeyFailoverCooldown(t.Context(), fallback))
+
+			// An admin changes the declaration after both the auth snapshot and cooldown.
+			g := groups.groups[tc.id]
+			g.ImageWorkbenchEnabled, g.VideoWorkbenchEnabled = tc.image, tc.video
+			enable := true
+			_, err = svc.Update(t.Context(), 1, 7, UpdateAPIKeyRequest{FailoverEnabled: &enable, FailoverGroupID: cached.FailoverGroupID})
+			require.ErrorIs(t, err, ErrAPIKeyFailoverInvalid)
+			_, err = svc.PrepareAPIKeyFailover(t.Context(), &cached)
+			require.ErrorIs(t, err, ErrAPIKeyFailoverInvalid)
+			resolved, err := svc.ResolveAPIKeyFailover(t.Context(), &cached)
+			require.NoError(t, err)
+			require.Equal(t, int64(10), *resolved.GroupID)
+			require.False(t, resolved.FailoverEnabled)
+			require.False(t, resolved.IsFailoverActive())
+			require.True(t, cached.FailoverEnabled)
+			require.True(t, repo.key.IsFailoverActive())
+
+			disable := false
+			_, err = svc.Update(t.Context(), 1, 7, UpdateAPIKeyRequest{FailoverEnabled: &disable})
+			require.NoError(t, err)
+			_, err = svc.Update(t.Context(), 1, 7, UpdateAPIKeyRequest{FailoverEnabled: &enable})
+			require.ErrorIs(t, err, ErrAPIKeyFailoverInvalid)
+			require.False(t, repo.key.FailoverEnabled)
+		})
+	}
+}
+
+func TestAPIKeyFailoverCannotSaveCustomMediaTarget(t *testing.T) {
+	svc, repo, groups, _ := newFailoverTestService()
+	repo.key.FailoverEnabled = false
+	repo.key.FailoverGroupID = nil
+	groups.groups[10].Platform = PlatformCustom
+	groups.groups[20].Platform = PlatformComposite
+	groups.groups[20].ImageWorkbenchEnabled = true
+	id := int64(20)
+	_, err := svc.Update(t.Context(), 1, 7, UpdateAPIKeyRequest{FailoverGroupID: &id})
+	require.ErrorIs(t, err, ErrAPIKeyFailoverInvalid)
+	require.Nil(t, repo.key.FailoverGroupID)
+}
+
+func TestAPIKeyFailoverCustomPrimaryChange(t *testing.T) {
+	svc, repo, groups, _ := newFailoverTestService()
+	groups.groups[10].Platform = PlatformCustom
+	groups.groups[20].Platform = PlatformComposite
+	plain, media := int64(30), int64(40)
+	groups.groups[plain] = &Group{ID: plain, Platform: PlatformCustom, Status: StatusActive}
+	groups.groups[media] = &Group{ID: media, Platform: PlatformCustom, Status: StatusActive, VideoWorkbenchEnabled: true}
+	updated, err := svc.Update(t.Context(), 1, 7, UpdateAPIKeyRequest{GroupID: &plain})
+	require.NoError(t, err)
+	require.True(t, updated.FailoverEnabled)
+	require.Equal(t, int64(20), *updated.FailoverGroupID)
+	_, err = svc.Update(t.Context(), 1, 7, UpdateAPIKeyRequest{FailoverGroupID: &media})
+	require.ErrorIs(t, err, ErrAPIKeyFailoverInvalid)
+	until := time.Now().Add(time.Minute)
+	repo.key.FailoverCooldownUntil = &until
+	updated, err = svc.Update(t.Context(), 1, 7, UpdateAPIKeyRequest{GroupID: &media})
+	require.NoError(t, err)
+	require.Equal(t, media, updated.Group.ID)
+	require.False(t, updated.FailoverEnabled)
+	require.Nil(t, updated.FailoverGroupID)
+	require.Nil(t, updated.FailoverCooldownUntil)
 }
 
 func TestAPIKeyFailoverAllowsCrossBillingTypeAndEnforcesPermission(t *testing.T) {

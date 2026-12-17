@@ -207,7 +207,7 @@ export default {
       groupRequired: '请选择同平台、可用且与主分组不同的兜底分组',
       invalidMaxRetries: '最大重试次数必须为 1 至 10 的整数',
       invalidCooldown: '兜底冷却时间必须为 1 至 2147483647 秒的整数',
-      supportedPlatforms: '兜底分组仅支持 OpenAI Responses / Compact 和 Anthropic Messages 协议。不支持 Custom 类型分组。'
+      supportedPlatforms: '支持 Responses、Responses Compact、Chat Completions 和 Messages 请求。已声明生图或视频功能的 Custom 分组不能作为主分组启用兜底，也不能作为兜底分组。'
     },
     customSystemPrompt: {
       enable: '自定义系统提示词',

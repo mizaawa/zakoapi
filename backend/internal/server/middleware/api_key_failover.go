@@ -34,8 +34,7 @@ func isAPIKeyFailoverCall(r *http.Request) bool {
 }
 
 func isAPIKeyFailoverSupported(key *service.APIKey) bool {
-	return key != nil && !key.IsManaged() && key.FailoverEnabled && key.Group != nil &&
-		service.APIKeyFailoverPlatformSupported(key.Group.Platform)
+	return key != nil && !key.IsManaged() && key.FailoverEnabled && key.Group.SupportsAPIKeyFailover()
 }
 
 // APIKeyFailover buffers unsuccessful responses only. Successful and streaming

@@ -845,9 +845,10 @@ describe('user KeysView', () => {
 
   })
 
-  it.each(['custom', 'composite'] as const)('disables failover configuration for the Custom wire platform %s', async (platform) => {
-    const key = { ...createApiKey(), group_id: 1, group: group(1, platform) }
-    setKey(key, [group(1, platform), group(2, platform)])
+  it.each(['custom', 'composite'] as const)('disables failover configuration for %s video groups', async (platform) => {
+    const primary = group(1, platform, { video_workbench_enabled: true })
+    const key = { ...createApiKey(), group_id: 1, group: primary }
+    setKey(key, [primary, group(2, platform)])
     const wrapper = await mountView()
     expect((wrapper.get('[data-test="failover-status-1"]').element as HTMLButtonElement).disabled).toBe(true)
     expect(wrapper.get('[data-test="failover-status-1"]').text()).toBe('Disabled')
@@ -978,12 +979,13 @@ describe('user KeysView', () => {
     expect(wrapper.get('[data-test="failover-cooldown"]').element).toHaveProperty('value', '300')
   })
 
-  it.each(['anthropic', 'gemini', 'grok', 'antigravity'] as const)('allows %s failover settings with only eligible groups on that platform', async (platform) => {
+  it.each(['anthropic', 'gemini', 'grok', 'antigravity', 'custom', 'composite'] as const)('allows %s failover settings with only eligible groups on that platform', async (platform) => {
     const key = { ...createApiKey(), group_id: 1, group: group(1, platform) }
     setKey(key, [
-      group(1, platform), group(2, platform), group(3, platform, { subscription_type: 'subscription' }),
-      group(4, 'openai'), group(5, platform, { is_blocked_for_user: true }),
-      group(6, platform, { status: 'inactive' }), group(7, 'custom'), group(8, 'composite')
+      group(1, platform), group(2, platform, { allow_image_generation: true }),
+      group(3, platform, { subscription_type: 'subscription' }),
+      group(4, 'openai'), group(5, platform, { is_blocked_for_user: true }), group(6, platform, { status: 'inactive' }),
+      group(7, 'custom', { image_workbench_enabled: true }), group(8, 'composite', { video_workbench_enabled: true })
     ])
     const wrapper = await mountView()
     expect((wrapper.get('[data-test="failover-status-1"]').element as HTMLButtonElement).disabled).toBe(false)
@@ -999,6 +1001,49 @@ describe('user KeysView', () => {
     expect(updateKey).toHaveBeenLastCalledWith(1, {
       failover_enabled: true, failover_group_id: 2, failover_max_retries: 3, failover_cooldown_seconds: 300
     })
+  })
+
+  it('allows a Custom key to select its legacy alias in the editor and clears it for media groups', async () => {
+    const primary = group(1, 'custom')
+    setKey({ ...createApiKey(), group_id: 1, group: primary }, [
+      primary, group(2, 'composite'), group(3, 'custom', { image_workbench_enabled: true })
+    ])
+    const wrapper = await mountView()
+    await getButtonByText(wrapper, 'common.edit').trigger('click')
+    await wrapper.get('[data-test="failover-toggle"]').trigger('click')
+    const picker = await openFallbackPicker(wrapper)
+    expect(optionIds(picker)).toEqual(['key-group-option-2'])
+    await picker.get('[data-test="key-group-option-2"]').trigger('click')
+    await pickFormGroup(wrapper, 3)
+    expect(wrapper.find('[data-test="failover-toggle"]').exists()).toBe(false)
+    await wrapper.get('#key-form').trigger('submit')
+    await flushPromises()
+    expect(updateKey).toHaveBeenCalledWith(1, expect.objectContaining({
+      group_id: 3, failover_enabled: false, failover_group_id: null
+    }))
+  })
+
+  it('does not show a stale media fallback as active or allow resubmitting it', async () => {
+    const primary = group(1, 'composite')
+    setKey({
+      ...createApiKey(), group_id: 1, group: primary, failover_enabled: true, failover_group_id: 2,
+      failover_cooldown_until: new Date(Date.now() + 60000).toISOString()
+    }, [primary, group(2, 'custom', { video_workbench_enabled: true }), group(3, 'custom')])
+    const wrapper = await mountView()
+    expect(wrapper.get('[data-test="failover-status-1"]').text()).toBe('Disabled')
+    await wrapper.get('[data-test="failover-status-1"]').trigger('click')
+    expect(wrapper.get('[data-test="failover-toggle"]').attributes('aria-checked')).toBe('false')
+    expect(wrapper.get('[data-test="release-failover-cooldown"]').element).toHaveProperty('disabled', true)
+    await wrapper.get('[data-test="failover-toggle"]').trigger('click')
+    await wrapper.get('#failover-form').trigger('submit')
+    expect(updateKey).not.toHaveBeenCalled()
+    expect(showError).toHaveBeenLastCalledWith('keys.failover.groupRequired')
+    const picker = await openFallbackPicker(wrapper)
+    expect(optionIds(picker)).toEqual(['key-group-option-3'])
+    await picker.get('[data-test="key-group-option-3"]').trigger('click')
+    await wrapper.get('#failover-form').trigger('submit')
+    await flushPromises()
+    expect(updateKey).toHaveBeenCalledWith(1, expect.objectContaining({ failover_enabled: true, failover_group_id: 3 }))
   })
 
   it('synchronizes saved settings between the failover dialog and edit form without replacing the main group', async () => {
@@ -1081,7 +1126,7 @@ describe('user KeysView', () => {
     const wrapper = await mountView()
     await getButtonByText(wrapper, 'common.edit').trigger('click')
     await pickFormGroup(wrapper, 3)
-    expect(wrapper.find('[data-test="failover-toggle"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test="failover-toggle"]').attributes('aria-checked')).toBe('false')
     await wrapper.get('#key-form').trigger('submit')
     await flushPromises()
     expect(updateKey).toHaveBeenCalledWith(1, expect.objectContaining({

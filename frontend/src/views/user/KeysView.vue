@@ -185,6 +185,7 @@
             v-for="key in apiKeys"
             :key="key.id"
             :api-key="key"
+            :fallback-group="fallbackForKey(key)"
             :usage="usageStats[key.id]"
             :usage-pending="usagePending"
             :hidden-fields="hiddenFields"
@@ -520,6 +521,7 @@ import type { KeyGroupOption } from '@/components/keys/keyGroupFilters'
 import {
   KEY_CARD_FIELDS,
   KEY_SORT_FIELDS,
+  isEligibleFailoverGroup,
   isFailoverActive as isKeyFailoverActive,
   isKeySortField,
   loadHiddenKeyCardFields,
@@ -629,6 +631,7 @@ const toggleSortOrder = () => {
 
 const apiKeys = ref<ApiKey[]>([])
 const groups = ref<Group[]>([])
+const groupsById = computed(() => new Map(groups.value.map(group => [group.id, group])))
 const loading = ref(false)
 // Pick the empty-state message: the last list request failed, or it ran with filters.
 const loadFailed = ref(false)
@@ -710,7 +713,12 @@ watch(apiKeys, () => {
   scheduleClockTick()
 })
 
-const isFailoverActive = (key: ApiKey) => isKeyFailoverActive(key, now.value)
+const primaryForKey = (key: ApiKey) => groupsById.value.get(key.group_id ?? 0) ?? key.group
+const fallbackForKey = (key: ApiKey) => groupsById.value.get(key.failover_group_id ?? 0) ?? key.failover_group
+const isFailoverActive = (key: ApiKey) => {
+  const fallback = fallbackForKey(key)
+  return isKeyFailoverActive(key, now.value) && (!fallback || supportsFailover(fallback))
+}
 
 const formData = ref({
   name: '',
@@ -740,6 +748,16 @@ const getFailoverSettings = (key?: ApiKey): ApiKeyFailoverSettings => ({
   failover_max_retries: key?.failover_max_retries ?? 3,
   failover_cooldown_seconds: key?.failover_cooldown_seconds ?? 300
 })
+// A previously saved pair may have lost eligibility since the last edit.
+const failoverDraft = (key: ApiKey): ApiKeyFailoverSettings => {
+  const settings = getFailoverSettings(key)
+  const fallback = fallbackForKey(key)
+  if (!supportsFailover(primaryForKey(key)) || (fallback && !supportsFailover(fallback))) {
+    settings.failover_enabled = false
+    settings.failover_group_id = null
+  }
+  return settings
+}
 const failoverSettings = ref<ApiKeyFailoverSettings>(getFailoverSettings())
 const getSystemPromptSettings = (key?: ApiKey): ApiKeySystemPromptSettings => ({
   custom_system_prompt_enabled: key?.custom_system_prompt_enabled ?? false,
@@ -748,20 +766,18 @@ const getSystemPromptSettings = (key?: ApiKey): ApiKeySystemPromptSettings => ({
 })
 const systemPromptSettings = ref<ApiKeySystemPromptSettings>(getSystemPromptSettings())
 const editPrimaryGroup = computed(() =>
-  groups.value.find((group) => group.id === formData.value.group_id) ??
+  groupsById.value.get(formData.value.group_id ?? 0) ??
   (selectedKey.value?.group_id === formData.value.group_id ? selectedKey.value.group : undefined)
 )
 const failoverPrimaryGroup = computed(() =>
-  groups.value.find((group) => group.id === selectedFailoverKey.value?.group_id) ?? selectedFailoverKey.value?.group
+  selectedFailoverKey.value ? primaryForKey(selectedFailoverKey.value) : undefined
 )
 
 const validateFailoverSettings = (primaryGroup: Group | undefined): boolean => {
   if (!failoverSettings.value.failover_enabled) return true
   const settings = failoverSettings.value
-  const fallbackGroup = groups.value.find((group) => group.id === settings.failover_group_id)
-  if (!primaryGroup || !supportsFailover(primaryGroup) || !fallbackGroup || fallbackGroup.id === primaryGroup.id ||
-    fallbackGroup.platform !== primaryGroup.platform || fallbackGroup.status !== 'active' ||
-    fallbackGroup.is_blocked_for_user) {
+  const fallbackGroup = groupsById.value.get(settings.failover_group_id ?? 0)
+  if (!isEligibleFailoverGroup(primaryGroup, fallbackGroup)) {
     appStore.showError(t('keys.failover.groupRequired'))
     return false
   }
@@ -1055,7 +1071,7 @@ const handlePageSizeChange = (pageSize: number) => {
 
 const editKey = (key: ApiKey) => {
   selectedKey.value = key
-  failoverSettings.value = getFailoverSettings(key)
+  failoverSettings.value = failoverDraft(key)
   systemPromptSettings.value = getSystemPromptSettings(key)
   const hasIPRestriction = (key.ip_whitelist?.length > 0) || (key.ip_blacklist?.length > 0)
   const hasExpiration = !!key.expires_at
@@ -1082,8 +1098,9 @@ const editKey = (key: ApiKey) => {
 }
 
 const openFailoverModal = (key: ApiKey) => {
+  if (!supportsFailover(primaryForKey(key))) return
   selectedFailoverKey.value = key
-  failoverSettings.value = getFailoverSettings(key)
+  failoverSettings.value = failoverDraft(key)
   showFailoverModal.value = true
 }
 
