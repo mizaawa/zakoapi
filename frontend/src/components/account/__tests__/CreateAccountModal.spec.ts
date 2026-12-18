@@ -221,10 +221,12 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     wrapper.unmount()
   })
 
-  it('leaves concurrency blank by default and sends 0 (unlimited) when left blank', async () => {
+  it('returns to unlimited concurrency when an entered limit is cleared', async () => {
     const wrapper = mountModal()
     await flushPromises()
     const input = wrapper.get('[data-testid="account-concurrency-input"]')
+    await input.setValue('1')
+    await input.setValue('')
     expect((input.element as HTMLInputElement).value).toBe('')
     await wrapper.get('[data-testid="account-form-name"]').setValue('unlimited fixture')
     await wrapper.get('input[type="password"]').setValue('fixture-key')
@@ -234,15 +236,15 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     wrapper.unmount()
   })
 
-  it('sends the entered concurrency as a limit', async () => {
+  it.each([1, 8])('sends the entered concurrency of %i as a limit', async (concurrency) => {
     const wrapper = mountModal()
     await flushPromises()
     await wrapper.get('[data-testid="account-form-name"]').setValue('limited fixture')
     await wrapper.get('input[type="password"]').setValue('fixture-key')
-    await wrapper.get('[data-testid="account-concurrency-input"]').setValue('8')
+    await wrapper.get('[data-testid="account-concurrency-input"]').setValue(String(concurrency))
     await wrapper.get('form#create-account-form').trigger('submit.prevent')
     await flushPromises()
-    expect(createAccountMock).toHaveBeenCalledWith(expect.objectContaining({ concurrency: 8 }), expect.stringMatching(/^account-create-[a-f0-9]{32}$/))
+    expect(createAccountMock).toHaveBeenCalledWith(expect.objectContaining({ concurrency }), expect.stringMatching(/^account-create-[a-f0-9]{32}$/))
     wrapper.unmount()
   })
 
@@ -295,6 +297,7 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     const wrapper = mountModal()
     await selectButtonByText(wrapper, label)
     await flushPromises()
+    expect(wrapper.get<HTMLInputElement>('[data-testid="account-concurrency-input"]').element.value).toBe('')
     await wrapper.get('[data-testid="account-form-name"]').setValue(platform + ' fixture')
     if (platform === 'custom') {
       await wrapper.get('input[placeholder="https://api.example.com/v1"]').setValue('https://relay.example/v1')
@@ -309,7 +312,7 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     await flushPromises()
     expect(createAccountMock).toHaveBeenCalledTimes(1)
     expect(createAccountMock).toHaveBeenCalledWith(expect.objectContaining({
-      platform, type: 'apikey', credentials: expect.objectContaining({ api_key: 'fixture-key' }),
+      platform, type: 'apikey', concurrency: 0, credentials: expect.objectContaining({ api_key: 'fixture-key' }),
       upstream_billing_probe_enabled: true,
     }), expect.stringMatching(/^account-create-[a-f0-9]{32}$/))
     expect(wrapper.emitted('created')).toHaveLength(1)

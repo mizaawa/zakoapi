@@ -186,7 +186,7 @@ describe('CreateAccountModal provider import', () => {
     await submit(wrapper)
 
     const payload = mocks.createAccount.mock.calls[0][0]
-    expect(payload).toEqual(expect.objectContaining({ name: 'My relay', platform: 'grok', provider_id: 'p1', provider_key_id: '11' }))
+    expect(payload).toEqual(expect.objectContaining({ name: 'My relay', platform: 'grok', concurrency: 0, provider_id: 'p1', provider_key_id: '11' }))
     expect(payload.credentials).not.toHaveProperty('base_url')
   })
 

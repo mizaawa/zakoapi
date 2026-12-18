@@ -1905,7 +1905,7 @@ watch(() => form.platform, (platform) => {
       if (form.platform === 'antigravity') antigravityModelMappings.value = [...mappings]
     })
   }
-  form.concurrency = platform === 'grok' ? 1 : null
+  form.concurrency = null
   form.load_factor = null
   interceptWarmupRequests.value = false
   openaiPassthroughEnabled.value = false
