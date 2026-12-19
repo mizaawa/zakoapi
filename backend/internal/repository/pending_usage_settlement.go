@@ -15,9 +15,27 @@ type usageSettlementReceipt struct {
 	Usage   service.UsageLog
 }
 
-func (r *usageBillingRepository) StageUsage(ctx context.Context, cmd *service.UsageBillingCommand, usage *service.UsageLog) error {
-	if cmd == nil || usage == nil || cmd.RequestID == "" || cmd.RequestID != usage.RequestID || cmd.UserID != usage.UserID || cmd.APIKeyID != usage.APIKeyID || cmd.AccountID != usage.AccountID {
+// Revalidate on recovery as well as enqueue. Fingerprints predate monetary
+// rounding, so compare the ledger and log at database scale instead.
+func validateUsageReceipt(cmd *service.UsageBillingCommand, usage *service.UsageLog) error {
+	if cmd == nil || usage == nil || cmd.RequestID == "" || cmd.UserID <= 0 || cmd.APIKeyID <= 0 || cmd.AccountID <= 0 || cmd.RequestID != usage.RequestID || cmd.UserID != usage.UserID || cmd.APIKeyID != usage.APIKeyID || cmd.AccountID != usage.AccountID || cmd.Model != usage.Model || cmd.BillingType != usage.BillingType {
 		return service.ErrUsageBillingRequestConflict
+	}
+	if err := validateUsageAmounts(cmd); err != nil {
+		return err
+	}
+	if (cmd.SubscriptionID == nil) != (usage.SubscriptionID == nil) || (cmd.SubscriptionID != nil && *cmd.SubscriptionID != *usage.SubscriptionID) {
+		return service.ErrUsageBillingRequestConflict
+	}
+	if usage.ActualCost < 0 || service.QuantizeUsageBillingAmount(usage.ActualCost) != service.QuantizeUsageBillingAmount(cmd.BalanceCost+cmd.SubscriptionCost) {
+		return service.ErrUsageBillingRequestConflict
+	}
+	return nil
+}
+
+func (r *usageBillingRepository) StageUsage(ctx context.Context, cmd *service.UsageBillingCommand, usage *service.UsageLog) error {
+	if err := validateUsageReceipt(cmd, usage); err != nil {
+		return err
 	}
 	cmd.Normalize()
 	row := *usage
@@ -77,6 +95,9 @@ func (r *usageBillingRepository) SettleUsage(ctx context.Context, requestID stri
 		return nil, err
 	}
 	cmd := &receipt.Command
+	if err := validateUsageReceipt(cmd, &receipt.Usage); err != nil {
+		return nil, err
+	}
 	if cmd.RequestID != requestID || cmd.APIKeyID != keyID || cmd.RequestFingerprint != fingerprint {
 		return nil, service.ErrUsageBillingRequestConflict
 	}

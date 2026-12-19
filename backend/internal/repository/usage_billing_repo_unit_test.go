@@ -5,6 +5,8 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"math"
 	"testing"
 	"time"
 
@@ -392,4 +394,40 @@ func TestReleaseUsageBillingBatchImageBalance_SkipsWhenHoldNeverReserved(t *test
 	require.Nil(t, result.FrozenBalance)
 	require.NoError(t, tx.Commit())
 	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestUsageReceiptCrossChecksBeforeClaim(t *testing.T) {
+	cmd := service.UsageBillingCommand{RequestID: "receipt", UserID: 1, AccountID: 2, APIKeyID: 3, BalanceCost: 1.250000004}
+	cmd.Normalize()
+	row := service.UsageLog{RequestID: cmd.RequestID, UserID: 1, AccountID: 2, APIKeyID: 3, ActualCost: 1.250000004}
+	require.NoError(t, validateUsageReceipt(&cmd, &row))
+	for _, cost := range []float64{-1, math.NaN(), math.Inf(1)} {
+		bad := cmd
+		bad.APIKeyRateLimitCost = cost
+		require.ErrorIs(t, validateUsageAmounts(&bad), service.ErrUsageBillingRequestConflict)
+	}
+	bad := cmd
+	bad.SubscriptionCost = 1
+	require.ErrorIs(t, validateUsageAmounts(&bad), service.ErrUsageBillingRequestConflict)
+	sub := int64(4)
+	bad.SubscriptionID = &sub
+	require.ErrorIs(t, validateUsageAmounts(&bad), service.ErrUsageBillingRequestConflict)
+	for _, change := range []func(*service.UsageLog){func(u *service.UsageLog) { u.UserID++ }, func(u *service.UsageLog) { u.APIKeyID++ }, func(u *service.UsageLog) { u.AccountID++ }, func(u *service.UsageLog) { u.ActualCost++ }, func(u *service.UsageLog) { u.SubscriptionID = &sub }} {
+		corrupted := row
+		change(&corrupted)
+		db, mock, err := sqlmock.New()
+		require.NoError(t, err)
+		payload, err := json.Marshal(usageSettlementReceipt{Command: cmd, Usage: corrupted})
+		require.NoError(t, err)
+		mock.ExpectBegin()
+		mock.ExpectQuery("SELECT fingerprint,receipt").WithArgs(cmd.RequestID, cmd.APIKeyID).WillReturnRows(sqlmock.NewRows([]string{"fingerprint", "receipt"}).AddRow(cmd.RequestFingerprint, payload))
+		mock.ExpectRollback()
+		repo := &usageBillingRepository{db: db}
+		err = repo.StageUsage(context.Background(), &cmd, &corrupted)
+		require.ErrorIs(t, err, service.ErrUsageBillingRequestConflict)
+		_, err = repo.SettleUsage(context.Background(), cmd.RequestID, cmd.APIKeyID, cmd.RequestFingerprint)
+		require.ErrorIs(t, err, service.ErrUsageBillingRequestConflict)
+		require.NoError(t, mock.ExpectationsWereMet())
+		_ = db.Close()
+	}
 }

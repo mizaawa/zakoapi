@@ -29,6 +29,9 @@ func (r *usageBillingRepository) Apply(ctx context.Context, cmd *service.UsageBi
 		return nil, errors.New("usage billing repository db is nil")
 	}
 
+	if err := validateUsageAmounts(cmd); err != nil {
+		return nil, err
+	}
 	cmd.Normalize()
 	if cmd.RequestID == "" {
 		return nil, service.ErrUsageBillingRequestIDRequired
@@ -73,6 +76,9 @@ func (r *usageBillingRepository) Reverse(ctx context.Context, cmd *service.Usage
 	}
 	if r == nil || r.db == nil {
 		return nil, errors.New("usage billing repository db is nil")
+	}
+	if err := validateUsageAmounts(&cmd.Original); err != nil {
+		return nil, err
 	}
 	cmd.Normalize()
 	original := &cmd.Original
@@ -508,6 +514,21 @@ func batchImageHoldOperationAllowed(ctx context.Context, tx *sql.Tx, cmd *servic
 		}
 	}
 	return true, nil
+}
+
+func validateUsageAmounts(cmd *service.UsageBillingCommand) error {
+	for _, amount := range []float64{cmd.BalanceCost, cmd.SubscriptionCost, cmd.APIKeyQuotaCost, cmd.APIKeyRateLimitCost, cmd.AccountQuotaCost, cmd.UserPlatformQuotaCost} {
+		if amount < 0 || math.IsNaN(amount) || math.IsInf(amount, 0) {
+			return service.ErrUsageBillingRequestConflict
+		}
+	}
+	if cmd.SubscriptionCost > 0 && (cmd.SubscriptionID == nil || *cmd.SubscriptionID <= 0 || cmd.BalanceCost > 0) {
+		return service.ErrUsageBillingRequestConflict
+	}
+	if cmd.UserPlatformQuotaCost > 0 && strings.TrimSpace(cmd.Platform) == "" {
+		return service.ErrUsageBillingRequestConflict
+	}
+	return nil
 }
 
 func (r *usageBillingRepository) applyUsageBillingEffects(ctx context.Context, tx *sql.Tx, cmd *service.UsageBillingCommand, result *service.UsageBillingApplyResult) error {
