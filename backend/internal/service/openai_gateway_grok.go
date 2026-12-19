@@ -599,11 +599,18 @@ func sanitizeGrokReasoningNullContent(body []byte) ([]byte, error) {
 	}
 
 	items := input.Array()
-	changed := false
+
 	for i := len(items) - 1; i >= 0; i-- {
 		item := items[i]
 		if strings.TrimSpace(item.Get("type").String()) != "reasoning" {
 			continue
+		}
+		if summary := item.Get("summary"); !summary.Exists() || summary.Type == gjson.Null {
+			var err error
+			body, err = sjson.SetRawBytes(body, fmt.Sprintf("input.%d.summary", i), []byte("[]"))
+			if err != nil {
+				return nil, err
+			}
 		}
 		contentResult := item.Get("content")
 		if contentResult.Exists() && contentResult.Type == gjson.Null {
@@ -612,10 +619,10 @@ func sanitizeGrokReasoningNullContent(body []byte) ([]byte, error) {
 			if err != nil {
 				return nil, err
 			}
-			changed = true
+
 		}
 	}
-	_ = changed
+
 	return body, nil
 }
 

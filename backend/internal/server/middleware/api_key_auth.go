@@ -40,7 +40,7 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 			return
 		}
 
-		if apiKeyHeadersTooLarge(c) {
+		if apiKeyHeadersTooLarge(c) || ambiguousGatewayCredentials(c, false) {
 			recordInvalidAuthFailure(c, apiKeyService)
 			MarkIngressRejected(c, IngressRejectInvalidAPIKey)
 			AbortWithError(c, http.StatusUnauthorized, "INVALID_API_KEY", "Invalid API key")
@@ -549,4 +549,47 @@ func QueuedUserLimit(ctx context.Context, c *gin.Context, userID int64, fallback
 		return 0, service.ErrAPIKeyNotFound
 	}
 	return latest.User.Concurrency, nil
+}
+
+// Endpoints have different native key headers. Never authenticate different
+// principals depending on the selected protocol. Identical aliases are OK.
+func ambiguousGatewayCredentials(c *gin.Context, google bool) bool {
+	var first string
+	conflict := func(value string) bool {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			return false
+		}
+		if first == "" {
+			first = value
+		}
+		return first != value
+	}
+	for _, header := range []string{"Authorization", "X-Api-Key", "X-Goog-Api-Key"} {
+		vals := c.Request.Header.Values(header)
+		if len(vals) > 1 {
+			return true
+		}
+		if len(vals) == 0 {
+			continue
+		}
+		key := strings.TrimSpace(vals[0])
+		if header == "Authorization" {
+			scheme, value, ok := strings.Cut(key, " ")
+			if !ok || !strings.EqualFold(scheme, "Bearer") {
+				continue
+			}
+			key = value
+		}
+		if conflict(key) {
+			return true
+		}
+	}
+	if google && allowGoogleQueryKey(c.Request.URL.Path) {
+		keys := c.Request.URL.Query()["key"]
+		if len(keys) > 1 || (len(keys) == 1 && conflict(keys[0])) {
+			return true
+		}
+	}
+	return false
 }

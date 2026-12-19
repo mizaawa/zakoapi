@@ -1807,3 +1807,22 @@ func TestQueuedUserLimitRefreshesSameOwnerOnly(t *testing.T) {
 	_, err = QueuedUserLimit(context.Background(), c, 4, 1)
 	require.Error(t, err)
 }
+
+func TestGatewayCredentialConsistency(t *testing.T) {
+	for _, path := range []string{"/v1/chat/completions", "/v1/responses", "/v1/messages", "/v1/messages/count_tokens", "/v1/embeddings", "/v1/images/generations", "/v1/live", "/v1beta/models/test:generateContent"} {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, path, nil)
+		c.Request.Header.Set("Authorization", "Bearer same")
+		c.Request.Header.Set("x-api-key", "same")
+		require.False(t, ambiguousGatewayCredentials(c, true), path)
+		c.Request.Header.Set("x-goog-api-key", "other")
+		require.True(t, ambiguousGatewayCredentials(c, true), path)
+		c.Request.Header.Del("x-goog-api-key")
+		c.Request.Header.Add("x-api-key", "other")
+		require.True(t, ambiguousGatewayCredentials(c, true), path)
+	}
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1beta/models/test:generateContent?key=other", nil)
+	c.Request.Header.Set("x-goog-api-key", "same")
+	require.True(t, ambiguousGatewayCredentials(c, true))
+}

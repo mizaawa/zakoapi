@@ -555,6 +555,9 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 	pricingCtx = h.gatewayService.WithModelPricingGate(pricingCtx, apiKey, reqModel, channelMapping)
 	c.Request = c.Request.WithContext(pricingCtx)
 
+	toolRoute := service.NewToolRoute(body, reqModel, channelMapping, "", false)
+	skippedChatOnly := false
+
 	for {
 		// Streaming Forward intentionally detaches the upstream request so usage can
 		// be drained after a disconnect. Re-check the client context before every
@@ -583,6 +586,15 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 			!imageIntent,
 			requestPlatform,
 		)
+		if skippedChatOnly && lastFailoverErr == nil && (errors.Is(err, service.ErrNoAvailableAccounts) || (err == nil && (selection == nil || selection.Account == nil))) {
+			h.handleStreamingAwareError(c, http.StatusBadRequest, "invalid_request_error", toolRouteUnavailable, streamStarted)
+			return
+		}
+		if err == nil && skipChatOnlyToolAccount(toolRoute, selection, failedAccountIDs) {
+			skippedChatOnly = true
+			continue
+		}
+
 		if err != nil {
 			if failoverClientGone(c) {
 				reqLog.Info("openai.account_select_aborted_client_disconnected", zap.Error(err))
@@ -1174,6 +1186,9 @@ func (h *OpenAIGatewayHandler) Messages(c *gin.Context) {
 	msgPricingCtx = h.gatewayService.WithModelPricingGate(msgPricingCtx, apiKey, reqModel, channelMappingMsg)
 	c.Request = c.Request.WithContext(msgPricingCtx)
 
+	toolRoute := service.NewToolRoute(body, reqModel, channelMappingMsg, effectiveMappedModel, true)
+	skippedChatOnly := false
+
 	for {
 		if failoverClientGone(c) {
 			return
@@ -1197,6 +1212,15 @@ func (h *OpenAIGatewayHandler) Messages(c *gin.Context) {
 			true,
 			requestPlatform,
 		)
+		if skippedChatOnly && lastFailoverErr == nil && (errors.Is(err, service.ErrNoAvailableAccounts) || (err == nil && (selection == nil || selection.Account == nil))) {
+			h.anthropicStreamingAwareError(c, http.StatusBadRequest, "invalid_request_error", toolRouteUnavailable, streamStarted)
+			return
+		}
+		if err == nil && skipChatOnlyToolAccount(toolRoute, selection, failedAccountIDs) {
+			skippedChatOnly = true
+			continue
+		}
+
 		if err != nil {
 			if failoverClientGone(c) {
 				reqLog.Info("openai_messages.account_select_aborted_client_disconnected", zap.Error(err))
@@ -2626,6 +2650,9 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 	wsPricingCtx, _ := h.gatewayService.WithOpenAIRequestPricingContext(ctx, apiKey.GroupID)
 	ctx = h.gatewayService.WithModelPricingGate(wsPricingCtx, apiKey, reqModel, channelMappingWS)
 
+	toolRoute := service.NewToolRoute(firstMessage, reqModel, channelMappingWS, "", false)
+	skippedChatOnly := false
+
 	for {
 		if ctx.Err() != nil {
 			return
@@ -2645,6 +2672,15 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 			!imageIntent,
 			requestPlatform,
 		)
+		if skippedChatOnly && lastFailoverErr == nil && (errors.Is(err, service.ErrNoAvailableAccounts) || (err == nil && (selection == nil || selection.Account == nil))) {
+			closeOpenAIClientWS(wsConn, coderws.StatusPolicyViolation, toolRouteUnavailable)
+			return
+		}
+		if err == nil && skipChatOnlyToolAccount(toolRoute, selection, failedAccountIDs) {
+			skippedChatOnly = true
+			continue
+		}
+
 		if err != nil {
 			reqLog.Warn("openai.websocket_account_select_failed",
 				zap.Error(openAICompatibleSelectionErrorForLog(err, requestPlatform)),

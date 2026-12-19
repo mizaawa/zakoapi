@@ -29,7 +29,7 @@ func APIKeyAuthWithSubscriptionGoogle(apiKeyService *service.APIKeyService, subs
 			abortWithGoogleError(c, 429, "Too many invalid authentication attempts; retry later")
 			return
 		}
-		if apiKeyHeadersTooLarge(c) {
+		if apiKeyHeadersTooLarge(c) || ambiguousGatewayCredentials(c, true) {
 			recordInvalidAuthFailure(c, apiKeyService)
 			MarkIngressRejected(c, IngressRejectInvalidAPIKey)
 			abortWithGoogleError(c, 401, "Invalid API key")

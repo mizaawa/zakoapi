@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Wei-Shaw/sub2api/internal/pkg/openai"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/openai_compat"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 )
@@ -33,7 +34,7 @@ func validateGPT6Request(body []byte, model string, chatOnly bool) error {
 			return err
 		}
 	}
-	if chatOnly && openai.RequiresResponsesForToolCalls(base) && (gjson.GetBytes(body, "tools.0").Exists() || gjson.GetBytes(body, "functions.0").Exists()) {
+	if chatOnly && openai.RequiresResponsesForToolCalls(base) && hasDeclaredGatewayTools(body) {
 		return fmt.Errorf("%s requires Responses for tool calls; this account only supports Chat Completions", base)
 	}
 	return nil
@@ -109,4 +110,47 @@ func normalizeGPT6Outbound(body []byte, model, requested string, chatOnly bool) 
 		}
 	}
 	return out, nil
+}
+
+// Inspect declarations, not user text or tool results. Responses clients can
+// introduce tools from input items rather than the top-level tools array.
+func hasDeclaredGatewayTools(body []byte) bool {
+	if gjson.GetBytes(body, "tools.0").Exists() || gjson.GetBytes(body, "functions.0").Exists() {
+		return true
+	}
+	input := gjson.GetBytes(body, "input")
+	if !input.IsArray() {
+		return false
+	}
+	found := false
+	input.ForEach(func(_, item gjson.Result) bool {
+		found = item.Get("type").String() == "additional_tools" && item.Get("tools.0").Exists()
+		return !found
+	})
+	return found
+}
+
+// ToolRoute is request-local. The scheduler must retain group, model, price
+// and credential constraints when trying the next eligible account.
+type ToolRoute struct {
+	model, dispatch string
+	hasTools        bool
+}
+
+func NewToolRoute(body []byte, model string, mapping ChannelMappingResult, dispatch string, messages bool) ToolRoute {
+	if mapping.Mapped {
+		model = mapping.MappedModel
+	}
+	if messages {
+		model = NormalizeOpenAICompatRequestedModel(model)
+	}
+	return ToolRoute{model: model, dispatch: dispatch, hasTools: hasDeclaredGatewayTools(body)}
+}
+
+func (r ToolRoute) NeedsDifferentAccount(account *Account) bool {
+	if !r.hasTools || account == nil || account.Platform != PlatformOpenAI || account.Type != AccountTypeAPIKey || openai_compat.ShouldUseResponsesAPI(account.Extra) {
+		return false
+	}
+	mapped := resolveOpenAIForwardModel(account, r.model, r.dispatch)
+	return openai.RequiresResponsesForToolCalls(normalizeOpenAIModelForUpstream(account, mapped))
 }

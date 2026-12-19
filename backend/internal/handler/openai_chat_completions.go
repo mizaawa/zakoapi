@@ -162,6 +162,9 @@ func (h *OpenAIGatewayHandler) ChatCompletions(c *gin.Context) {
 	ccPricingCtx = h.gatewayService.WithModelPricingGate(ccPricingCtx, apiKey, reqModel, channelMapping)
 	c.Request = c.Request.WithContext(ccPricingCtx)
 
+	toolRoute := service.NewToolRoute(body, reqModel, channelMapping, "", false)
+	skippedChatOnly := false
+
 	for {
 		if failoverClientGone(c) {
 			return
@@ -181,6 +184,15 @@ func (h *OpenAIGatewayHandler) ChatCompletions(c *gin.Context) {
 			true,
 			requestPlatform,
 		)
+		if skippedChatOnly && lastFailoverErr == nil && (errors.Is(err, service.ErrNoAvailableAccounts) || (err == nil && (selection == nil || selection.Account == nil))) {
+			h.handleStreamingAwareError(c, http.StatusBadRequest, "invalid_request_error", toolRouteUnavailable, streamStarted)
+			return
+		}
+		if err == nil && skipChatOnlyToolAccount(toolRoute, selection, failedAccountIDs) {
+			skippedChatOnly = true
+			continue
+		}
+
 		if err != nil {
 			if failoverClientGone(c) {
 				reqLog.Info("openai_chat_completions.account_select_aborted_client_disconnected", zap.Error(err))

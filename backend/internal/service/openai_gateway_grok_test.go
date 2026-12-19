@@ -3238,3 +3238,9 @@ func TestIsGrokImageGenerationModel(t *testing.T) {
 		})
 	}
 }
+
+func TestGrokReasoningSummaryAlignment(t *testing.T) {
+	out, err := sanitizeGrokReasoningNullContent([]byte(`{"input":[{"type":"reasoning","encrypted_content":"item"},{"type":"reasoning","summary":null},{"role":"user","content":"hi"}]}`))
+	require.NoError(t, err)
+	require.JSONEq(t, `{"input":[{"type":"reasoning","summary":[],"encrypted_content":"item"},{"type":"reasoning","summary":[]},{"role":"user","content":"hi"}]}`, string(out))
+}
