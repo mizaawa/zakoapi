@@ -141,7 +141,10 @@ var (
 		local leaseID = ARGV[4]
 		local replacing = tonumber(ARGV[5])
 		local now = tonumber(redis.call('TIME')[1])
-		local liveExpireBefore = now - ttl
+		local regularExpireBefore = now - tonumber(ARGV[6])
+ redis.call('ZREMRANGEBYSCORE', accountRegular, '-inf', regularExpireBefore)
+ redis.call('ZREMRANGEBYSCORE', userRegular, '-inf', regularExpireBefore)
+ local liveExpireBefore = now - ttl
 		redis.call('ZREMRANGEBYSCORE', accountLive, '-inf', liveExpireBefore)
 		redis.call('ZREMRANGEBYSCORE', userLive, '-inf', liveExpireBefore)
 		redis.call('ZREMRANGEBYSCORE', apiLive, '-inf', liveExpireBefore)
@@ -151,9 +154,9 @@ var (
 		local accountCount = redis.call('ZCARD', accountRegular) + redis.call('ZCARD', accountLive)
 		local userCount = redis.call('ZCARD', userRegular) + redis.call('ZCARD', userLive)
 		local allowance = 0
-		if replacing == 1 then allowance = 1 end
+		if replacing == 1 and redis.call('ZCARD', accountRegular) > 0 then allowance = 1 end
 		if accountMax > 0 and accountCount >= accountMax + allowance then return 0 end
-		if userMax > 0 and userCount >= userMax + allowance then return 0 end
+		if userMax > 0 and userCount >= userMax then return 0 end
 		redis.call('ZADD', accountLive, now, leaseID)
 		redis.call('ZADD', userLive, now, leaseID)
 		redis.call('ZADD', apiLive, now, leaseID)
@@ -800,13 +803,13 @@ func (c *concurrencyCache) AcquireLiveLease(
 	userMax int,
 	apiKeyID int64,
 	leaseID string,
-	replacingRegularSlots bool,
+	replacingAccountSlot bool,
 ) (bool, error) {
 	if c == nil || c.rdb == nil || accountID <= 0 || userID <= 0 || apiKeyID <= 0 || leaseID == "" {
 		return false, nil
 	}
 	replacing := 0
-	if replacingRegularSlots {
+	if replacingAccountSlot {
 		replacing = 1
 	}
 	result, err := acquireLiveLeaseScript.Run(ctx, c.rdb, []string{
@@ -815,7 +818,7 @@ func (c *concurrencyCache) AcquireLiveLease(
 		userSlotKey(userID),
 		liveUserSlotKey(userID),
 		liveAPIKeySlotKey(apiKeyID),
-	}, accountMax, userMax, liveLeaseTTLSeconds, leaseID, replacing).Int()
+	}, accountMax, userMax, liveLeaseTTLSeconds, leaseID, replacing, c.slotTTLSeconds).Int()
 	return result == 1, err
 }
 

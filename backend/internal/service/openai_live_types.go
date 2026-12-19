@@ -96,7 +96,7 @@ type LiveConcurrencyCache interface {
 		userMax int,
 		apiKeyID int64,
 		leaseID string,
-		replacingRegularSlots bool,
+		replacingAccountSlot bool,
 	) (bool, error)
 	RefreshLiveLease(ctx context.Context, accountID, userID, apiKeyID int64, leaseID string) (bool, error)
 	ReleaseLiveLease(ctx context.Context, accountID, userID, apiKeyID int64, leaseID string) error

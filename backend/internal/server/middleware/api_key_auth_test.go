@@ -1792,3 +1792,18 @@ func (r *stubUserSubscriptionRepo) IncrementUsage(ctx context.Context, id int64,
 func (r *stubUserSubscriptionRepo) BatchUpdateExpiredStatus(ctx context.Context) (int64, error) {
 	return 0, errors.New("not implemented")
 }
+
+func TestQueuedUserLimitRefreshesSameOwnerOnly(t *testing.T) {
+	owner := &service.User{ID: 9, Status: service.StatusActive, Concurrency: 6}
+	key := service.APIKey{ID: 12, UserID: 9, Key: "test-queue-key", User: owner, Status: service.StatusActive}
+	repo := &stubApiKeyRepo{getByKey: func(context.Context, string) (*service.APIKey, error) { fresh := key; return &fresh, nil }}
+	svc := service.NewAPIKeyService(repo, nil, nil, nil, nil, nil, &config.Config{})
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Set(string(ContextKeyAPIKey), &key)
+	c.Set(queuedKeyLookup, svc)
+	got, err := QueuedUserLimit(context.Background(), c, 9, 1)
+	require.NoError(t, err)
+	require.Equal(t, 6, got)
+	_, err = QueuedUserLimit(context.Background(), c, 4, 1)
+	require.Error(t, err)
+}

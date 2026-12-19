@@ -195,8 +195,9 @@ func (s *OpenAIGatewayService) CreateLiveCall(
 			return nil, ErrLiveConcurrencyFull
 		}
 
-		created, createErr := s.createUpstreamLiveCall(ctx, account, request, attestation)
+		// The Live lease now owns capacity for the duration of the call.
 		selection.ReleaseFunc()
+		created, createErr := s.createUpstreamLiveCall(ctx, account, request, attestation)
 		if createErr != nil {
 			s.releaseLiveLease(account.ID, identity.UserID, identity.APIKeyID, leaseID)
 			if !s.shouldFailoverLiveCreateError(createErr) {

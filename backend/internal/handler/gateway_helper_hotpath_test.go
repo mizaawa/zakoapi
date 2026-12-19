@@ -500,3 +500,30 @@ type helperConcurrencyCacheStubWithError struct {
 func (s *helperConcurrencyCacheStubWithError) AcquireAccountSlot(ctx context.Context, accountID int64, maxConcurrency int, requestID string) (bool, error) {
 	return false, s.err
 }
+
+func TestRecheckUserSlotBeforeRejecting(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		queued         bool
+		wantDecrements int
+	}{
+		{"queue filled as slot freed", false, 0}, {"slot freed during last backoff", true, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cache := &helperConcurrencyCacheStub{userSeq: []bool{false, true}, waitAllowed: tc.queued}
+			helper := NewConcurrencyHelper(service.NewConcurrencyService(cache), SSEPingFormatNone, 0)
+			c, _ := newHelperTestContext(http.MethodPost, "/v1/messages")
+			c.Set(string(middleware2.ContextKeyAPIKey), &service.APIKey{ID: 33})
+			var started bool
+			release, err := helper.acquireUserSlotWithWaitTimeout(c, 202, 3, 15*time.Millisecond, false, &started)
+			require.NoError(t, err)
+			require.NotNil(t, release)
+			release()
+			require.Equal(t, 2, cache.userAcquireCalls)
+			require.Equal(t, tc.wantDecrements, cache.waitDecrementCalls)
+			require.Equal(t, 1, cache.userReleaseCalls)
+			require.Equal(t, 1, cache.apiKeyTrackCalls)
+			require.Equal(t, 1, cache.apiKeyReleaseCalls)
+		})
+	}
+}

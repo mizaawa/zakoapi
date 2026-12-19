@@ -146,6 +146,7 @@ func APIKeyAuthWithSubscriptionGoogle(apiKeyService *service.APIKeyService, subs
 		// 简易模式：跳过余额和订阅检查
 		if cfg.RunMode == config.RunModeSimple || apiKey.IsAttestedMonitor() {
 			c.Set(string(ContextKeyAPIKey), apiKey)
+			c.Set(queuedKeyLookup, apiKeyService)
 			c.Set(string(ContextKeyUser), authSubjectForAPIKey(apiKey))
 			c.Set(string(ContextKeyUserRole), apiKey.User.Role)
 			setGroupContext(c, apiKey.Group)
@@ -216,6 +217,7 @@ func APIKeyAuthWithSubscriptionGoogle(apiKeyService *service.APIKeyService, subs
 		}
 
 		c.Set(string(ContextKeyAPIKey), apiKey)
+		c.Set(queuedKeyLookup, apiKeyService)
 		c.Set(string(ContextKeyUser), authSubjectForAPIKey(apiKey))
 		c.Set(string(ContextKeyUserRole), apiKey.User.Role)
 		setGroupContext(c, apiKey.Group)

@@ -216,14 +216,15 @@ func TestRefreshOpenAIWSTurnBillingAPIKey(t *testing.T) {
 		return k
 	}
 
-	t.Run("same group adopts the latest group and nothing else", func(t *testing.T) {
+	t.Run("same group adopts current user and pricing", func(t *testing.T) {
 		got := refreshOpenAIWSTurnBillingAPIKey(context.Background(), wsTurnAPIKeyLookupFunc(func(ctx context.Context, key string) (*service.APIKey, error) {
 			require.Equal(t, "sk-conn", key)
 			return latestWith(nil), nil
 		}), conn)
 		require.NotSame(t, conn, got)
 		require.InDelta(t, 0.3, got.Group.RateMultiplier, 1e-12)
-		require.Same(t, conn.User, got.User, "only the group snapshot is refreshed")
+		require.NotSame(t, conn.User, got.User)
+		require.Equal(t, float64(123), got.User.Balance)
 		require.Equal(t, conn.ID, got.ID)
 		require.InDelta(t, 3.0, conn.Group.RateMultiplier, 1e-12, "the connection snapshot is never mutated")
 	})
@@ -299,4 +300,19 @@ func TestOpenAIWSTurnBillingAPIKeysKeepPreviousTurnUntilItIsRecorded(t *testing.
 	keys.set(4, conn)
 	require.Same(t, conn, keys.forTurn(2, conn), "only the current and previous turn are kept")
 	require.Len(t, keys.keys, 2)
+}
+
+func TestTurnRefreshAdoptsCurrentUserConcurrency(t *testing.T) {
+	for _, limit := range []int{1, 8, 0} {
+		conn := &service.APIKey{ID: 5, UserID: 9, Key: "test-key", Status: service.StatusActive, User: &service.User{ID: 9, Status: service.StatusActive, Concurrency: 3}}
+		latest := *conn
+		latest.User = &service.User{ID: 9, Status: service.StatusActive, Concurrency: limit}
+		lookup := wsTurnAPIKeyLookupFunc(func(context.Context, string) (*service.APIKey, error) { return &latest, nil })
+		got := refreshOpenAIWSTurnBillingAPIKey(context.Background(), lookup, conn)
+		require.NotNil(t, got)
+		require.Equal(t, limit, got.User.Concurrency)
+		require.Equal(t, 3, conn.User.Concurrency)
+		latest.User.ID = 10
+		require.Nil(t, refreshOpenAIWSTurnBillingAPIKey(context.Background(), lookup, conn))
+	}
 }

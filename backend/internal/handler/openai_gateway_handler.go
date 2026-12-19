@@ -2037,8 +2037,8 @@ type openAIWSTurnAPIKeyLookup interface {
 // 取快照，缓存失效后即生效。
 //
 // 因此后续 turn 在 BeforeRequest（与 HTTP 请求进入认证中间件同位）经同一认证缓存
-// 重取快照，只采用其中的分组，作为该 turn 利润门准入与用量计费共同的分组；用户、
-// Key 限额、订阅仍沿用建连快照。只在同一把 Key、同一分组且平台与订阅类型未变时
+// 重取快照，以本轮的用户并发、Key 限额和分组定价统一准入和计费。
+// 只在同一把 Key、同一用户、同一分组且平台与订阅类型未变时
 // 采用：Key 换组、失效、分组改平台/订阅类型或刷新失败时，不能确认本轮计费权限，要求重连。
 //
 // 首轮沿用刚经认证中间件取得的建连快照；没有经过 BeforeRequest 的 turn 回退建连
@@ -2091,8 +2091,8 @@ func (k *openAIWSTurnBillingAPIKeys) forTurn(turn int, conn *service.APIKey) *se
 	return conn
 }
 
-// refreshOpenAIWSTurnBillingAPIKey 返回本 turn 计费用的 API Key：分组取当前认证
-// 快照，其余字段与建连快照共享。不满足采用条件时返回 nil，禁止继续沿用旧价或已撤销的授权。
+// refreshOpenAIWSTurnBillingAPIKey returns the current authorized snapshot without
+// mutating the connection or a preceding turn still being billed.
 func refreshOpenAIWSTurnBillingAPIKey(ctx context.Context, lookup openAIWSTurnAPIKeyLookup, conn *service.APIKey) *service.APIKey {
 	if lookup == nil || conn == nil || conn.Key == "" {
 		return nil
@@ -2101,8 +2101,18 @@ func refreshOpenAIWSTurnBillingAPIKey(ctx context.Context, lookup openAIWSTurnAP
 	if err != nil || latest == nil || latest.ID != conn.ID || latest.UserID != conn.UserID || !latest.IsActive() || latest.IsExpired() || latest.IsQuotaExhausted() || latest.User == nil || !latest.User.IsActive() {
 		return nil
 	}
+	if conn.User == nil || latest.User.ID != conn.User.ID || latest.Purpose != conn.Purpose {
+		return nil
+	}
+	// Managed requests carry an attestation on the connection-local key only.
+	turnKey := latest
+	if conn.IsManaged() {
+		copyKey := *conn
+		copyKey.Group = latest.Group
+		turnKey = &copyKey
+	}
 	if conn.GroupID == nil && conn.Group == nil && latest.GroupID == nil && latest.Group == nil {
-		return conn // An unchanged, ungrouped key has no retail group policy.
+		return turnKey
 	}
 	if conn.GroupID == nil || conn.Group == nil || latest.GroupID == nil || *latest.GroupID != *conn.GroupID {
 		return nil
@@ -2113,9 +2123,10 @@ func refreshOpenAIWSTurnBillingAPIKey(ctx context.Context, lookup openAIWSTurnAP
 		group.SubscriptionType != conn.Group.SubscriptionType {
 		return nil
 	}
-	turnKey := *conn
-	turnKey.Group = group
-	return &turnKey
+	if latest.User.IsGroupBlocked(group.ID) {
+		return nil
+	}
+	return turnKey
 }
 
 // withOpenAIWSTurnBillingGroup 把本 turn 的计费分组换进认证分组上下文，使利润门
@@ -2865,7 +2876,8 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 				// 长连接跨峰谷/倍率刷新防护：每个 turn 按当前时刻重装门并复核
 				// 当前账号，越线即要求客户端重连重选（连接绑定单一上游账号，
 				// 无法中途换号）。本 turn 的准入与计费共用同一 pricingAt。
-				turnBillingCtx := withOpenAIWSTurnBillingGroup(ctx, turnBillingAPIKeys.forTurn(turn, apiKey))
+				turnKey := turnBillingAPIKeys.forTurn(turn, apiKey)
+				turnBillingCtx := withOpenAIWSTurnBillingGroup(ctx, turnKey)
 				turnCtx, turnAt := h.gatewayService.WithOpenAITurnPricingContext(turnBillingCtx, apiKey.GroupID)
 				if _, vetoed, reason := h.gatewayService.ProfitControlVetoLatest(turnCtx, account); vetoed {
 					reqLog.Info("openai.websocket_turn_profit_vetoed",
@@ -2880,8 +2892,12 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 				}
 				// 防御式清理：避免异常路径下旧槽位覆盖导致泄漏。
 				releaseTurnSlots()
-				// 非首轮 turn 需要重新抢占并发槽位，避免长连接空闲占槽。
-				userReleaseFunc, userAcquired, err := h.concurrencyHelper.TryAcquireUserSlotForAPIKey(ctx, subject.UserID, subject.Concurrency, apiKey.ID)
+				// Use this turn's limit, not the one captured at the handshake.
+				limit := subject.Concurrency
+				if !turnKey.IsManaged() && turnKey.User != nil {
+					limit = turnKey.User.Concurrency
+				}
+				userReleaseFunc, userAcquired, err := h.concurrencyHelper.TryAcquireUserSlotForAPIKey(ctx, subject.UserID, limit, apiKey.ID)
 				if err != nil {
 					return service.NewOpenAIWSClientCloseError(coderws.StatusInternalError, "failed to acquire user concurrency slot", err)
 				}

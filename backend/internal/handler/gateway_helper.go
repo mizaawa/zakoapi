@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"net/http"
@@ -265,14 +266,35 @@ func (h *ConcurrencyHelper) acquireUserSlotWithWaitTimeout(c *gin.Context, userI
 	if err != nil {
 		return nil, err
 	}
-	if !canWait {
-		return nil, &WaitQueueFullError{SlotType: "user"}
+	if canWait {
+		defer h.DecrementWaitCount(ctx, userID)
+		releaseFunc, err = h.waitForSlotWithPingTimeout(c, "user", userID, maxConcurrency, timeout, isStream, streamStarted, false)
+		if err == nil {
+			return h.withAPIKeySlotFromGin(c, releaseFunc), nil
+		}
+		var limitErr *ConcurrencyError
+		if !errors.As(err, &limitErr) || !limitErr.IsTimeout {
+			return nil, err
+		}
+	} else {
+		err = &WaitQueueFullError{SlotType: "user"}
 	}
-	defer h.DecrementWaitCount(ctx, userID)
-
-	// Need to wait - handle streaming ping if needed
-	releaseFunc, err = h.waitForSlotWithPingTimeout(c, "user", userID, maxConcurrency, timeout, isStream, streamStarted, false)
-	if err != nil {
+	// The queue counter and the last backoff tick aren't evidence that the
+	// slot is still occupied. Make one bounded atomic attempt, never a new wait.
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	checkCtx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
+	defer cancel()
+	limit, checkErr := middleware2.QueuedUserLimit(checkCtx, c, userID, maxConcurrency)
+	if checkErr != nil {
+		return nil, checkErr
+	}
+	releaseFunc, acquired, checkErr = h.TryAcquireUserSlot(checkCtx, userID, limit)
+	if checkErr != nil {
+		return nil, checkErr
+	}
+	if !acquired {
 		return nil, err
 	}
 	return h.withAPIKeySlotFromGin(c, releaseFunc), nil
@@ -335,8 +357,17 @@ func (h *ConcurrencyHelper) waitForSlotWithPingTimeout(c *gin.Context, slotType 
 	ctx, cancel := context.WithTimeout(c.Request.Context(), timeout)
 	defer cancel()
 
+	var nextLimitRefresh time.Time
 	acquireSlot := func() (*service.AcquireResult, error) {
 		if slotType == "user" {
+			if time.Now().After(nextLimitRefresh) {
+				limit, err := middleware2.QueuedUserLimit(ctx, c, id, maxConcurrency)
+				if err != nil {
+					return nil, err
+				}
+				maxConcurrency = limit
+				nextLimitRefresh = time.Now().Add(time.Second)
+			}
 			return h.concurrencyService.AcquireUserSlot(ctx, id, maxConcurrency)
 		}
 		return h.concurrencyService.AcquireAccountSlot(ctx, id, maxConcurrency)

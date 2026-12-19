@@ -200,6 +200,7 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 
 		if cfg.RunMode == config.RunModeSimple {
 			c.Set(string(ContextKeyAPIKey), apiKey)
+			c.Set(queuedKeyLookup, apiKeyService)
 			c.Set(string(ContextKeyUser), authSubjectForAPIKey(apiKey))
 			c.Set(string(ContextKeyUserRole), apiKey.User.Role)
 			setGroupContext(c, apiKey.Group)
@@ -295,6 +296,7 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 			c.Set(string(ContextKeySubscription), subscription)
 		}
 		c.Set(string(ContextKeyAPIKey), apiKey)
+		c.Set(queuedKeyLookup, apiKeyService)
 		c.Set(string(ContextKeyUser), authSubjectForAPIKey(apiKey))
 		c.Set(string(ContextKeyUserRole), apiKey.User.Role)
 		setGroupContext(c, apiKey.Group)
@@ -526,4 +528,25 @@ func validateAPIKeyGroupAvailable(apiKey *service.APIKey) (string, string, bool)
 		return "GROUP_DISABLED", "API Key 所属分组已停用", false
 	}
 	return "", "", true
+}
+
+// QueuedUserLimit reuses the authentication cache (including admin invalidations)
+// while a request waits. Never borrow a different key's or owner's limit.
+const queuedKeyLookup = "gateway.queued_key_lookup"
+
+func QueuedUserLimit(ctx context.Context, c *gin.Context, userID int64, fallback int) (int, error) {
+	value, _ := c.Get(queuedKeyLookup)
+	svc, _ := value.(*service.APIKeyService)
+	key, ok := GetAPIKeyFromContext(c)
+	if svc == nil || !ok || key == nil || key.IsManaged() {
+		return fallback, nil
+	}
+	latest, err := svc.GetByKey(ctx, key.Key)
+	if err != nil {
+		return 0, err
+	}
+	if latest == nil || latest.ID != key.ID || latest.UserID != userID || latest.User == nil || latest.User.ID != userID || latest.IsManaged() || !latest.User.IsActive() || !latest.IsActive() || latest.IsExpired() || latest.IsQuotaExhausted() {
+		return 0, service.ErrAPIKeyNotFound
+	}
+	return latest.User.Concurrency, nil
 }

@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestLiveLeaseReplacesRegularSlotsAndCountsTowardLimits(t *testing.T) {
+func TestLiveLeaseReplacesOnlyAccountSlotAndCountsUserOnce(t *testing.T) {
 	redisServer := miniredis.RunT(t)
 	client := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
 	regular := NewConcurrencyCache(client, 15, 900)
@@ -28,9 +28,19 @@ func TestLiveLeaseReplacesRegularSlotsAndCountsTowardLimits(t *testing.T) {
 
 	acquired, err := live.AcquireLiveLease(ctx, 10, 1, 20, 1, 30, "live-lease", true)
 	require.NoError(t, err)
+	require.False(t, acquired, "the scheduler holds only an account slot, never a spare user slot")
+	require.NoError(t, regular.ReleaseUserSlot(ctx, 20, "regular-user"))
+	acquired, err = live.AcquireLiveLease(ctx, 10, 1, 20, 2, 30, "live-lease", true)
+	require.NoError(t, err)
 	require.True(t, acquired)
 	require.NoError(t, regular.ReleaseAccountSlot(ctx, 10, "regular-account"))
-	require.NoError(t, regular.ReleaseUserSlot(ctx, 20, "regular-user"))
+	userAcquired, err = regular.AcquireUserSlot(ctx, 20, 2, "second")
+	require.NoError(t, err)
+	require.True(t, userAcquired)
+	userAcquired, err = regular.AcquireUserSlot(ctx, 20, 2, "third")
+	require.NoError(t, err)
+	require.False(t, userAcquired)
+	require.NoError(t, regular.ReleaseUserSlot(ctx, 20, "second"))
 
 	accountCount, err := regular.GetAccountConcurrency(ctx, 10)
 	require.NoError(t, err)
