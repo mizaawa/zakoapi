@@ -3244,3 +3244,11 @@ func TestGrokReasoningSummaryAlignment(t *testing.T) {
 	require.NoError(t, err)
 	require.JSONEq(t, `{"input":[{"type":"reasoning","summary":[],"encrypted_content":"item"},{"type":"reasoning","summary":[]},{"role":"user","content":"hi"}]}`, string(out))
 }
+
+func TestGrokRetryDropsOnlyHollowReasoning(t *testing.T) {
+	body := []byte(`{"input":[{"type":"reasoning","summary":[],"encrypted_content":"x"},{"type":"reasoning","summary":[{"text":"keep"}],"encrypted_content":"x"},{"type":"reasoning","summary":[],"content":"text"},{"role":"user","content":"hi"}]}`)
+	out, changed, err := trimGrokInvalidEncryptedContentRetryBody(body)
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.JSONEq(t, `{"input":[{"type":"reasoning","summary":[{"text":"keep"}]},{"type":"reasoning","summary":[],"content":"text"},{"role":"user","content":"hi"}]}`, string(out))
+}

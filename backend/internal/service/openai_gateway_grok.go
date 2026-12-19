@@ -381,11 +381,57 @@ func trimGrokInvalidEncryptedContentRetryBody(body []byte) ([]byte, bool, error)
 		return body, false, nil
 	}
 
+	// An empty summary added for the first send is not useful context once
+	// xAI rejects the encrypted payload. Keep nonempty summaries and text.
+	dropEmptyGrokReplayReasoning(requestBody)
 	retryBody, err := marshalOpenAIUpstreamJSON(requestBody)
 	if err != nil {
 		return nil, false, err
 	}
 	return retryBody, true, nil
+}
+
+func dropEmptyGrokReplayReasoning(body map[string]any) {
+	empty := func(value any) bool {
+		item, ok := value.(map[string]any)
+		if !ok || item["type"] != "reasoning" || item["encrypted_content"] != nil {
+			return false
+		}
+		for _, key := range []string{"summary", "content"} {
+			switch v := item[key].(type) {
+			case nil:
+			case string:
+				if strings.TrimSpace(v) != "" {
+					return false
+				}
+			case []any:
+				if len(v) > 0 {
+					return false
+				}
+			default:
+				return false
+			}
+		}
+		return true
+	}
+	switch input := body["input"].(type) {
+	case []any:
+		kept := input[:0]
+		for _, item := range input {
+			if !empty(item) {
+				kept = append(kept, item)
+			}
+		}
+		if len(kept) == 0 {
+			delete(body, "input")
+		} else {
+			body["input"] = kept
+		}
+	case map[string]any:
+		if empty(input) {
+			delete(body, "input")
+		}
+	}
 }
 
 func patchGrokResponsesBody(body []byte, upstreamModel string) ([]byte, error) {
@@ -619,10 +665,8 @@ func sanitizeGrokReasoningNullContent(body []byte) ([]byte, error) {
 			if err != nil {
 				return nil, err
 			}
-
 		}
 	}
-
 	return body, nil
 }
 
