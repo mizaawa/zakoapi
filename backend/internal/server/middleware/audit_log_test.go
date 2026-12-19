@@ -188,3 +188,11 @@ func TestOllamaCloudUsageSessionRouteOmitsAuditBody(t *testing.T) {
 	require.Equal(t, "<credential-bearing body omitted>", logs[0].RequestBody)
 	require.NotContains(t, logs[0].RequestBody, "audit-canary")
 }
+
+func TestOmitAuthenticationAuditBodies(t *testing.T) {
+	for _, path := range []string{"/api/v1/auth/login", "/api/v1/auth/login/2fa", "/api/v1/auth/reset-password", "/api/v1/auth/oauth/pending/bind", "/api/v1/user/totp/setup", "/api/v1/user/passkeys/register/begin"} {
+		require.True(t, omitAuditBody("POST "+path, path))
+	}
+	require.True(t, omitAuditBody("PUT /api/v1/user/password", "/api/v1/user/password"))
+	require.False(t, omitAuditBody("PUT /api/v1/user", "/api/v1/user"))
+}

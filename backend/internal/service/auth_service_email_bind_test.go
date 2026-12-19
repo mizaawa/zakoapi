@@ -1071,3 +1071,19 @@ func cloneEmailBindUser(user *service.User) *service.User {
 	cloned := *user
 	return &cloned
 }
+
+func (s *emailBindCacheStub) CommitVerificationAttempt(_ context.Context, email string, notify bool, expected service.VerificationCodeData, matched bool) (bool, error) {
+	current := s.data
+	if notify || current == nil || *current != expected {
+		return false, nil
+	}
+	if matched {
+		s.data = nil
+	} else {
+		current.Attempts++
+	}
+	return true, nil
+}
+func (s *emailBindCacheStub) ConsumeResetChallenge(context.Context, string, service.PasswordResetTokenData) (bool, error) {
+	return false, nil
+}

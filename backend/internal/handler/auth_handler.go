@@ -268,7 +268,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	// Check if TOTP 2FA is enabled for this user
 	if h.totpService != nil && h.settingSvc.IsTotpEnabled(c.Request.Context()) && user.TotpEnabled {
 		// Create a temporary login session for 2FA
-		tempToken, err := h.totpService.CreateLoginSession(c.Request.Context(), user.ID, user.Email)
+		tempToken, err := h.totpService.CreateLoginSession(c.Request.Context(), user)
 		if err != nil {
 			response.InternalError(c, "Failed to create 2FA session")
 			return
@@ -296,7 +296,7 @@ type TotpLoginResponse struct {
 
 // Login2FARequest represents the 2FA login request
 type Login2FARequest struct {
-	TempToken string `json:"temp_token" binding:"required"`
+	TempToken string `json:"temp_token" binding:"required,max=256"`
 	TotpCode  string `json:"totp_code" binding:"required,len=6"`
 }
 
@@ -309,27 +309,11 @@ func (h *AuthHandler) Login2FA(c *gin.Context) {
 		return
 	}
 
-	slog.Debug("login_2fa_request",
-		"temp_token_len", len(req.TempToken),
-		"totp_code_len", len(req.TotpCode))
-
-	// Get the login session
 	session, err := h.totpService.GetLoginSession(c.Request.Context(), req.TempToken)
 	if err != nil || session == nil {
-		tokenPrefix := ""
-		if len(req.TempToken) >= 8 {
-			tokenPrefix = req.TempToken[:8]
-		}
-		slog.Debug("login_2fa_session_invalid",
-			"temp_token_prefix", tokenPrefix,
-			"error", err)
 		response.BadRequest(c, "Invalid or expired 2FA session")
 		return
 	}
-
-	slog.Debug("login_2fa_session_found",
-		"user_id", session.UserID,
-		"email", session.Email)
 
 	// Verify the TOTP code
 	if err := h.totpService.VerifyCode(c.Request.Context(), session.UserID, req.TotpCode); err != nil {
@@ -356,6 +340,10 @@ func (h *AuthHandler) Login2FA(c *gin.Context) {
 		return
 	}
 
+	if err := h.totpService.ConsumeLoginSession(c.Request.Context(), req.TempToken, session, user); err != nil {
+		response.BadRequest(c, "Invalid or expired 2FA session")
+		return
+	}
 	if session.PendingOAuthBind != nil {
 		pendingSvc, err := h.pendingIdentityService()
 		if err != nil {
@@ -412,9 +400,6 @@ func (h *AuthHandler) Login2FA(c *gin.Context) {
 			return
 		}
 	}
-
-	// Delete the login session (only after all checks pass)
-	_ = h.totpService.DeleteLoginSession(c.Request.Context(), req.TempToken)
 
 	if session.PendingOAuthBind == nil {
 		h.authService.RecordSuccessfulLogin(c.Request.Context(), user.ID)
@@ -640,7 +625,7 @@ func (h *AuthHandler) ForgotPassword(c *gin.Context) {
 // ResetPasswordRequest 重置密码请求
 type ResetPasswordRequest struct {
 	Email       string `json:"email" binding:"required,email"`
-	Token       string `json:"token" binding:"required"`
+	Token       string `json:"token" binding:"required,max=256"`
 	NewPassword string `json:"new_password" binding:"required,min=6"`
 }
 

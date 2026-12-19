@@ -886,3 +886,19 @@ func TestLoginAndOAuthPasswordChecksShareLimitBeforeLookup(t *testing.T) {
 	_, err = s.ValidatePasswordCredentials(ctx, "alice@example.test", "unused")
 	require.ErrorIs(t, err, errAuthAttemptLimit)
 }
+
+func (s *emailCacheStub) CommitVerificationAttempt(_ context.Context, email string, notify bool, expected VerificationCodeData, matched bool) (bool, error) {
+	current := s.data
+	if notify || current == nil || *current != expected {
+		return false, nil
+	}
+	if matched {
+		s.data = nil
+	} else {
+		current.Attempts++
+	}
+	return true, nil
+}
+func (s *emailCacheStub) ConsumeResetChallenge(context.Context, string, PasswordResetTokenData) (bool, error) {
+	return false, nil
+}

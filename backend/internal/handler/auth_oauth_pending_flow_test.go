@@ -2348,10 +2348,9 @@ func TestLogin2FACompletesPendingOAuthBindAndConsumesSession(t *testing.T) {
 		Save(ctx)
 	require.NoError(t, err)
 
-	tempToken, err := handler.totpService.CreatePendingOAuthBindLoginSession(
-		ctx,
-		existingUser.ID,
-		existingUser.Email,
+	loginUser, err := handler.userService.GetByID(ctx, existingUser.ID)
+	require.NoError(t, err)
+	tempToken, err := handler.totpService.CreatePendingOAuthBindLoginSession(ctx, loginUser,
 		session.SessionToken,
 		session.BrowserSessionKey,
 	)
@@ -3502,4 +3501,20 @@ func (oauthPendingFlowTotpEncryptorStub) Encrypt(plaintext string) (string, erro
 
 func (oauthPendingFlowTotpEncryptorStub) Decrypt(ciphertext string) (string, error) {
 	return ciphertext, nil
+}
+
+func (s *oauthPendingFlowEmailCacheStub) CommitVerificationAttempt(_ context.Context, email string, notify bool, expected service.VerificationCodeData, matched bool) (bool, error) {
+	current := s.verificationCodes[email]
+	if notify || current == nil || *current != expected {
+		return false, nil
+	}
+	if matched {
+		delete(s.verificationCodes, email)
+	} else {
+		current.Attempts++
+	}
+	return true, nil
+}
+func (s *oauthPendingFlowEmailCacheStub) ConsumeResetChallenge(context.Context, string, service.PasswordResetTokenData) (bool, error) {
+	return false, nil
 }

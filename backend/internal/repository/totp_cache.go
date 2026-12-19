@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"time"
@@ -69,9 +70,13 @@ func (c *TotpCache) DeleteSetupSession(ctx context.Context, userID int64) error 
 	return c.rdb.Del(ctx, key).Err()
 }
 
+func totpLoginKey(token string) string {
+	return fmt.Sprintf("%sv2:%x", totpLoginKeyPrefix, sha256.Sum256([]byte(token)))
+}
+
 // GetLoginSession retrieves a TOTP login session
 func (c *TotpCache) GetLoginSession(ctx context.Context, tempToken string) (*service.TotpLoginSession, error) {
-	key := totpLoginKeyPrefix + tempToken
+	key := totpLoginKey(tempToken)
 	data, err := c.rdb.Get(ctx, key).Bytes()
 	if err != nil {
 		if err == redis.Nil {
@@ -90,7 +95,7 @@ func (c *TotpCache) GetLoginSession(ctx context.Context, tempToken string) (*ser
 
 // SetLoginSession stores a TOTP login session
 func (c *TotpCache) SetLoginSession(ctx context.Context, tempToken string, session *service.TotpLoginSession, ttl time.Duration) error {
-	key := totpLoginKeyPrefix + tempToken
+	key := totpLoginKey(tempToken)
 	data, err := json.Marshal(session)
 	if err != nil {
 		return fmt.Errorf("marshal login session: %w", err)
@@ -105,8 +110,14 @@ func (c *TotpCache) SetLoginSession(ctx context.Context, tempToken string, sessi
 
 // DeleteLoginSession deletes a TOTP login session
 func (c *TotpCache) DeleteLoginSession(ctx context.Context, tempToken string) error {
-	key := totpLoginKeyPrefix + tempToken
-	return c.rdb.Del(ctx, key).Err()
+	removed, err := c.rdb.Del(ctx, totpLoginKey(tempToken)).Result()
+	if err != nil {
+		return err
+	}
+	if removed != 1 {
+		return service.ErrTotpInvalidCode
+	}
+	return nil
 }
 
 // IncrementVerifyAttempts increments the verify attempt counter

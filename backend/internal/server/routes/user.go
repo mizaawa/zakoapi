@@ -32,12 +32,12 @@ func RegisterUserRoutes(
 		user := authenticated.Group("/user")
 		{
 			user.GET("/profile", h.User.GetProfile)
-			user.PUT("/password", h.User.ChangePassword)
+			user.PUT("/password", panelRateLimiter.CredentialAttempt(), h.User.ChangePassword)
 			user.PUT("", h.User.UpdateProfile)
 			user.GET("/aff", h.User.GetAffiliate)
 			user.POST("/aff/transfer", h.User.TransferAffiliateQuota)
 			user.POST("/account-bindings/email/send-code", panelRateLimiter.Heavy(), h.User.SendEmailBindingCode)
-			user.POST("/account-bindings/email", h.User.BindEmailIdentity)
+			user.POST("/account-bindings/email", panelRateLimiter.CredentialAttempt(), h.User.BindEmailIdentity)
 			user.DELETE("/account-bindings/:provider", h.User.UnbindIdentity)
 			user.POST("/auth-identities/bind/start", h.User.StartIdentityBinding)
 			user.GET("/api-keys/:id/usage/daily", panelRateLimiter.Heavy(), h.Usage.GetMyAPIKeyDailyUsage)
@@ -58,9 +58,9 @@ func RegisterUserRoutes(
 				totp.GET("/status", h.Totp.GetStatus)
 				totp.GET("/verification-method", h.Totp.GetVerificationMethod)
 				totp.POST("/send-code", h.Totp.SendVerifyCode)
-				totp.POST("/setup", h.Totp.InitiateSetup)
+				totp.POST("/setup", panelRateLimiter.CredentialAttempt(), h.Totp.InitiateSetup)
 				totp.POST("/enable", h.Totp.Enable)
-				totp.POST("/disable", h.Totp.Disable)
+				totp.POST("/disable", panelRateLimiter.CredentialAttempt(), h.Totp.Disable)
 				// 敏感操作二次验证：授予当前会话一段时间的 step-up 权限
 				totp.POST("/step-up", h.Totp.StepUp)
 			}
@@ -68,10 +68,10 @@ func RegisterUserRoutes(
 			passkeys := user.Group("/passkeys")
 			{
 				passkeys.GET("", h.Passkey.List)
-				passkeys.POST("/register/begin", h.Passkey.BeginRegistration)
+				passkeys.POST("/register/begin", panelRateLimiter.CredentialAttempt(), h.Passkey.BeginRegistration)
 				passkeys.POST("/register/finish", h.Passkey.FinishRegistration)
 				passkeys.PATCH("/:id", h.Passkey.Rename)
-				passkeys.DELETE("/:id", h.Passkey.Delete)
+				passkeys.DELETE("/:id", panelRateLimiter.CredentialAttempt(), h.Passkey.Delete)
 			}
 		}
 

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
 	"crypto/tls"
 	"crypto/x509"
@@ -35,6 +36,11 @@ var (
 
 // EmailCache defines cache operations for email service
 type EmailCache interface {
+	// Commit only against the exact challenge read by the verifier. A mismatch
+	// means another attempt, delivery or expiry won the race.
+	CommitVerificationAttempt(ctx context.Context, email string, notify bool, expected VerificationCodeData, matched bool) (bool, error)
+	ConsumeResetChallenge(ctx context.Context, email string, expected PasswordResetTokenData) (bool, error)
+
 	GetVerificationCode(ctx context.Context, email string) (*VerificationCodeData, error)
 	SetVerificationCode(ctx context.Context, email string, data *VerificationCodeData, ttl time.Duration) error
 	DeleteVerificationCode(ctx context.Context, email string) error
@@ -69,8 +75,9 @@ type VerificationCodeData struct {
 
 // PasswordResetTokenData represents password reset token data
 type PasswordResetTokenData struct {
-	Token     string
+	Token     string // legacy challenges expire after 30 minutes
 	CreatedAt time.Time
+	Digest    string `json:",omitempty"`
 }
 
 const (
@@ -386,37 +393,47 @@ func (s *EmailService) SendVerifyCode(ctx context.Context, email, siteName strin
 
 // VerifyCode 验证验证码
 func (s *EmailService) VerifyCode(ctx context.Context, email, code string) error {
-	data, err := s.cache.GetVerificationCode(ctx, email)
-	if err != nil || data == nil {
-		return ErrInvalidVerifyCode
-	}
+	return consumeEmailCode(ctx, s.cache, email, code, false)
+}
 
-	// 检查是否已达到最大尝试次数
-	if data.Attempts >= maxVerifyCodeAttempts {
-		return ErrVerifyCodeMaxAttempts
+func consumeEmailCode(ctx context.Context, cache EmailCache, email, code string, notify bool) error {
+	read := cache.GetVerificationCode
+	if notify {
+		read = cache.GetNotifyVerifyCode
 	}
-
-	// 验证码不匹配 (constant-time comparison to prevent timing attacks)
-	if subtle.ConstantTimeCompare([]byte(data.Code), []byte(code)) != 1 {
-		data.Attempts++
-		remaining := time.Until(data.ExpiresAt)
-		if remaining <= 0 {
+	// A concurrent failure can change the attempt counter at most five times.
+	// Never retry against a replacement code (even for the same address).
+	var first *VerificationCodeData
+	for range maxVerifyCodeAttempts + 1 {
+		data, err := read(ctx, email)
+		if err != nil || data == nil || data.Code == "" || (!data.ExpiresAt.IsZero() && !time.Now().Before(data.ExpiresAt)) {
 			return ErrInvalidVerifyCode
 		}
-		if err := s.cache.SetVerificationCode(ctx, email, data, remaining); err != nil {
-			slog.Error("failed to update verification attempt count", "email", email, "error", err)
+		if first == nil {
+			first = data
+		} else if !first.CreatedAt.Equal(data.CreatedAt) || first.Code != data.Code {
+			return ErrInvalidVerifyCode
 		}
 		if data.Attempts >= maxVerifyCodeAttempts {
 			return ErrVerifyCodeMaxAttempts
 		}
+		matched := subtle.ConstantTimeCompare([]byte(data.Code), []byte(code)) == 1
+		committed, err := cache.CommitVerificationAttempt(ctx, email, notify, *data, matched)
+		if err != nil {
+			return ErrServiceUnavailable
+		}
+		if !committed {
+			continue
+		}
+		if matched {
+			return nil
+		}
+		if data.Attempts+1 >= maxVerifyCodeAttempts {
+			return ErrVerifyCodeMaxAttempts
+		}
 		return ErrInvalidVerifyCode
 	}
-
-	// 验证成功，删除验证码
-	if err := s.cache.DeleteVerificationCode(ctx, email); err != nil {
-		slog.Error("failed to delete verification code after success", "email", email, "error", err)
-	}
-	return nil
+	return ErrInvalidVerifyCode
 }
 
 // buildVerifyCodeEmailBody 构建验证码邮件HTML内容
@@ -490,33 +507,14 @@ func (s *EmailService) GeneratePasswordResetToken() (string, error) {
 
 // SendPasswordResetEmail sends a password reset email with a reset link
 func (s *EmailService) SendPasswordResetEmail(ctx context.Context, email, siteName, resetURL string, locale ...string) error {
-	var token string
-	var needSaveToken bool
-
-	// Check if token already exists
-	existing, err := s.cache.GetPasswordResetToken(ctx, email)
-	if err == nil && existing != nil {
-		// Token exists, reuse it (allows resending email without generating new token)
-		token = existing.Token
-		needSaveToken = false
-	} else {
-		// Generate new token
-		token, err = s.GeneratePasswordResetToken()
-		if err != nil {
-			return fmt.Errorf("generate token: %w", err)
-		}
-		needSaveToken = true
+	// Rotate on resend; a cache read must not reveal a usable reset link.
+	token, err := s.GeneratePasswordResetToken()
+	if err != nil {
+		return fmt.Errorf("generate token: %w", err)
 	}
-
-	// Save token to Redis (only if new token generated)
-	if needSaveToken {
-		data := &PasswordResetTokenData{
-			Token:     token,
-			CreatedAt: time.Now(),
-		}
-		if err := s.cache.SetPasswordResetToken(ctx, email, data, passwordResetTokenTTL); err != nil {
-			return fmt.Errorf("save reset token: %w", err)
-		}
+	data := newResetChallenge(token)
+	if err := s.cache.SetPasswordResetToken(ctx, email, data, passwordResetTokenTTL); err != nil {
+		return fmt.Errorf("save reset token: %w", err)
 	}
 
 	// Build full reset URL with URL-encoded token and email
@@ -559,7 +557,7 @@ func (s *EmailService) SendPasswordResetEmail(ctx context.Context, email, siteNa
 func (s *EmailService) SendPasswordResetEmailWithCooldown(ctx context.Context, email, siteName, resetURL string, locale ...string) error {
 	// Check email cooldown to prevent email bombing
 	if s.cache.IsPasswordResetEmailInCooldown(ctx, email) {
-		slog.Info("password reset email skipped due to cooldown", "email", email)
+		slog.Info("password reset email skipped due to cooldown", "recipient_hash", notificationEmailHash(email))
 		return nil // Silent success to prevent revealing cooldown to attackers
 	}
 
@@ -570,10 +568,27 @@ func (s *EmailService) SendPasswordResetEmailWithCooldown(ctx context.Context, e
 
 	// Set cooldown marker (Redis TTL handles expiration)
 	if err := s.cache.SetPasswordResetEmailCooldown(ctx, email, passwordResetEmailCooldown); err != nil {
-		slog.Error("failed to set password reset cooldown", "email", email, "error", err)
+		slog.Error("failed to set password reset cooldown", "recipient_hash", notificationEmailHash(email))
 	}
 
 	return nil
+}
+
+func newResetChallenge(token string) *PasswordResetTokenData {
+	sum := sha256.Sum256([]byte(token))
+	return &PasswordResetTokenData{CreatedAt: time.Now(), Digest: hex.EncodeToString(sum[:])}
+}
+
+func (d *PasswordResetTokenData) matches(token string) bool {
+	if d == nil || token == "" {
+		return false
+	}
+	if d.Digest != "" {
+		sum := sha256.Sum256([]byte(token))
+		return subtle.ConstantTimeCompare([]byte(d.Digest), []byte(hex.EncodeToString(sum[:]))) == 1
+	}
+	// Only accept pre-upgrade plaintext challenges during their original lifetime.
+	return !d.CreatedAt.IsZero() && time.Since(d.CreatedAt) < passwordResetTokenTTL && subtle.ConstantTimeCompare([]byte(d.Token), []byte(token)) == 1
 }
 
 // VerifyPasswordResetToken verifies the password reset token without consuming it
@@ -584,7 +599,7 @@ func (s *EmailService) VerifyPasswordResetToken(ctx context.Context, email, toke
 	}
 
 	// Use constant-time comparison to prevent timing attacks
-	if subtle.ConstantTimeCompare([]byte(data.Token), []byte(token)) != 1 {
+	if !data.matches(token) {
 		return ErrInvalidResetToken
 	}
 
@@ -593,14 +608,16 @@ func (s *EmailService) VerifyPasswordResetToken(ctx context.Context, email, toke
 
 // ConsumePasswordResetToken verifies and deletes the token (one-time use)
 func (s *EmailService) ConsumePasswordResetToken(ctx context.Context, email, token string) error {
-	// Verify first
-	if err := s.VerifyPasswordResetToken(ctx, email, token); err != nil {
-		return err
+	data, err := s.cache.GetPasswordResetToken(ctx, email)
+	if err != nil || !data.matches(token) {
+		return ErrInvalidResetToken
 	}
-
-	// Delete after verification (one-time use)
-	if err := s.cache.DeletePasswordResetToken(ctx, email); err != nil {
-		slog.Error("failed to delete password reset token after consumption", "email", email, "error", err)
+	consumed, err := s.cache.ConsumeResetChallenge(ctx, email, *data)
+	if err != nil {
+		return ErrServiceUnavailable
+	}
+	if !consumed {
+		return ErrInvalidResetToken
 	}
 	return nil
 }

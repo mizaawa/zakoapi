@@ -815,3 +815,19 @@ func TestUserHandlerStartIdentityBindingReturnsAuthorizeURL(t *testing.T) {
 	require.Contains(t, resp.Data.AuthorizeURL, "intent=bind_current_user")
 	require.Contains(t, resp.Data.AuthorizeURL, "redirect=%2Fsettings%2Fprofile")
 }
+
+func (s *userHandlerEmailCacheStub) CommitVerificationAttempt(_ context.Context, email string, notify bool, expected service.VerificationCodeData, matched bool) (bool, error) {
+	current := s.data
+	if notify || current == nil || *current != expected {
+		return false, nil
+	}
+	if matched {
+		s.data = nil
+	} else {
+		current.Attempts++
+	}
+	return true, nil
+}
+func (s *userHandlerEmailCacheStub) ConsumeResetChallenge(context.Context, string, service.PasswordResetTokenData) (bool, error) {
+	return false, nil
+}

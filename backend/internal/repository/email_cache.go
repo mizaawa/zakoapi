@@ -182,3 +182,42 @@ func (c *emailCache) GetNotifyCodeUserRate(ctx context.Context, userID int64) (i
 	}
 	return count, nil
 }
+
+// Compare the serialized, server-issued challenge, not client input. A stale
+// read must neither delete a replacement nor restore a consumed challenge.
+var commitEmailChallenge = redis.NewScript(`
+ if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+ local ttl = redis.call('PTTL', KEYS[1])
+ if ttl <= 0 then return 0 end
+ if ARGV[2] == '' then return redis.call('DEL', KEYS[1]) end
+ redis.call('SET', KEYS[1], ARGV[2], 'PX', ttl)
+ return 1
+`)
+
+func (c *emailCache) CommitVerificationAttempt(ctx context.Context, email string, notify bool, expected service.VerificationCodeData, matched bool) (bool, error) {
+	key := verifyCodeKey(email)
+	if notify {
+		key = notifyVerifyKey(email)
+	}
+	original, err := json.Marshal(expected)
+	if err != nil {
+		return false, err
+	}
+	var next []byte
+	if !matched {
+		expected.Attempts++
+		next, err = json.Marshal(expected)
+		if err != nil {
+			return false, err
+		}
+	}
+	return commitEmailChallenge.Run(ctx, c.rdb, []string{key}, original, string(next)).Bool()
+}
+
+func (c *emailCache) ConsumeResetChallenge(ctx context.Context, email string, expected service.PasswordResetTokenData) (bool, error) {
+	original, err := json.Marshal(expected)
+	if err != nil {
+		return false, err
+	}
+	return commitEmailChallenge.Run(ctx, c.rdb, []string{passwordResetKey(email)}, original, "").Bool()
+}

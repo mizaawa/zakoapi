@@ -1659,8 +1659,7 @@ func (h *AuthHandler) bindPendingOAuthLogin(c *gin.Context, provider string) {
 	if h.totpService != nil && h.settingSvc.IsTotpEnabled(c.Request.Context()) && user.TotpEnabled {
 		tempToken, err := h.totpService.CreatePendingOAuthBindLoginSession(
 			c.Request.Context(),
-			user.ID,
-			user.Email,
+			user,
 			session.SessionToken,
 			session.BrowserSessionKey,
 		)

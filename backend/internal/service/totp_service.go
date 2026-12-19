@@ -64,7 +64,7 @@ type TotpSetupSession struct {
 // TotpLoginSession represents a pending 2FA login session
 type TotpLoginSession struct {
 	UserID           int64
-	Email            string
+	TokenVersion     int64
 	TokenExpiry      time.Time
 	PendingOAuthBind *PendingOAuthBindLoginSession `json:"pending_oauth_bind,omitempty"`
 }
@@ -356,10 +356,6 @@ func (s *TotpService) VerifyCode(ctx context.Context, userID int64, code string)
 		return ErrTotpNotSetup
 	}
 
-	slog.Debug("totp_verify_encrypted_secret",
-		"user_id", userID,
-		"encrypted_len", len(*user.TotpSecretEncrypted))
-
 	// Decrypt the secret
 	secret, err := s.encryptor.Decrypt(*user.TotpSecretEncrypted)
 	if err != nil {
@@ -369,19 +365,7 @@ func (s *TotpService) VerifyCode(ctx context.Context, userID int64, code string)
 		return infraerrors.InternalServer("TOTP_VERIFY_ERROR", "failed to verify totp code")
 	}
 
-	slog.Debug("totp_verify_decrypted",
-		"user_id", userID,
-		"secret_len", len(secret))
-
-	// Verify the code
-	valid := totp.Validate(code, secret)
-	slog.Debug("totp_verify_result",
-		"user_id", userID,
-		"valid", valid,
-		"secret_len", len(secret),
-		"server_time", time.Now().UTC().Format(time.RFC3339))
-
-	if !valid {
+	if !totp.Validate(code, secret) {
 		return ErrTotpInvalidCode
 	}
 
@@ -412,20 +396,19 @@ func (s *TotpService) HasStepUpGrant(ctx context.Context, userID int64, sessionK
 }
 
 // CreateLoginSession creates a temporary login session for 2FA
-func (s *TotpService) CreateLoginSession(ctx context.Context, userID int64, email string) (string, error) {
-	return s.createLoginSession(ctx, userID, email, nil)
+func (s *TotpService) CreateLoginSession(ctx context.Context, user *User) (string, error) {
+	return s.createLoginSession(ctx, user, nil)
 }
 
 // CreatePendingOAuthBindLoginSession creates a temporary 2FA session that will
 // finalize a pending OAuth bind after the TOTP code is verified.
 func (s *TotpService) CreatePendingOAuthBindLoginSession(
 	ctx context.Context,
-	userID int64,
-	email string,
+	user *User,
 	pendingSessionToken string,
 	browserSessionKey string,
 ) (string, error) {
-	return s.createLoginSession(ctx, userID, email, &PendingOAuthBindLoginSession{
+	return s.createLoginSession(ctx, user, &PendingOAuthBindLoginSession{
 		PendingSessionToken: pendingSessionToken,
 		BrowserSessionKey:   browserSessionKey,
 	})
@@ -433,8 +416,7 @@ func (s *TotpService) CreatePendingOAuthBindLoginSession(
 
 func (s *TotpService) createLoginSession(
 	ctx context.Context,
-	userID int64,
-	email string,
+	user *User,
 	pendingOAuthBind *PendingOAuthBindLoginSession,
 ) (string, error) {
 	// Generate a random temp token
@@ -444,8 +426,8 @@ func (s *TotpService) createLoginSession(
 	}
 
 	session := &TotpLoginSession{
-		UserID:           userID,
-		Email:            email,
+		UserID:           user.ID,
+		TokenVersion:     resolvedTokenVersion(user),
 		TokenExpiry:      time.Now().Add(totpLoginTTL),
 		PendingOAuthBind: pendingOAuthBind,
 	}
@@ -462,8 +444,12 @@ func (s *TotpService) GetLoginSession(ctx context.Context, tempToken string) (*T
 	return s.cache.GetLoginSession(ctx, tempToken)
 }
 
-// DeleteLoginSession deletes a login session
-func (s *TotpService) DeleteLoginSession(ctx context.Context, tempToken string) error {
+// ConsumeLoginSession binds both factors to the same account version. Only
+// the winner of the atomic deletion may bind identities or mint tokens.
+func (s *TotpService) ConsumeLoginSession(ctx context.Context, tempToken string, session *TotpLoginSession, user *User) error {
+	if session == nil || user == nil || user.ID != session.UserID || !user.IsActive() || !user.TotpEnabled || session.TokenVersion != resolvedTokenVersion(user) || !time.Now().Before(session.TokenExpiry) {
+		return ErrTotpInvalidCode
+	}
 	return s.cache.DeleteLoginSession(ctx, tempToken)
 }
 

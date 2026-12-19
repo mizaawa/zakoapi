@@ -1410,7 +1410,7 @@ func (s *AuthService) preparePasswordReset(ctx context.Context, email, frontendB
 	if err != nil {
 		if errors.Is(err, ErrUserNotFound) {
 			// Security: Log but don't reveal that user doesn't exist
-			logger.LegacyPrintf("service.auth", "[Auth] Password reset requested for non-existent email: %s", email)
+			logger.LegacyPrintf("service.auth", "[Auth] Password reset requested (recipient_hash=%s)", notificationEmailHash(email))
 			return "", "", false
 		}
 		logger.LegacyPrintf("service.auth", "[Auth] Database error checking email for password reset: %v", err)
@@ -1419,7 +1419,7 @@ func (s *AuthService) preparePasswordReset(ctx context.Context, email, frontendB
 
 	// Check if user is active
 	if !user.IsActive() {
-		logger.LegacyPrintf("service.auth", "[Auth] Password reset requested for inactive user: %s", email)
+		logger.LegacyPrintf("service.auth", "[Auth] Password reset requested (recipient_hash=%s)", notificationEmailHash(email))
 		return "", "", false
 	}
 
@@ -1451,11 +1451,11 @@ func (s *AuthService) RequestPasswordReset(ctx context.Context, email, frontendB
 	}
 
 	if err := s.emailService.SendPasswordResetEmail(ctx, email, siteName, resetURL, firstEmailLocale(locale)); err != nil {
-		logger.LegacyPrintf("service.auth", "[Auth] Failed to send password reset email to %s: %v", email, err)
+		logger.LegacyPrintf("service.auth", "[Auth] Failed to send password reset email (recipient_hash=%s)", notificationEmailHash(email))
 		return nil // Silent success to prevent enumeration
 	}
 
-	logger.LegacyPrintf("service.auth", "[Auth] Password reset email sent to: %s", email)
+	logger.LegacyPrintf("service.auth", "[Auth] Password reset email sent (recipient_hash=%s)", notificationEmailHash(email))
 	return nil
 }
 
@@ -1475,11 +1475,11 @@ func (s *AuthService) RequestPasswordResetAsync(ctx context.Context, email, fron
 	}
 
 	if err := s.emailQueueService.EnqueuePasswordReset(email, siteName, resetURL, firstEmailLocale(locale)); err != nil {
-		logger.LegacyPrintf("service.auth", "[Auth] Failed to enqueue password reset email for %s: %v", email, err)
+		logger.LegacyPrintf("service.auth", "[Auth] Failed to enqueue password reset email (recipient_hash=%s)", notificationEmailHash(email))
 		return nil // Silent success to prevent enumeration
 	}
 
-	logger.LegacyPrintf("service.auth", "[Auth] Password reset email enqueued for: %s", email)
+	logger.LegacyPrintf("service.auth", "[Auth] Password reset email enqueued (recipient_hash=%s)", notificationEmailHash(email))
 	return nil
 }
 
@@ -1496,6 +1496,9 @@ func (s *AuthService) ResetPassword(ctx context.Context, email, token, newPasswo
 	}
 
 	// Verify and consume the reset token (one-time use)
+	if len(newPassword) > 72 {
+		return infraerrors.BadRequest("PASSWORD_TOO_LONG", "password must be at most 72 bytes")
+	}
 	if err := s.emailService.ConsumePasswordResetToken(ctx, email, token); err != nil {
 		return err
 	}
@@ -1534,7 +1537,7 @@ func (s *AuthService) ResetPassword(ctx context.Context, email, token, newPasswo
 		// Don't return error - password was already changed successfully
 	}
 
-	logger.LegacyPrintf("service.auth", "[Auth] Password reset successful for user: %s", email)
+	logger.LegacyPrintf("service.auth", "[Auth] Password reset successful (recipient_hash=%s)", notificationEmailHash(email))
 	return nil
 }
 

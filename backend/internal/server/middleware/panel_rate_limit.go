@@ -161,3 +161,33 @@ func abortPanelRateLimited(c *gin.Context, retryAfter time.Duration) {
 	c.Header("Retry-After", strconv.FormatInt(seconds, 10))
 	AbortWithError(c, http.StatusTooManyRequests, "RATE_LIMITED", "Too many requests, please slow down and try again later")
 }
+
+// CredentialAttempt is independent of optional dashboard limits. A single
+// authenticated user shares the budget across credential-verifying endpoints,
+// sessions and IPs. No role exemption or fallback on a Redis outage.
+func (p *PanelRateLimiter) CredentialAttempt() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		subject, ok := GetAuthSubjectFromContext(c)
+		if !ok || subject.UserID <= 0 {
+			c.AbortWithStatus(http.StatusUnauthorized)
+			return
+		}
+		unavailable := func() {
+			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"code": 503, "message": "Verification temporarily unavailable"})
+		}
+		if p == nil || p.limiter == nil {
+			unavailable()
+			return
+		}
+		result, err := p.limiter.Allow(c.Request.Context(), "auth:credential:user:"+strconv.FormatInt(subject.UserID, 10), 10, 5*time.Minute)
+		if err != nil {
+			unavailable()
+			return
+		}
+		if !result.Allowed {
+			abortPanelRateLimited(c, result.RetryAfter)
+			return
+		}
+		c.Next()
+	}
+}

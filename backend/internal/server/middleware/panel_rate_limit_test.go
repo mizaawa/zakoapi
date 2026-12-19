@@ -313,3 +313,21 @@ func TestIsPubliclyRoutableClientIP(t *testing.T) {
 	require.False(t, isPubliclyRoutableClientIP(""))
 	require.False(t, isPubliclyRoutableClientIP("not-an-ip"))
 }
+
+func TestCredentialAttemptIsSharedAndFailsClosed(t *testing.T) {
+	fake := &fakePanelAllower{}
+	limiter := &PanelRateLimiter{limiter: fake}
+	id := &panelTestIdentity{userID: 42, role: service.RoleAdmin}
+	first := newPanelTestRouter(limiter.CredentialAttempt(), id)
+	second := newPanelTestRouter(limiter.CredentialAttempt(), id)
+	for range 10 {
+		require.Equal(t, 200, performPanelRequest(first, "192.0.2.1:1234").Code)
+	}
+	rec := performPanelRequest(second, "192.0.2.2:4321")
+	require.Equal(t, 429, rec.Code)
+	require.NotEmpty(t, rec.Header().Get("Retry-After"))
+	id.userID++
+	require.Equal(t, 200, performPanelRequest(second, "192.0.2.2:4321").Code)
+	fake.err = errors.New("unavailable")
+	require.Equal(t, 503, performPanelRequest(first, "192.0.2.1:1234").Code)
+}

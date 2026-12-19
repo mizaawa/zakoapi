@@ -46,3 +46,18 @@ func TestPublicAuthLimitsFailClosed(t *testing.T) {
 		require.ErrorIs(t, checkPasswordAttempt(ctx, "alice@example.test"), errAuthLimitUnavailable)
 	}
 }
+
+func TestPasswordResetChallengeIsNotBearerData(t *testing.T) {
+	challenge := newResetChallenge("reset-token")
+	require.Empty(t, challenge.Token)
+	require.True(t, challenge.matches("reset-token"))
+	require.False(t, challenge.matches(challenge.Digest))
+	require.False(t, challenge.matches(""))
+}
+
+func TestPendingLoginRejectsChangedCredentials(t *testing.T) {
+	user := &User{ID: 3, PasswordHash: "before", Status: StatusActive, TotpEnabled: true}
+	session := &TotpLoginSession{UserID: 3, TokenVersion: resolvedTokenVersion(user), TokenExpiry: time.Now().Add(time.Minute)}
+	user.PasswordHash = "after"
+	require.ErrorIs(t, (&TotpService{}).ConsumeLoginSession(context.Background(), "test", session, user), ErrTotpInvalidCode)
+}
